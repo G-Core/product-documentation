@@ -245,6 +245,7 @@ Maintained by the agent. Update after each triage or merge.
 | 3335 | SDK updated to Python v0.63.0, Go v0.63.0 | api-sdk-tracker | 2026-11-12 | PR open | `issue/3335-sdk-v063` | User list and get curl samples now call `/iam/v2/users`. Virtual instance rebuild uses `rebuild_and_poll()`. Pins set to v0.63.0. |
 | 3251 | Terraform provider updated to v2.0.0-rc.3 | terraform | 2026-10-31 | In progress | `issue/3251-cdn-origin-group` | Pin and pool health monitor are already on main. Two articles still set removed `origin` on `gcore_cdn_resource`. |
 | 3400 | SDK updated to Python v0.64.0, Go v0.64.0 | api-sdk-tracker | 2026-11-26 | In progress | `issue/3400-sdk-v064` | Live-checked global instance, bare metal, placement group, and port routes. Replaced regional curls where the global view exists. Rebuild and security-group attach stay regional. |
+| 3416 | SDK updated to Python v0.65.0, Go v0.65.0 | api-sdk-tracker | 2026-11-28 | In progress | `issue/3416-sdk-v065` | No article sample uses the changed methods. Pins set to v0.65.0. |
 
 Status values: `Open`, `In progress`, `PR open`, `Done`, `Blocked`, `Cancelled`.
 
@@ -253,6 +254,13 @@ Status values: `Open`, `In progress`, `PR open`, `Done`, `Blocked`, `Cancelled`.
 ## Workflow log
 
 Append-only session notes. Add an entry every time this skill runs.
+
+### 2026-11-30 — Issue #3416: SDK v0.65.0
+
+- Fetched issue #3416. No comments. Decision: no article sample to change. Pins on main are v0.64.0.
+- `metrics.list` and `Metrics.List` are not in any article. No sample reads `Interface.floating_ip` or `FloatingIP` on an instance or bare metal interface. Samples read `ip_assignments`.
+- Added listener fields, member `instance_id`, the Kubernetes name filter, GPU price list, and Slurm task ids are not described in an article. Streaming `list()` samples already iterate. The paging fix does not change those calls.
+- Branch not created.
 
 ### 2026-11-27 — Issue #3400: SDK v0.64.0
 
