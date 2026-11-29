@@ -4,11 +4,16 @@ sidebarTitle: Manage AI model deployments
 description: Manage AI model deployments in Everywhere Inference, including monitoring, logs, settings, and deletion.
 ---
 
-The **Deployments** page in **Everywhere Inference** lists all active deployments with their statuses and endpoint URLs. Navigate to **Everywhere Inference** > **Deployments** in the [Gcore Customer Portal](https://portal.gcore.com/) to access it.
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
+
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>The **Deployments** page in **Everywhere Inference** lists all active deployments with their statuses and endpoint URLs. Navigate to **Everywhere Inference** > **Deployments** in the [Gcore Customer Portal](https://portal.gcore.com/) to access it.</p>
 
 ## Deployments list
 
-The deployments table contains the following columns:
+<p>The deployments table contains the following columns:</p>
 
 - **Name** — the deployment name; click it to open the detail page.
 - **Modules** — the AI model or application deployed.
@@ -19,19 +24,19 @@ The deployments table contains the following columns:
 
 ## Overview tab
 
-The detail page has the following tabs: **Overview**, **Monitoring**, **Logs**, **API Keys authentication**, **Settings**, and **Delete**.
+<p>The detail page has the following tabs: **Overview**, **Monitoring**, **Logs**, **API Keys authentication**, **Settings**, and **Delete**.</p>
 
-The **Overview** tab shows the deployed modules with their endpoint URLs, running replica count, and deployment status. Click a module row to expand its configuration parameters.
+<p>The **Overview** tab shows the deployed modules with their endpoint URLs, running replica count, and deployment status. Click a module row to expand its configuration parameters.</p>
 
 <Frame>![Deployment detail page](/images/docs/edge-ai/everywhere-inference/ai-models/manage-ai-model-deployments/manage-4.png)</Frame>
 
 ## Monitoring
 
-The **Monitoring** tab shows resource usage charts for the deployment. Use the **Time range** dropdown to adjust the displayed period.
+<p>The **Monitoring** tab shows resource usage charts for the deployment. Use the **Time range** dropdown to adjust the displayed period.</p>
 
 <Frame>![Monitoring tab showing CPU Usage, Memory Usage, Disk I/O, and GPU Utilization charts](/images/docs/edge-ai/everywhere-inference/ai-models/manage-ai-model-deployments/manage-monitoring.png)</Frame>
 
-The following metrics are available:
+<p>The following metrics are available:</p>
 
 - **CPU Usage** — CPU cores consumed over time.
 - **Memory Usage** — RAM consumed over time.
@@ -40,29 +45,29 @@ The following metrics are available:
 
 ## Deployment logs
 
-Click the **Logs** tab to view real-time output from the deployment pods. Use the **Component** dropdown to select the module and the **Region** dropdown to filter logs by deployment region.
+<p>Click the **Logs** tab to view real-time output from the deployment pods. Use the **Component** dropdown to select the module and the **Region** dropdown to filter logs by deployment region.</p>
 
 <Frame>![Logs tab overview](/images/docs/edge-ai/everywhere-inference/ai-models/manage-ai-model-deployments/manage-8.png)</Frame>
 
 ## API Keys authentication
 
-The **API Keys authentication** tab controls whether inference requests to the deployment endpoint require a valid API key. Toggle **Enable API Key authentication** on and click **Save changes** to restrict access. When enabled, requests without a valid key are rejected.
+<p>The **API Keys authentication** tab controls whether inference requests to the deployment endpoint require a valid API key. Toggle **Enable API Key authentication** on and click **Save changes** to restrict access. When enabled, requests without a valid key are rejected.</p>
 
-API keys are managed separately in [**Everywhere Inference** > **API Keys**](/edge-ai/everywhere-inference/api-keys/create-inference-deployment-with-auth).
+<p>API keys are managed separately in [**Everywhere Inference** > **API Keys**](/edge-ai/everywhere-inference/api-keys/create-inference-deployment-with-auth).</p>
 
 ## Settings
 
-The **Settings** tab contains options for updating the deployment configuration. Changes are not applied automatically — click **Save changes** at the bottom of the tab to confirm.
+<p>The **Settings** tab contains options for updating the deployment configuration. Changes are not applied automatically — click **Save changes** at the bottom of the tab to confirm.</p>
 
 ### Routing placement
 
-Select or deselect regions from the **Routing placement** dropdown to change where the deployment runs.
+<p>Select or deselect regions from the **Routing placement** dropdown to change where the deployment runs.</p>
 
 <Frame>![Settings tab — routing and flavor configuration](/images/docs/edge-ai/everywhere-inference/ai-models/manage-ai-model-deployments/manage-5.png)</Frame>
 
 ### Flavor and pod configuration
 
-Under **Application modules**, change the hardware flavor and the number of pods:
+<p>Under **Application modules**, change the hardware flavor and the number of pods:</p>
 
 - **Flavor type** — select **CPU-optimized** or **GPU-optimized**.
 - **Flavor** — select the hardware configuration from the dropdown.
@@ -77,4 +82,425 @@ A flavor change requires each running pod to restart, which may cause a brief in
 
 ## Delete a deployment
 
-Open the deployment detail page and click the **Delete** tab, or select **Delete** from the action menu on the deployments list.
+<p>Open the deployment detail page and click the **Delete** tab, or select **Delete** from the action menu on the deployments list.</p>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>List deployments with their status and endpoint URLs, read the output of a deployment's pods, change how many pods run, pause a deployment, and delete it. Custom deployments and catalog deployments have separate endpoints; logs, scaling by region, stop, and start below apply to custom deployments.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects).
+</Info>
+
+<p>Export these variables before running the commands. `DEPLOYMENT_NAME` is the name of an existing custom deployment:</p>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+export GCORE_CLOUD_PROJECT_ID="{YOUR_PROJECT_ID}"
+export DEPLOYMENT_NAME="{YOUR_DEPLOYMENT_NAME}"
+```
+
+## List deployments
+
+<p>Each custom deployment reports its overall `status`, its endpoint in `address`, and per region the number of ready pods. A catalog deployment reports its state in `status.consolidated_status` and its endpoint per module in `status.expose_addresses`. Each module of a catalog deployment also appears in the custom deployment list as `ml<deployment-name>-<module>` with its own pod count: `mlwhisperv3-model` for the `model` module of `whisperv3`.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    for d in client.cloud.inference.deployments.list():
+        pods = [(c.region_id, c.deploy_status.ready, c.deploy_status.total) for c in d.containers]
+        print(f"{d.name}  {d.status}  {d.address}  pods: {pods}")
+
+    for a in client.cloud.inference.applications.deployments.list().results:
+        endpoints = {name: e.address for name, e in a.status.expose_addresses.items()}
+        print(f"{a.name}  {a.application_name}  {a.status.consolidated_status}  {endpoints}")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        custom, err := client.Cloud.Inference.Deployments.List(ctx, cloud.InferenceDeploymentListParams{})
+        if err != nil {
+            log.Fatalf("list deployments: %v", err)
+        }
+        for _, d := range custom.Results {
+            fmt.Printf("%s  %s  %s\n", d.Name, d.Status, d.Address)
+            for _, c := range d.Containers {
+                fmt.Printf("  region %d: %d of %d pods ready\n", c.RegionID, c.DeployStatus.Ready, c.DeployStatus.Total)
+            }
+        }
+
+        apps, err := client.Cloud.Inference.Applications.Deployments.List(ctx, cloud.InferenceApplicationDeploymentListParams{})
+        if err != nil {
+            log.Fatalf("list catalog deployments: %v", err)
+        }
+        for _, a := range apps.Results {
+            fmt.Printf("%s  %s  %s\n", a.Name, a.ApplicationName, a.Status.ConsolidatedStatus)
+            for name, e := range a.Status.ExposeAddresses {
+                fmt.Printf("  %s: %s\n", name, e.Address)
+            }
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v3/inference/$GCORE_CLOUD_PROJECT_ID/deployments" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+
+    curl "https://api.gcore.com/cloud/v3/inference/applications/$GCORE_CLOUD_PROJECT_ID/deployments" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The first call returns custom deployments:</p>
+
+    ```json
+    {
+      "count": 1,
+      "results": [
+        {
+          "name": "kokorotts",
+          "status": "ACTIVE",
+          "address": "https://kokorotts-6zb2osl3.ai.gcore.dev/",
+          "flavor_name": "inference-4vcpu-16gib",
+          "image": "ghcr.io/remsky/kokoro-fastapi-cpu:v0.10.0",
+          "containers": [
+            {
+              "region_id": 148,
+              "deploy_status": {"total": 1, "ready": 1},
+              "scale": {"min": 1, "max": 1, "cooldown_period": 60, "polling_interval": 30}
+            }
+          ]
+        }
+      ]
+    }
+    ```
+
+    <p>The second call returns catalog deployments. The endpoint host has no scheme:</p>
+
+    ```json
+    {
+      "count": 1,
+      "results": [
+        {
+          "name": "whisperv3",
+          "application_name": "openai-whisper-large-v3",
+          "regions": [18],
+          "status": {
+            "consolidated_status": "Active",
+            "expose_addresses": {"model": {"address": "model-mlwhisperv3-123456-0afcbb44.ai.gcore.dev"}}
+          }
+        }
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Read deployment logs
+
+<p>The call returns the newest log lines of the deployment's pods, up to a limit of 1,000 lines per request, with the pod name and region of each line. `region_id` limits the result to one region.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+
+    page = client.cloud.inference.deployments.logs.list(os.environ["DEPLOYMENT_NAME"], limit=100)
+    for line in sorted(page.results, key=lambda l: l.time):
+        print(line.time, line.region_id, line.message)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        page, err := client.Cloud.Inference.Deployments.Logs.List(ctx, os.Getenv("DEPLOYMENT_NAME"), cloud.InferenceDeploymentLogListParams{
+            Limit:   gcore.Int(100),
+            OrderBy: cloud.InferenceDeploymentLogListParamsOrderByTimeDesc,
+        })
+        if err != nil {
+            log.Fatalf("logs: %v", err)
+        }
+        for _, line := range page.Results {
+            fmt.Println(line.Time, line.RegionID, line.Message)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v3/inference/$GCORE_CLOUD_PROJECT_ID/deployments/$DEPLOYMENT_NAME/logs?limit=100" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The API returns:</p>
+
+    ```json
+    {
+      "count": 2,
+      "results": [
+        {
+          "time": "2026-11-29T20:25:01.277998Z",
+          "region_id": 18,
+          "pod": "kokorotts-sgc-2-b86d6ff48-gzljb",
+          "message": "INFO:     192.0.2.10:35888 - \"POST /v1/audio/speech HTTP/1.1\" 200 OK"
+        },
+        {
+          "time": "2026-11-29T20:25:00.749508Z",
+          "region_id": 18,
+          "pod": "kokorotts-sgc-2-b86d6ff48-gzljb",
+          "message": "INFO:     Application startup complete."
+        }
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Change scaling
+
+<p>An update with `containers` sets the minimum and maximum number of pods per region. The autoscaler keeps the pod count inside these limits.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+
+    deployment = client.cloud.inference.deployments.update_and_poll(
+        os.environ["DEPLOYMENT_NAME"],
+        containers=[{"region_id": 148, "scale": {"min": 1, "max": 2}}],
+    )
+    for c in deployment.containers:
+        print(c.region_id, c.scale.min, c.scale.max)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        deployment, err := client.Cloud.Inference.Deployments.UpdateAndPoll(ctx, os.Getenv("DEPLOYMENT_NAME"), cloud.InferenceDeploymentUpdateParams{
+            Containers: []cloud.InferenceDeploymentUpdateParamsContainer{{
+                RegionID: 148,
+                Scale:    cloud.InferenceDeploymentUpdateParamsContainerScale{Min: 1, Max: 2},
+            }},
+        })
+        if err != nil {
+            log.Fatalf("update: %v", err)
+        }
+        for _, c := range deployment.Containers {
+            fmt.Println(c.RegionID, c.Scale.Min, c.Scale.Max)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cloud/v3/inference/$GCORE_CLOUD_PROJECT_ID/deployments/$DEPLOYMENT_NAME" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"containers": [{"region_id": 148, "scale": {"min": 1, "max": 2}}]}'
+    ```
+
+    <p>The API returns a task. The new limits apply when the deployment `status` is `ACTIVE` again:</p>
+
+    ```json
+    {"tasks": ["50e5638e-b679-4278-aec4-b3309643abe1"]}
+    ```
+  </Tab>
+</Tabs>
+
+## Stop and start a deployment
+
+<p>Stopping sets the deployment `status` to `DISABLED` and removes its pods; the endpoint returns HTTP 404 until the deployment starts again. The configuration, endpoint URL, and API keys stay, and the deployment keeps counting against the instance and CPU quota. Starting returns the status to `ACTIVE` and brings the pods back.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    name = os.environ["DEPLOYMENT_NAME"]
+
+    client.cloud.inference.deployments.stop(name)
+    print("Stop requested.")
+
+    client.cloud.inference.deployments.start(name)
+    print("Start requested.")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        name := os.Getenv("DEPLOYMENT_NAME")
+
+        if err := client.Cloud.Inference.Deployments.Stop(ctx, name, cloud.InferenceDeploymentStopParams{}); err != nil {
+            log.Fatalf("stop: %v", err)
+        }
+        fmt.Println("Stop requested.")
+
+        if err := client.Cloud.Inference.Deployments.Start(ctx, name, cloud.InferenceDeploymentStartParams{}); err != nil {
+            log.Fatalf("start: %v", err)
+        }
+        fmt.Println("Start requested.")
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cloud/v3/inference/$GCORE_CLOUD_PROJECT_ID/deployments/$DEPLOYMENT_NAME/stop" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+
+    curl -X POST "https://api.gcore.com/cloud/v3/inference/$GCORE_CLOUD_PROJECT_ID/deployments/$DEPLOYMENT_NAME/start" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>Both calls return an empty response with HTTP 204.</p>
+  </Tab>
+</Tabs>
+
+## Delete a deployment
+
+<p>Deleting a deployment removes its pods and endpoint and stops billing. API keys and registry records stay in the project.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+
+    # Custom deployment
+    client.cloud.inference.deployments.delete_and_poll(os.environ["DEPLOYMENT_NAME"])
+
+    # Catalog deployment
+    task = client.cloud.inference.applications.deployments.delete("whisperv3")
+    client.cloud.tasks.poll(task.tasks[0])
+    print("Deleted.")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        // Custom deployment
+        if err := client.Cloud.Inference.Deployments.DeleteAndPoll(ctx, os.Getenv("DEPLOYMENT_NAME"), cloud.InferenceDeploymentDeleteParams{}); err != nil {
+            log.Fatalf("delete: %v", err)
+        }
+
+        // Catalog deployment
+        tasks, err := client.Cloud.Inference.Applications.Deployments.Delete(ctx, "whisperv3", cloud.InferenceApplicationDeploymentDeleteParams{})
+        if err != nil {
+            log.Fatalf("delete catalog deployment: %v", err)
+        }
+        if _, err := client.Cloud.Tasks.Poll(ctx, tasks.Tasks[0]); err != nil {
+            log.Fatalf("poll: %v", err)
+        }
+        fmt.Println("Deleted.")
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    # Custom deployment
+    curl -X DELETE "https://api.gcore.com/cloud/v3/inference/$GCORE_CLOUD_PROJECT_ID/deployments/$DEPLOYMENT_NAME" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+
+    # Catalog deployment
+    curl -X DELETE "https://api.gcore.com/cloud/v3/inference/applications/$GCORE_CLOUD_PROJECT_ID/deployments/whisperv3" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>Each call returns a task. The deployment disappears from the list when the task state is `FINISHED`:</p>
+
+    ```json
+    {"tasks": ["38e96178-89a9-423b-8a65-bc6ed16eba0e"]}
+    ```
+  </Tab>
+</Tabs>
+
+</MethodSection>
+</MethodSwitch>
