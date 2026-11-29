@@ -4,15 +4,20 @@ sidebarTitle: Add a registry
 description: Add a container image registry in Everywhere Inference to store private registry credentials for pulling Docker images.
 ---
 
-A container image registry is a server that stores Docker images. When deploying a custom model, Everywhere Inference pulls the container image from the registry at pod startup. For public registries, no credentials are required. For private registries, Gcore needs stored credentials to authenticate the pull request — that is what a registry record provides.
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 
-Each registry record stores the hostname of the registry and the credentials (username + password or access token) Gcore uses on the deployment's behalf. The credentials are not embedded in the deployment configuration — Gcore resolves them from the registry record at pod startup. This means updating credentials in the registry record takes effect on the next pod pull without changing the deployment itself.
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>A container image registry is a server that stores Docker images. When deploying a custom model, Everywhere Inference pulls the container image from the registry at pod startup. For public registries, no credentials are required. For private registries, Gcore needs stored credentials to authenticate the pull request — that is what a registry record provides.</p>
+
+<p>Each registry record stores the hostname of the registry and the credentials (username + password or access token) Gcore uses on the deployment's behalf. The credentials are not embedded in the deployment configuration — Gcore resolves them from the registry record at pod startup. This means updating credentials in the registry record takes effect on the next pod pull without changing the deployment itself.</p>
 
 ## When to add a registry
 
-A registry record is required when the container image is stored in a private repository. If the image is publicly accessible (no login required to pull it), set **Registry type** to **Public** in the deployment form — no registry record is needed.
+<p>A registry record is required when the container image is stored in a private repository. If the image is publicly accessible (no login required to pull it), set **Registry type** to **Public** in the deployment form — no registry record is needed.</p>
 
-Private images are common when:
+<p>Private images are common when:</p>
 
 - The model weights or fine-tuning data are proprietary and must not be publicly accessible.
 - The image is stored in an organization's private Docker Hub, GitHub Container Registry, or Hugging Face repository.
@@ -20,11 +25,11 @@ Private images are common when:
 
 ## Add a registry
 
-Navigate to **Everywhere Inference > Registries** in the [Gcore Customer Portal](https://portal.gcore.com/) and click **Add registry**.
+<p>Navigate to **Everywhere Inference > Registries** in the [Gcore Customer Portal](https://portal.gcore.com/) and click **Add registry**.</p>
 
 <Frame>![Registries page with Add registry button](/images/docs/edge-ai/everywhere-inference/container-image-registries/add-a-registry/add-a-registry-1.png)</Frame>
 
-Fill in the four fields in the **Add registry** dialog and click **Add**.
+<p>Fill in the four fields in the **Add registry** dialog and click **Add**.</p>
 
 <Frame>![Add registry dialog filled with Docker Hub example values](/images/docs/edge-ai/everywhere-inference/container-image-registries/add-a-registry/add-a-registry-3.png)</Frame>
 
@@ -41,7 +46,7 @@ The registry URL is the hostname only. The full image pull address is formed by 
 
 ## Registry URLs and credentials
 
-The table below lists authentication details for commonly used registries:
+<p>The table below lists authentication details for commonly used registries:</p>
 
 | Registry | Image registry URL | Username | Password |
 |---|---|---|---|
@@ -50,4 +55,123 @@ The table below lists authentication details for commonly used registries:
 | GitHub Container Registry | `ghcr.io` | GitHub account name | [Personal access token](https://github.com/settings/tokens) with `read:packages` scope |
 | GitLab Container Registry | `registry.gitlab.com` | GitLab account name | Personal access token or deploy token with `read_registry` scope |
 
-After the registry is added, it appears in the list and becomes available in the **Registry** dropdown when [deploying a custom model](/edge-ai/everywhere-inference/ai-models/deploy-a-custom-model).
+<p>After the registry is added, it appears in the list and becomes available in the **Registry** dropdown when [deploying a custom model](/edge-ai/everywhere-inference/ai-models/deploy-a-custom-model).</p>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>Store the credentials of a private container registry once, then reference them by name in every custom deployment that pulls an image from that registry. Gcore reads the stored credentials at pod startup, so the deployment configuration never contains the password. Images in public registries need no stored credentials.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects).
+</Info>
+
+<p>Export these variables before running the commands. `REGISTRY_USERNAME` and `REGISTRY_PASSWORD` are the credentials of the private registry, not of Gcore:</p>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+export GCORE_CLOUD_PROJECT_ID="{YOUR_PROJECT_ID}"
+export REGISTRY_USERNAME="{YOUR_REGISTRY_USERNAME}"
+export REGISTRY_PASSWORD="{YOUR_REGISTRY_ACCESS_TOKEN}"
+```
+
+## Add a registry
+
+<p>The call creates a registry record in the project. Its `name` is the value to pass as `credentials_name` when deploying a [custom&nbsp;model](/edge-ai/everywhere-inference/ai-models/deploy-a-custom-model).</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `name` | Yes | Label of the registry record, unique in the project |
+| `registry_url` | Yes | Hostname of the registry only, without `https://` or a path: `ghcr.io` |
+| `username` | Yes | Username for the registry. For Hugging Face, any non-empty string |
+| `password` | Yes | Access token or password. An access token can be scoped and rotated without changing the account password |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+
+    registry = client.cloud.inference.registry_credentials.create(
+        name="myghcr",
+        registry_url="ghcr.io",
+        username=os.environ["REGISTRY_USERNAME"],
+        password=os.environ["REGISTRY_PASSWORD"],
+    )
+    print(f"Registry: {registry.name}  URL: {registry.registry_url}  user: {registry.username}")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        registry, err := client.Cloud.Inference.RegistryCredentials.New(ctx, cloud.InferenceRegistryCredentialNewParams{
+            Name:        "myghcr",
+            RegistryURL: "ghcr.io",
+            Username:    os.Getenv("REGISTRY_USERNAME"),
+            Password:    os.Getenv("REGISTRY_PASSWORD"),
+        })
+        if err != nil {
+            log.Fatalf("create registry: %v", err)
+        }
+        fmt.Printf("Registry: %s  URL: %s  user: %s\n", registry.Name, registry.RegistryURL, registry.Username)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cloud/v3/inference/$GCORE_CLOUD_PROJECT_ID/registry_credentials" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "myghcr",
+        "registry_url": "ghcr.io",
+        "username": "'"$REGISTRY_USERNAME"'",
+        "password": "'"$REGISTRY_PASSWORD"'"
+      }'
+    ```
+
+    <p>The API returns the record without the password:</p>
+
+    ```json
+    {
+      "name": "myghcr",
+      "project_id": 123456,
+      "registry_url": "ghcr.io",
+      "username": "my-github-user"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<p>A custom deployment that pulls a private image sets `credentials_name` to the record name and `image` to the full image address: `ghcr.io/myorg/mymodel:v1.2`.</p>
+
+<Accordion title="Registry URLs and credentials">
+
+| Registry | `registry_url` | `username` | `password` |
+|---|---|---|---|
+| Docker Hub | `registry.hub.docker.com` | Docker Hub account name | Docker Hub access token |
+| Hugging Face | `registry.huggingface.co` | Any non-empty string | Hugging Face access token with read scope |
+| GitHub Container Registry | `ghcr.io` | GitHub account name | Personal access token with `read:packages` scope |
+| GitLab Container Registry | `registry.gitlab.com` | GitLab account name | Personal access token or deploy token with `read_registry` scope |
+
+</Accordion>
+
+</MethodSection>
+</MethodSwitch>

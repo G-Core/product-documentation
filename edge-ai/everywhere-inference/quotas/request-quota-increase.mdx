@@ -4,22 +4,27 @@ sidebarTitle: Request quota increase
 description: Submit a quota increase request for Everywhere Inference by selecting resources in Quotas Viewer and tracking status in request history.
 ---
 
-New Gcore accounts start with a zero quota for Everywhere Inference. A quota increase is required before creating deployments.
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 
-The **Quotas** section has two pages:
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>New Gcore accounts start with a zero quota for Everywhere Inference. A quota increase is required before creating deployments.</p>
+
+<p>The **Quotas** section has two pages:</p>
 
 - **Quotas Viewer**: view current resource limits and submit quota increase requests.
 - **[Quotas&nbsp;Request&nbsp;History](/edge-ai/everywhere-inference/quotas/quotas-request-history)**: track the status of submitted requests.
 
 ## Quota increase request
 
-The Quotas Viewer lists all available resource types alongside current usage and quota limit. CPU and instance quota requests are processed in up to 15 minutes. A GPU quota request can take up to 2 business days.
+<p>The Quotas Viewer lists all available resource types alongside current usage and quota limit. CPU and instance quota requests are processed in up to 15 minutes. A GPU quota request can take up to 2 business days.</p>
 
 ### Step 1. Quotas Viewer
 
-In the [Gcore Customer Portal](https://portal.gcore.com/), navigate to **Everywhere Inference** > **Quotas** > **Quotas Viewer**.
+<p>In the [Gcore Customer Portal](https://portal.gcore.com/), navigate to **Everywhere Inference** > **Quotas** > **Quotas Viewer**.</p>
 
-The page shows all available quota resources and their current usage:
+<p>The page shows all available quota resources and their current usage:</p>
 
 - **Inference CPU Millicore Count**: total vCPU millicores allocated across all deployments.
 - **Inference GPU A100 Count**: number of A100 GPUs.
@@ -31,10 +36,278 @@ The page shows all available quota resources and their current usage:
 
 ### Step 2. Resource selection
 
-Click a resource row to add it to the **Selected resources** panel on the right. Use the **+** and **−** buttons in the panel to set the requested quota value for each resource. Each pod in each region consumes one GPU slot and the corresponding CPU millicores, so multiply the per-pod values by the total number of pods across all regions.
+<p>Click a resource row to add it to the **Selected resources** panel on the right. Use the **+** and **−** buttons in the panel to set the requested quota value for each resource. Each pod in each region consumes one GPU slot and the corresponding CPU millicores, so multiply the per-pod values by the total number of pods across all regions.</p>
 
 ### Step 3. Request submission
 
-In the **Request** panel, enter a description of the use case, then click **Send request**. After the quota is updated, new deployments can be created and autoscaling limits on existing ones can be modified.
+<p>In the **Request** panel, enter a description of the use case, then click **Send request**. After the quota is updated, new deployments can be created and autoscaling limits on existing ones can be modified.</p>
 
-Request status is visible in **Quotas** > [**Quotas&nbsp;Request&nbsp;History**](/edge-ai/everywhere-inference/quotas/quotas-request-history).
+<p>Request status is visible in **Quotas** > [**Quotas&nbsp;Request&nbsp;History**](/edge-ai/everywhere-inference/quotas/quotas-request-history).</p>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>New Gcore accounts start with a zero quota for Everywhere Inference, so the first deployment fails with a `quota-exceeded` error until the quota is raised. Read the current limits, request the values a deployment needs, and track the request until its status is `done`. CPU and instance requests are processed in up to 15 minutes; a GPU request can take up to two business days.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required.
+</Info>
+
+<p>Export the token before running the commands:</p>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+```
+
+## View the current quota
+
+<p>Everywhere Inference quotas are global: one limit covers all regions. Each limit has a matching `*_usage` field.</p>
+
+| Field | What it limits |
+|-------|----------------|
+| `inference_instance_count_limit` | Inference instances across all deployments |
+| `inference_cpu_millicore_count_limit` | vCPU millicores, 1,000 per vCPU. GPU flavors count too: a 1×L40S flavor with 16 vCPUs uses 16,000 |
+| `inference_gpu_l40s_count_limit` | L40S GPUs |
+| `inference_gpu_a100_count_limit` | A100 GPUs |
+| `inference_gpu_h100_count_limit` | H100 GPUs |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    quotas = client.cloud.quotas.get_all().global_quotas
+    for name, value in quotas.model_dump().items():
+        if name.startswith("inference_"):
+            print(f"{name}: {value}")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+
+        gcore "github.com/G-Core/gcore-go"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        quotas, err := client.Cloud.Quotas.GetAll(ctx)
+        if err != nil {
+            log.Fatalf("get quotas: %v", err)
+        }
+        q := quotas.GlobalQuotas
+        fmt.Printf("instances: %d of %d\n", q.InferenceInstanceCountUsage, q.InferenceInstanceCountLimit)
+        fmt.Printf("CPU millicores: %d of %d\n", q.InferenceCPUMillicoreCountUsage, q.InferenceCPUMillicoreCountLimit)
+        fmt.Printf("L40S GPUs: %d of %d\n", q.InferenceGPUL40sCountUsage, q.InferenceGPUL40sCountLimit)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v2/client_quotas" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The API returns global and regional quotas. The inference fields in `global_quotas` look like this:</p>
+
+    ```json
+    {
+      "global_quotas": {
+        "inference_cpu_millicore_count_limit": 20000,
+        "inference_cpu_millicore_count_usage": 16000,
+        "inference_gpu_l40s_count_limit": 1,
+        "inference_gpu_l40s_count_usage": 1,
+        "inference_instance_count_limit": 2,
+        "inference_instance_count_usage": 1
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Request a quota increase
+
+<p>Set each limit to the total the account needs, not to the difference. A deployment of one pod on a 1×L40S flavor needs one instance, one L40S GPU, and 16,000 CPU millicores.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `description` | Yes | Use case for the request, read by the Gcore team that approves it |
+| `requested_limits.global_limits` | Yes | New values for the `inference_*_limit` fields listed above |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    client.cloud.quotas.requests.create(
+        description="Speech-to-text model on one L40S GPU",
+        requested_limits={
+            "global_limits": {
+                "inference_instance_count_limit": 2,
+                "inference_gpu_l40s_count_limit": 1,
+                "inference_cpu_millicore_count_limit": 20000,
+            }
+        },
+    )
+    print("Quota request sent.")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        err := client.Cloud.Quotas.Requests.New(ctx, cloud.QuotaRequestNewParams{
+            Description: "Speech-to-text model on one L40S GPU",
+            RequestedLimits: cloud.QuotaRequestNewParamsRequestedLimits{
+                GlobalLimits: cloud.QuotaRequestNewParamsRequestedLimitsGlobalLimits{
+                    InferenceInstanceCountLimit:     gcore.Int(2),
+                    InferenceGPUL40sCountLimit:      gcore.Int(1),
+                    InferenceCPUMillicoreCountLimit: gcore.Int(20000),
+                },
+            },
+        })
+        if err != nil {
+            log.Fatalf("request quota: %v", err)
+        }
+        fmt.Println("Quota request sent.")
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cloud/v2/limits_request" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "description": "Speech-to-text model on one L40S GPU",
+        "requested_limits": {
+          "global_limits": {
+            "inference_instance_count_limit": 2,
+            "inference_gpu_l40s_count_limit": 1,
+            "inference_cpu_millicore_count_limit": 20000
+          }
+        }
+      }'
+    ```
+
+    <p>The API returns the request with its ID:</p>
+
+    ```json
+    {
+      "id": 12345,
+      "client_id": 1234,
+      "requested_limits": {
+        "global_limits": {
+          "inference_instance_count_limit": 2,
+          "inference_gpu_l40s_count_limit": 1,
+          "inference_cpu_millicore_count_limit": 20000
+        }
+      },
+      "description": "Speech-to-text model on one L40S GPU",
+      "status": "in progress",
+      "created_at": "2026-11-29T18:30:00",
+      "updated_at": "2026-11-29T18:30:00"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Check the request status
+
+<p>A request moves from `in progress` to `done` when the new limits apply, or to `rejected`. The list returns the newest requests first.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    page = client.cloud.quotas.requests.list(limit=5)
+    for request in page.results:
+        print(request.id, request.status, request.description)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        page, err := client.Cloud.Quotas.Requests.List(ctx, cloud.QuotaRequestListParams{
+            Limit: gcore.Int(5),
+        })
+        if err != nil {
+            log.Fatalf("list requests: %v", err)
+        }
+        for _, r := range page.Results {
+            fmt.Println(r.ID, r.Status, r.Description)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v2/limits_request/12345" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The API returns the request with its current status:</p>
+
+    ```json
+    {
+      "id": 12345,
+      "client_id": 1234,
+      "requested_limits": {
+        "global_limits": {
+          "inference_instance_count_limit": 2,
+          "inference_gpu_l40s_count_limit": 1,
+          "inference_cpu_millicore_count_limit": 20000
+        }
+      },
+      "description": "Speech-to-text model on one L40S GPU",
+      "status": "done",
+      "created_at": "2026-11-29T18:30:00",
+      "updated_at": "2026-11-29T18:31:00"
+    }
+    ```
+  </Tab>
+</Tabs>
+
+</MethodSection>
+</MethodSwitch>

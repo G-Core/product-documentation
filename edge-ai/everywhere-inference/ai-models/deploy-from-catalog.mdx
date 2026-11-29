@@ -4,7 +4,12 @@ sidebarTitle: Deploy from catalog
 description: Deploy pre-built open-source AI models from the Application Catalog by selecting regions, flavors, and pods.
 ---
 
-The [Application Catalog](/edge-ai/everywhere-inference/application-catalog) provides pre-built open-source AI models that you can deploy without building or configuring a container image.
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
+
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>The [Application Catalog](/edge-ai/everywhere-inference/application-catalog) provides pre-built open-source AI models that you can deploy without building or configuring a container image.</p>
 
 <Info>
 [Request a quota increase](/edge-ai/everywhere-inference/quotas/request-quota-increase) if the account quota is insufficient for the selected flavor.
@@ -12,11 +17,11 @@ The [Application Catalog](/edge-ai/everywhere-inference/application-catalog) pro
 
 ## Create a deployment
 
-Complete the following steps to select an application, configure compute resources, and deploy the model.
+<p>Complete the following steps to select an application, configure compute resources, and deploy the model.</p>
 
 ### Step 1. Open the Create Deployment form
 
-There are two ways to open the **Create Deployment** form:
+<p>There are two ways to open the **Create Deployment** form:</p>
 
 - Navigate to **Everywhere Inference** > **Deployments** and click **Deploy application from catalog**.
 - Open a model detail page in the Application Catalog and click **Deploy Application**. The form opens with the selected model pre-filled.
@@ -25,17 +30,17 @@ There are two ways to open the **Create Deployment** form:
 
 ### Step 2. Select an application
 
-Under **Deployment Configuration**, click the **Application** dropdown and select the model to deploy.
+<p>Under **Deployment Configuration**, click the **Application** dropdown and select the model to deploy.</p>
 
 <Frame>![Create Deployment form — Deployment Configuration and Routing placement sections](/images/docs/edge-ai/everywhere-inference/ai-models/deploy-from-catalog/deploy-from-catalog-1.png)</Frame>
 
 ### Step 3. Select regions
 
-Under **Routing placement**, click **Select region** and select up to six regions where the model will run.
+<p>Under **Routing placement**, click **Select region** and select up to six regions where the model will run.</p>
 
 ### Step 4. Configure application modules
 
-Under **Application modules**, configure the main module:
+<p>Under **Application modules**, configure the main module:</p>
 
 - **Expose** — controls whether the module endpoint is publicly accessible. Enabled by default.
 - **Flavor type** — select **CPU-optimized** or **GPU-optimized** depending on the model requirements.
@@ -43,7 +48,7 @@ Under **Application modules**, configure the main module:
 - **Minimum pods** — the minimum number of pods to keep running during low-traffic periods.
 - **Maximum pods** — the maximum number of pods Gcore provisions during peak traffic.
 
-Under **Parameters**, adjust inference settings for the model:
+<p>Under **Parameters**, adjust inference settings for the model:</p>
 
 - **Chunked prefill** — splits long prompts into smaller chunks for processing. Default: `true`.
 - **CPU Cache** — caches KV tensors in CPU memory when GPU memory is full. Default: `true`.
@@ -55,9 +60,9 @@ Under **Parameters**, adjust inference settings for the model:
 The main application module cannot be removed.
 </Info>
 
-Some models include optional modules listed below the main module card. **Open WebUI** is a browser-based chat interface that lets users interact with the deployed model without writing code. To enable it, toggle it on.
+<p>Some models include optional modules listed below the main module card. **Open WebUI** is a browser-based chat interface that lets users interact with the deployed model without writing code. To enable it, toggle it on.</p>
 
-When enabled, Open WebUI runs as a separate module with its own compute settings:
+<p>When enabled, Open WebUI runs as a separate module with its own compute settings:</p>
 
 - **Expose** — controls whether the Open WebUI endpoint is publicly accessible.
 - **Flavor type** — select **CPU-optimized** or **GPU-optimized**.
@@ -72,24 +77,470 @@ Each enabled module consumes one inference instance from the quota.
 
 ### Step 5. Name the deployment
 
-Under **Deployment details**, enter a name for the deployment. Use only letters and numbers — hyphens are not allowed in deployment names.
+<p>Under **Deployment details**, enter a name for the deployment. Use only letters and numbers — hyphens are not allowed in deployment names.</p>
 
 ### Step 6. Set additional options
 
-(Optional) Enable the **Enable API Key authentication** toggle to restrict access using [API keys](/edge-ai/everywhere-inference/api-keys/create-inference-deployment-with-auth).
+<p>(Optional) Enable the **Enable API Key authentication** toggle to restrict access using [API keys](/edge-ai/everywhere-inference/api-keys/create-inference-deployment-with-auth).</p>
 
 <Frame>![Additional options section with Enable API Key authentication toggle enabled and API key selector](/images/docs/edge-ai/everywhere-inference/ai-models/deploy-from-catalog/deploy-from-catalog-additional-options.png)</Frame>
 
 ### Step 7. Deploy
 
-Review the estimated cost in the right panel, then click **Deploy model**.
+<p>Review the estimated cost in the right panel, then click **Deploy model**.</p>
 
-Gcore creates the deployment and opens the **Deployments** page, where the deployment status is visible.
+<p>Gcore creates the deployment and opens the **Deployments** page, where the deployment status is visible.</p>
 
 ## Deployment status
 
-The new deployment appears on the **Deployments** page with a **Deploying** status. Once all pods are running, the status changes to **Active**.
+<p>The new deployment appears on the **Deployments** page with a **Deploying** status. Once all pods are running, the status changes to **Active**.</p>
 
-The endpoint URL becomes available on the deployment detail page. Use it to send inference requests as described in [Query a deployed model](/edge-ai/everywhere-inference/ai-models/query-deployed-model).
+<p>The endpoint URL becomes available on the deployment detail page. Use it to send inference requests as described in [Query a deployed model](/edge-ai/everywhere-inference/ai-models/query-deployed-model).</p>
 
-Logs, compute settings, and other deployment options are available on the [deployment detail page](/edge-ai/everywhere-inference/ai-models/manage-ai-model-deployments).
+<p>Logs, compute settings, and other deployment options are available on the [deployment detail page](/edge-ai/everywhere-inference/ai-models/manage-ai-model-deployments).</p>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>Deploy a pre-built open-source model from the Application Catalog without building a container image. A deployment names the catalog application, the regions it runs in, and for each module the flavor and the pod range. The calls below deploy Whisper large-v3 speech recognition on one L40S GPU.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects). Request a [quota&nbsp;increase](/edge-ai/everywhere-inference/quotas/request-quota-increase) if the account quota is insufficient for the selected flavor.
+</Info>
+
+<p>Open a terminal and export these variables before running the commands:</p>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+export GCORE_CLOUD_PROJECT_ID="{YOUR_PROJECT_ID}"
+```
+
+## Quickstart
+
+<p>The scripts check which flavors suit the application, find a region with free capacity, create the deployment, and print its endpoint.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    APP = "openai-whisper-large-v3"
+    FLAVOR = "inference-16vcpu-232gib-1xl40s-48gb"
+
+    client = Gcore()
+
+    # Step 1. Check that the flavor suits the application
+    template = client.cloud.inference.applications.templates.get(APP)
+    suitable = [f.name for f in template.components["model"].suitable_flavors]
+    print(f"{template.display_name}: {FLAVOR in suitable}")
+
+    # Step 2. Find a region with free capacity for the flavor
+    capacity = client.cloud.inference.get_capacity_by_region()
+    region_id = next(
+        r.region_id
+        for r in capacity.results
+        for c in r.capacity
+        if c.flavor_name == FLAVOR and c.capacity > 0
+    )
+    print(f"Region: {region_id}")
+
+    # Step 3. Create the deployment and wait for the task
+    task = client.cloud.inference.applications.deployments.create(
+        name="whisperv3",
+        application_name=APP,
+        regions=[region_id],
+        components_configuration={
+            "model": {"exposed": True, "flavor": FLAVOR, "scale": {"min": 1, "max": 1}},
+        },
+    )
+    client.cloud.tasks.poll(task.tasks[0])
+
+    # Step 4. Read the status and the endpoint
+    deployment = client.cloud.inference.applications.deployments.get("whisperv3")
+    print(f"Status: {deployment.status.consolidated_status}")
+    print(f"Endpoint: https://{deployment.status.expose_addresses['model'].address}")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+        "slices"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        app := "openai-whisper-large-v3"
+        flavor := "inference-16vcpu-232gib-1xl40s-48gb"
+
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        // Step 1. Check that the flavor suits the application
+        template, err := client.Cloud.Inference.Applications.Templates.Get(ctx, app)
+        if err != nil {
+            log.Fatalf("template: %v", err)
+        }
+        var suitable []string
+        for _, f := range template.Components["model"].SuitableFlavors {
+            suitable = append(suitable, f.Name)
+        }
+        fmt.Printf("%s: %v\n", template.DisplayName, slices.Contains(suitable, flavor))
+
+        // Step 2. Find a region with free capacity for the flavor
+        capacity, err := client.Cloud.Inference.GetCapacityByRegion(ctx, cloud.InferenceGetCapacityByRegionParams{})
+        if err != nil {
+            log.Fatalf("capacity: %v", err)
+        }
+        var regionID int64
+        for _, r := range capacity.Results {
+            for _, c := range r.Capacity {
+                if c.FlavorName == flavor && c.Capacity > 0 && regionID == 0 {
+                    regionID = r.RegionID
+                }
+            }
+        }
+        if regionID == 0 {
+            log.Fatalf("no region has free capacity for %s", flavor)
+        }
+        fmt.Printf("Region: %d\n", regionID)
+
+        // Step 3. Create the deployment and wait for the task
+        task, err := client.Cloud.Inference.Applications.Deployments.New(ctx, cloud.InferenceApplicationDeploymentNewParams{
+            Name:            "whisperv3",
+            ApplicationName: app,
+            Regions:         []int64{regionID},
+            ComponentsConfiguration: map[string]cloud.InferenceApplicationDeploymentNewParamsComponentsConfiguration{
+                "model": {
+                    Exposed: true,
+                    Flavor:  flavor,
+                    Scale:   cloud.InferenceApplicationDeploymentNewParamsComponentsConfigurationScale{Min: 1, Max: 1},
+                },
+            },
+        })
+        if err != nil {
+            log.Fatalf("create deployment: %v", err)
+        }
+        if _, err := client.Cloud.Tasks.Poll(ctx, task.Tasks[0]); err != nil {
+            log.Fatalf("poll: %v", err)
+        }
+
+        // Step 4. Read the status and the endpoint
+        deployment, err := client.Cloud.Inference.Applications.Deployments.Get(ctx, "whisperv3", cloud.InferenceApplicationDeploymentGetParams{})
+        if err != nil {
+            log.Fatalf("get deployment: %v", err)
+        }
+        fmt.Printf("Status: %s\n", deployment.Status.ConsolidatedStatus)
+        fmt.Printf("Endpoint: https://%s\n", deployment.Status.ExposeAddresses["model"].Address)
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Step-by-step
+
+<p>Each step below explains what the call does, which parameters matter, and what the response looks like.</p>
+
+<Accordion title="Show all steps">
+
+### Step 1. Find the application and its flavors
+
+The catalog lists applications by a slug: `openai-whisper-large-v3` for openai/whisper-large-v3. Each application has one or more modules in `components`; `model` is the main module, and each module lists the flavors it runs on.
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    for app in client.cloud.inference.applications.templates.list().results:
+        print(app.name, app.display_name)
+
+    template = client.cloud.inference.applications.templates.get("openai-whisper-large-v3")
+    for name, module in template.components.items():
+        print(name, [f.name for f in module.suitable_flavors])
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    template, err := client.Cloud.Inference.Applications.Templates.Get(ctx, "openai-whisper-large-v3")
+    if err != nil {
+        log.Fatalf("template: %v", err)
+    }
+    for name, module := range template.Components {
+        for _, f := range module.SuitableFlavors {
+            fmt.Println(name, f.Name)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v3/inference/applications/catalog/openai-whisper-large-v3" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The API returns the application with its modules:</p>
+
+    ```json
+    {
+      "name": "openai-whisper-large-v3",
+      "display_name": "openai/whisper-large-v3",
+      "tags": {"model_type": "ASR", "model_inference_engine": "vllm", "model_openai_compatibility": "full"},
+      "components": {
+        "model": {
+          "required": true,
+          "exposable": true,
+          "parameters": {},
+          "suitable_flavors": [
+            {"name": "inference-16vcpu-232gib-1xl40s-48gb"},
+            {"name": "inference-16vcpu-232gib-1xa100-80gb"}
+          ]
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Step 2. Find a region with free capacity
+
+Free capacity differs by region and changes over time. The capacity call returns, per region, how many more pods of each flavor can start now.
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    capacity = client.cloud.inference.get_capacity_by_region()
+    for region in capacity.results:
+        for c in region.capacity:
+            if c.flavor_name == "inference-16vcpu-232gib-1xl40s-48gb":
+                print(region.region_id, c.capacity)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    capacity, err := client.Cloud.Inference.GetCapacityByRegion(ctx, cloud.InferenceGetCapacityByRegionParams{})
+    if err != nil {
+        log.Fatalf("capacity: %v", err)
+    }
+    for _, region := range capacity.Results {
+        for _, c := range region.Capacity {
+            if c.FlavorName == "inference-16vcpu-232gib-1xl40s-48gb" {
+                fmt.Println(region.RegionID, c.Capacity)
+            }
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v3/inference/capacity" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The API returns:</p>
+
+    ```json
+    {
+      "count": 1,
+      "results": [
+        {
+          "region_id": 18,
+          "capacity": [
+            {"flavor_name": "inference-16vcpu-232gib-1xl40s-48gb", "capacity": 7},
+            {"flavor_name": "inference-4vcpu-16gib", "capacity": 45}
+          ]
+        }
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Step 3. Create the deployment
+
+The call starts the deployment in every listed region and returns a task.
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `name` | Yes | Letters and digits only; hyphens are not allowed |
+| `application_name` | Yes | Catalog slug from Step 1 |
+| `regions` | Yes | Up to six region IDs |
+| `components_configuration` | Yes | One entry per module to run: `exposed` for a public endpoint, `flavor` from the module's suitable flavors, `scale` with `min` and `max` pods, and optional `parameter_overrides` |
+| `api_keys` | No | Names of Everywhere Inference [API&nbsp;keys](/edge-ai/everywhere-inference/api-keys/create-inference-deployment-with-auth); the endpoint then requires the `X-API-Key` header |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    task = client.cloud.inference.applications.deployments.create(
+        name="whisperv3",
+        application_name="openai-whisper-large-v3",
+        regions=[region_id],
+        components_configuration={
+            "model": {
+                "exposed": True,
+                "flavor": "inference-16vcpu-232gib-1xl40s-48gb",
+                "scale": {"min": 1, "max": 1},
+            },
+        },
+    )
+    client.cloud.tasks.poll(task.tasks[0])
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    task, err := client.Cloud.Inference.Applications.Deployments.New(ctx, cloud.InferenceApplicationDeploymentNewParams{
+        Name:            "whisperv3",
+        ApplicationName: "openai-whisper-large-v3",
+        Regions:         []int64{regionID},
+        ComponentsConfiguration: map[string]cloud.InferenceApplicationDeploymentNewParamsComponentsConfiguration{
+            "model": {
+                Exposed: true,
+                Flavor:  "inference-16vcpu-232gib-1xl40s-48gb",
+                Scale:   cloud.InferenceApplicationDeploymentNewParamsComponentsConfigurationScale{Min: 1, Max: 1},
+            },
+        },
+    })
+    if err != nil {
+        log.Fatalf("create deployment: %v", err)
+    }
+    if _, err := client.Cloud.Tasks.Poll(ctx, task.Tasks[0]); err != nil {
+        log.Fatalf("poll: %v", err)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cloud/v3/inference/applications/$GCORE_CLOUD_PROJECT_ID/deployments" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "whisperv3",
+        "application_name": "openai-whisper-large-v3",
+        "regions": [18],
+        "components_configuration": {
+          "model": {
+            "exposed": true,
+            "flavor": "inference-16vcpu-232gib-1xl40s-48gb",
+            "scale": {"min": 1, "max": 1}
+          }
+        }
+      }'
+    ```
+
+    <p>The API returns a task:</p>
+
+    ```json
+    {"tasks": ["47817733-4c26-4c37-9e00-2d924162d5c2"]}
+    ```
+
+    <p>Run <code>GET&nbsp;/cloud/v1/tasks/{task_id}</code> every 10 seconds until `state` is `FINISHED`.</p>
+  </Tab>
+</Tabs>
+
+### Step 4. Read the status and the endpoint
+
+The deployment is ready when `status.consolidated_status` is `Active`. The endpoint host of each exposed module is in `status.expose_addresses`, without a scheme.
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    deployment = client.cloud.inference.applications.deployments.get("whisperv3")
+    print(deployment.status.consolidated_status)
+    print(f"https://{deployment.status.expose_addresses['model'].address}")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    deployment, err := client.Cloud.Inference.Applications.Deployments.Get(ctx, "whisperv3", cloud.InferenceApplicationDeploymentGetParams{})
+    if err != nil {
+        log.Fatalf("get deployment: %v", err)
+    }
+    fmt.Println(deployment.Status.ConsolidatedStatus)
+    fmt.Printf("https://%s\n", deployment.Status.ExposeAddresses["model"].Address)
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v3/inference/applications/$GCORE_CLOUD_PROJECT_ID/deployments/whisperv3" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>While pods start, `consolidated_status` is `PartiallyDeployed`. When all pods run:</p>
+
+    ```json
+    {
+      "name": "whisperv3",
+      "application_name": "openai-whisper-large-v3",
+      "regions": [18],
+      "status": {
+        "consolidated_status": "Active",
+        "regions": [{"region_id": 18, "status": "Healthy", "components": {"model": {"status": "Active", "error": ""}}}],
+        "expose_addresses": {"model": {"address": "model-mlwhisperv3-123456-0afcbb44.ai.gcore.dev"}}
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+</Accordion>
+
+<p>Send inference requests to the endpoint with the OpenAI-compatible routes of the model, as shown in [querying&nbsp;models](/edge-ai/everywhere-inference/ai-models/query-deployed-model). Whisper serves the OpenAI transcription route:</p>
+
+```bash
+curl "https://{ENDPOINT_HOST}/v1/audio/transcriptions" \
+  -F model=openai/whisper-large-v3 \
+  -F file=@sample.wav
+```
+
+## Clean up
+
+<p>Deleting the deployment stops billing for its pods.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    task = client.cloud.inference.applications.deployments.delete("whisperv3")
+    client.cloud.tasks.poll(task.tasks[0])
+    print("Deployment deleted.")
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    task, err := client.Cloud.Inference.Applications.Deployments.Delete(ctx, "whisperv3", cloud.InferenceApplicationDeploymentDeleteParams{})
+    if err != nil {
+        log.Fatalf("delete: %v", err)
+    }
+    if _, err := client.Cloud.Tasks.Poll(ctx, task.Tasks[0]); err != nil {
+        log.Fatalf("poll: %v", err)
+    }
+    fmt.Println("Deployment deleted.")
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X DELETE "https://api.gcore.com/cloud/v3/inference/applications/$GCORE_CLOUD_PROJECT_ID/deployments/whisperv3" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The API returns a task:</p>
+
+    ```json
+    {"tasks": ["0428bb82-0b21-456a-8522-b30210d89252"]}
+    ```
+  </Tab>
+</Tabs>
+
+</MethodSection>
+</MethodSwitch>
