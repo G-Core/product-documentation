@@ -27,6 +27,8 @@ A check on the preprod Customer Portal is a check of the product. Behavior that 
 
 ## Decision procedure (run for every completed doc task)
 
+Before step 1, read `_private/whats-new-precedents.md`. Match the diff to a Situation. The more specific row wins. A matching row is the Include or Skip decision. Do not re-argue it. Append one row only when the distinguishing fact is new. The file is local. Do not copy it into the public repository. If the file is missing, say so and do not invent a substitute.
+
 1. **Identify the underlying change.** Is this a new product capability, material improvement, changed behavior/default/limit, deprecation, breaking change, availability/region/pricing change, or impactful customer-facing fix? Or merely new wording, screenshots, translation, navigation, formatting, examples, regression correction, or clarification of existing behavior?
 2. **Determine customer impact.** Can a user do something new, must they act differently, does an integration change, or is there a meaningful effect on reliability, compatibility, security, pricing, limits, or availability? State who is affected and what changed, not just a feature name.
 3. **Establish novelty and availability.** Find evidence the product change actually shipped and when it became available. Ticket creation, documentation publication, PR merge, or new page creation **are not** release evidence by themselves. A newly documented old capability is not automatically news.

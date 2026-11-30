@@ -19,6 +19,7 @@ the type of change, find the affected article, and produce a clear brief.
 2. `.agents/references/mcp-tools/setup.md` — verify Jira MCP is available first
 3. `.agents/references/mcp-tools/jira.md` — Jira operations and status reference
 4. `.agents/references/mcp-tools/confluence.md` — only if Jira ticket links to Confluence pages
+5. `_private/ticket-precedents.md` — before Phase 3. Match the ticket to a Situation. The more specific row wins. A matching row is the decision for the article. If that row says not to edit, the decision is `CANCEL`. The file is local. Do not copy it into the public repository. If the file is missing, say so and do not invent a substitute.
 
 This skill produces a brief. It does not make changes to documentation.
 

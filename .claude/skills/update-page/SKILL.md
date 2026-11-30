@@ -22,6 +22,7 @@ Update existing articles based on provided context about product or UI changes.
 6. `.agents/references/sdk-best-practices.md` — SDK usage patterns (use `*_and_poll()`, no manual polling)
 7. `.agents/references/mcp-tools/playwright.md` — only if user agrees to Playwright testing
 8. `.agents/references/mcp-tools/edge-network-context.md` — only when a CDN or edge behavior claim is still open after the portal or API check
+9. `_private/ticket-precedents.md` — before Phase 0. Match the change to a Situation. The more specific row wins. A matching row is the decision. If that row says not to edit, stop and report that decision. The file is local. Do not copy it into the public repository. If the file is missing, say so and do not invent a substitute.
 
 Do not read other articles for context unless they are directly linked from the
 article being updated.
