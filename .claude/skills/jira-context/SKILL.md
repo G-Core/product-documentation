@@ -109,31 +109,17 @@ If any blocking signal found — append a row with Decision `BLOCKED` and the si
 
 ---
 
-## Phase 2b — AI is not Customer Portal documentation
+## Phase 2b — Box documentation stays in scope
 
-Run this before Phase 3. AI has its own documentation. Do not classify it as portal documentation, do not search this repository for a portal article, and do not cancel the ticket.
-
-The Org Unit on the DOC ticket is not the source of truth. The drafting agent writes it, and it is often wrong. Open the linked developer ticket and read its labels and components.
+Run this before Phase 3. The Org Unit on the DOC ticket is not the source of truth. The drafting agent writes it, and it is often wrong. Open the linked developer ticket and read its labels and components.
 
 The label `ai-enhanced` means an AI agent drafted the ticket text. It does not mean the product area is AI. Ignore that label in this phase. Do not stop classification because of it, and do not require the DOC ticket to carry it.
 
-It is AI only when the developer ticket has the component `Everywhere AI`.
+Org Unit `AI` on the DOC ticket does not prove the product area. Org Unit `Cloud` on the DOC ticket does not override the developer ticket.
 
-Org Unit `AI` on the DOC ticket does not prove it. Org Unit `Cloud` on the DOC ticket does not override the developer ticket.
+The component `Everywhere AI`, `Everywhere AI (Inference Box)`, or a Box frontend change does not stop the ticket. Box documentation is in scope. Do not use `NOT_PORTAL`. Do not cancel the ticket because of that component.
 
-When the developer ticket has the component `Everywhere AI`:
-
-- Append a row: Category `AI_DOCS`, Decision `NOT_PORTAL`, Reason one sentence that names the component and says AI has its own documentation.
-- Output only this, then continue with the next ticket. Do not run Phase 3 or Phase 4 for this ticket.
-
-```
-Ticket: [TICKET-ID]
-Category: AI_DOCS
-Decision: NOT_PORTAL
-Reason: [1-2 sentences]
-```
-
-`NOT_PORTAL` is not `CANCEL`. Leave the Jira status unchanged.
+The article is the Box page the ticket names. Those files live in the Box documentation repository, under `src/documentation/docs/`, not in this repository. Classify that page in Phase 3. Leave the Jira status unchanged until the user asks to change it.
 
 ---
 
@@ -247,7 +233,7 @@ If **none checked** → likely NOT_DOCUMENTABLE or INTERNAL_DOC. Verify with the
 | "Team DX", "DevOps team", "Backend team" in stakeholders | INTERNAL_DOC |
 | `api-reference/`, "OpenAPI", "swagger", "YAML spec" | NOT_DOCUMENTABLE |
 | "GitLab to GitHub", "migrate repo", "publish internally" | NOT_DOCUMENTABLE |
-| Developer ticket component `Everywhere AI` | AI_DOCS, Decision `NOT_PORTAL`. Do not cancel. The label `ai-enhanced` only means an agent drafted the ticket. |
+| Developer ticket component `Everywhere AI` or `Everywhere AI (Inference Box)` | Box documentation. Continue classification against the Box page the ticket names. The label `ai-enhanced` only means an agent drafted the ticket. |
 
 ### Green flags (proceed)
 
