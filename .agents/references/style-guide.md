@@ -1031,10 +1031,15 @@ full content structure. Use inline cross-links within the article text where the
 
 - Spell out whole numbers zero through nine in body text: "three regions", "nine nodes"
 - Use digits for 10 and above: "10 instances", "128 nodes"
-- Always use digits for: measurements, limits, port numbers, version numbers, API values
+- Always use digits for measurements, limits, port numbers, version numbers, and API values
 - Always include a space between a number and its unit: "128 GB", "10 Gbps", "30 s"
 - Unit symbols do not take a plural: "10 MB", not "10 MBs"
-- Use a comma for numbers with four or more digits: "1,000 requests", "10,000 records"
+- In a number of four or more digits, separate groups of three with a comma, counting from the decimal point to the left: "1,000 requests", "10,000 records", "1,000,000 calls"
+- Use a period as the decimal sign: "0.50", "€0.04". Do not group digits to the right of the decimal point.
+- The currency symbol does not change either sign. Write "€1,000.50" and "$0.044" with the same comma and the same period.
+- Write an exact count in digits: "1,000,000,000 requests per month". Words are for an approximate number: "approximately 1.5 billion requests", "thousands of files".
+- Do not abbreviate a count as K, M, or B. Write "1,000", "1,000,000", and "1,000,000,000".
+- Do not add the comma to a year, a port, an IP address, an HTTP status, an error code, a version, an identifier, a value in code or in a URL, a resolution name such as 4K or 1080p, a pixel size written as width x height, a number copied from a request or a response, or a number that repeats a label the product shows.
 
 ---
 
