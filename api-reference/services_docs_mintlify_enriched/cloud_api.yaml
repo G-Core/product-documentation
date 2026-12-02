@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Cloud API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: 26f41a3395f9
+  version: 440f5ba30ce4
 servers:
 - url: https://api.gcore.com
 paths:
@@ -1279,6 +1279,85 @@ paths:
           $ref: '#/components/responses/ProblemInternalServerError'
         '503':
           $ref: '#/components/responses/ProblemServiceUnavailable'
+      tags:
+      - Bare Metal
+  /cloud/v1/projects/{project_id}/baremetal/servers/{server_id}/rebuild:
+    post:
+      operationId: GlobalBaremetalRebuildView.post
+      summary: Rebuild bare metal server
+      description: |-
+        Write a new OS image to the local disk of a bare metal server.
+        The rebuild erases all data on the disk.
+        The server keeps its ID, flavor, ports and floating IPs.
+        The server keeps its user data and keypair. To change them, send `user_data` or `ssh_key_id`.
+        The image must suit the flavor of the server. A Windows image needs `password`.
+        The server must be active, stopped or in error, not locked and without a running task.
+        A stopped server stays stopped.
+        A server of a Kubernetes cluster changes only through Kubernetes.
+        Returns the ID of the task that rebuilds the server.
+
+        With `?dry_run=true` the request runs every check and changes nothing.
+        The response holds an empty `tasks` array.
+        A failed check returns the same error as the real rebuild.
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        description: Project ID.
+        schema:
+          description: Project ID.
+          example: 1
+          examples:
+          - 1
+          title: Project Id
+          type: integer
+      - in: path
+        name: server_id
+        required: true
+        description: Bare metal server ID.
+        schema:
+          description: Bare metal server ID.
+          example: 6c6aa80f-4234-4678-9abc-def012345678
+          examples:
+          - 6c6aa80f-4234-4678-9abc-def012345678
+          format: uuid4
+          title: Server Id
+          type: string
+      - in: query
+        name: dry_run
+        required: false
+        description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+        schema:
+          default: false
+          description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+          title: Dry Run
+          type: boolean
+      responses:
+        '200':
+          description: Task IDs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskIDsSerializer'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '401':
+          $ref: '#/components/responses/ProblemUnauthorized'
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '500':
+          $ref: '#/components/responses/ProblemInternalServerError'
+        '503':
+          $ref: '#/components/responses/ProblemServiceUnavailable'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BaremetalRebuildBodySerializer'
       tags:
       - Bare Metal
   /cloud/v2/baremetal/{project_id}/{region_id}/{server_id}/action:
@@ -24155,6 +24234,86 @@ paths:
           	}
           	fmt.Printf("%+v\n", page)
           }
+  /cloud/v1/projects/{project_id}/instances/{instance_id}/rebuild:
+    post:
+      operationId: GlobalInstanceRebuildView.post
+      summary: Rebuild instance
+      description: |-
+        Write a new image to the boot disk of an instance.
+        The rebuild erases all data on the boot disk. Data volumes keep their data.
+        The instance keeps its ID, flavor, ports, floating IPs and data volumes.
+        The instance keeps its user data and SSH key. To change them, send `user_data` or `ssh_key_id`.
+        The image must suit the flavor. The boot volume must not be smaller than the image needs.
+        The instance must be active, stopped or in error, and not locked.
+        An instance with a running task returns 409. Send the request again when the task ends.
+        A stopped instance stays stopped.
+        A node of a Kubernetes cluster changes only through Kubernetes.
+        Returns the ID of the task that rebuilds the instance.
+
+        With `?dry_run=true` the request runs every check and changes nothing.
+        The response holds an empty `tasks` array.
+        A failed check returns the same error as the real rebuild.
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        description: Project ID.
+        schema:
+          description: Project ID.
+          example: 1
+          examples:
+          - 1
+          title: Project Id
+          type: integer
+      - in: path
+        name: instance_id
+        required: true
+        description: Instance ID.
+        schema:
+          description: Instance ID.
+          example: 6c6aa80f-4234-4678-9abc-def012345678
+          examples:
+          - 6c6aa80f-4234-4678-9abc-def012345678
+          format: uuid4
+          title: Instance Id
+          type: string
+      - in: query
+        name: dry_run
+        required: false
+        description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+        schema:
+          default: false
+          description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+          title: Dry Run
+          type: boolean
+      responses:
+        '200':
+          description: Task IDs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskIDsSerializer'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '401':
+          $ref: '#/components/responses/ProblemUnauthorized'
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '500':
+          $ref: '#/components/responses/ProblemInternalServerError'
+        '503':
+          $ref: '#/components/responses/ProblemServiceUnavailable'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GlobalInstanceRebuildSerializer'
+      tags:
+      - Instances
   /cloud/v1/projects/{project_id}/instances/flavors:
     get:
       operationId: GlobalInstanceFlavorListView.get
@@ -60566,6 +60725,14 @@ components:
           description: 'Mapping of component names to their configuration (e.g., `"model": {...}`)'
           title: Components Configuration
           type: object
+        id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ID of the application deployment. The inference deployments that it created for its components show it as `managed_by.resource_id`. Null if it is not available yet.
+          examples:
+          - 4b8e1f0c-2d3a-4c5b-9e6f-7a8b9c0d1e2f
+          title: Id
         name:
           description: Unique identifier of the deployment
           title: Name
@@ -60591,6 +60758,7 @@ components:
       - regions
       - components_configuration
       - status
+      - id
       title: AppDeployment
       type: object
     AppDeploymentCreateRequest:
@@ -61517,7 +61685,14 @@ components:
       title: AwsIamData
       type: object
     BareMetalActionSerializer:
-      anyOf:
+      discriminator:
+        mapping:
+          reboot: '#/components/schemas/BasicBareMetalActionInstanceSerializer'
+          reboot_hard: '#/components/schemas/BasicBareMetalActionInstanceSerializer'
+          start: '#/components/schemas/StartActionInstanceSerializer'
+          stop: '#/components/schemas/BasicBareMetalActionInstanceSerializer'
+        propertyName: action
+      oneOf:
       - $ref: '#/components/schemas/StartActionInstanceSerializer'
       - $ref: '#/components/schemas/BasicBareMetalActionInstanceSerializer'
       title: BareMetalActionSerializer
@@ -63563,6 +63738,41 @@ components:
           - 0.1
           title: Egress Traffic Baremetal
       title: BaremetalPricingPerGBSerializer
+      type: object
+    BaremetalRebuildBodySerializer:
+      additionalProperties: false
+      properties:
+        image_id:
+          description: OS image to write to the local disk of the server.
+          example: 2fa8c5b1-1234-4abc-9def-0123456789ab
+          examples:
+          - 2fa8c5b1-1234-4abc-9def-0123456789ab
+          format: uuid4
+          title: Image Id
+          type: string
+        password:
+          description: 'Write-only. No response returns it. Windows: the image needs it, and it sets the Administrator password. A Windows password has 6 or more characters. It has characters of 3 of these groups: digits, lowercase letters, uppercase letters, symbols. It does not contain `admin`. Linux: it sets the password of the default user in new cloud-init user data. This user data replaces the current user data. You cannot send it with `user_data`.'
+          format: password
+          minLength: 1
+          title: Password
+          type: string
+          writeOnly: true
+        ssh_key_id:
+          description: Keypair UUID to inject via cloud-init. If you omit it, the server keeps its current keypair.
+          example: 21b3c2d5-efe8-4367-99ff-86e1e060d27f
+          examples:
+          - 21b3c2d5-efe8-4367-99ff-86e1e060d27f
+          format: uuid4
+          title: Ssh Key Id
+          type: string
+        user_data:
+          description: 'cloud-init user data (raw or base64) for the new image. The limit is 65535 bytes after base64 encoding. If you omit it, the server keeps its current user data. Windows: you can send it with `password`. Linux: you cannot send it with `password`.'
+          minLength: 1
+          title: User Data
+          type: string
+      required:
+      - image_id
+      title: BaremetalRebuildBodySerializer
       type: object
     BaremetalServerRebuildBodySerializer:
       properties:
@@ -78332,6 +78542,37 @@ components:
       - resource_name
       title: GlobalInstanceManagedBySerializer
       type: object
+    GlobalInstanceRebuildSerializer:
+      additionalProperties: false
+      properties:
+        image_id:
+          description: Image to write to the boot disk. To reinstall the current image, send its ID.
+          example: f01fd9a0-9548-48ba-82dc-a8c8b2d6f2f1
+          examples:
+          - f01fd9a0-9548-48ba-82dc-a8c8b2d6f2f1
+          format: uuid4
+          title: Image Id
+          type: string
+        ssh_key_id:
+          description: ID of the SSH key to add to the default user. If you omit it, the instance keeps its current SSH key.
+          example: 21b3c2d5-efe8-4367-99ff-86e1e060d27f
+          examples:
+          - 21b3c2d5-efe8-4367-99ff-86e1e060d27f
+          format: uuid4
+          title: Ssh Key Id
+          type: string
+        user_data:
+          description: cloud-init user data, raw or base64. The limit is 65535 bytes after base64 encoding. If you omit it, the instance keeps its current user data.
+          example: I2Nsb3VkLWNvbmZpZwpwYWNrYWdlczoKICAtIG5naW54Cg==
+          examples:
+          - I2Nsb3VkLWNvbmZpZwpwYWNrYWdlczoKICAtIG5naW54Cg==
+          minLength: 1
+          title: User Data
+          type: string
+      required:
+      - image_id
+      title: GlobalInstanceRebuildSerializer
+      type: object
     GlobalInstanceResizeFlavorListOrderBy:
       enum:
       - name.asc
@@ -81804,6 +82045,11 @@ components:
             retention_policy:
               period: 45
             topic_name: my-log-name
+        managed_by:
+          anyOf:
+          - $ref: '#/components/schemas/InferenceManagedBySerializer'
+          - type: 'null'
+          description: 'Service managing this deployment. null if customer-operated. A managed deployment refuses a change, start, stop or delete with permission-denied: change or delete the application instead.'
         name:
           description: Inference instance name.
           example: my-instance
@@ -81873,6 +82119,7 @@ components:
       - probes
       - ingress_opts
       - object_references
+      - managed_by
       title: InferenceInstanceOutSerializerV3
       type: object
     InferenceInstanceOutSerializerV3List:
@@ -81961,6 +82208,39 @@ components:
       - time.asc
       - time.desc
       title: InferenceLogsOrderByChoices
+      type: string
+    InferenceManagedBySerializer:
+      properties:
+        resource_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: ID of the managing application deployment. Null for a deployment that the application created before the application had an ID.
+          examples:
+          - 4b8e1f0c-2d3a-4c5b-9e6f-7a8b9c0d1e2f
+          title: Resource Id
+        resource_name:
+          description: Name of the managing application deployment.
+          example: rag-stack
+          examples:
+          - rag-stack
+          title: Resource Name
+          type: string
+        type:
+          $ref: '#/components/schemas/InferenceManagedByType'
+          description: Type of the managing service.
+          examples:
+          - inference_application
+      required:
+      - type
+      - resource_name
+      - resource_id
+      title: InferenceManagedBySerializer
+      type: object
+    InferenceManagedByType:
+      enum:
+      - inference_application
+      title: InferenceManagedByType
       type: string
     InferenceObjectReferenceSerializer:
       properties:
@@ -82270,7 +82550,16 @@ components:
       title: IngressOptsSerializer
       type: object
     InstanceActionSerializerPydantic:
-      anyOf:
+      discriminator:
+        mapping:
+          reboot: '#/components/schemas/BasicActionInstanceSerializer'
+          reboot_hard: '#/components/schemas/BasicActionInstanceSerializer'
+          resume: '#/components/schemas/BasicActionInstanceSerializer'
+          start: '#/components/schemas/StartActionInstanceSerializer'
+          stop: '#/components/schemas/BasicActionInstanceSerializer'
+          suspend: '#/components/schemas/BasicActionInstanceSerializer'
+        propertyName: action
+      oneOf:
       - $ref: '#/components/schemas/StartActionInstanceSerializer'
       - $ref: '#/components/schemas/BasicActionInstanceSerializer'
       title: InstanceActionSerializerPydantic
