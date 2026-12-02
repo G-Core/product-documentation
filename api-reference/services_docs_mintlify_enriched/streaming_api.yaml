@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Streaming API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: cf66791257f9
+  version: 6f198c378150
 servers:
 - url: https://api.gcore.com
 tags:
@@ -3571,14 +3571,52 @@ paths:
                 $ref: '#/components/schemas/restream'
         '422':
           description: |-
-            Possible error messages:   
-             **{ "errors": { "stream": [ "must exist" ] } }**   
-             A required parameter *`stream_id`* wasn't specified or a stream with such ID hasn't been created.   
-             **{ "errors": { "stream": [ "does not belong to the same client " ] } }**   
-             A stream with specified ID belongs to another client. **{ "errors": { "uri": [ "invalid uri, supported protocols are rtmp, rtmps, srt" ] } }**   
-             A required parameter *uri* wasn't specified or the input protocol is not supported. **{ "errors": { "no_audio": [ "must be boolean" ] } }**   
-             The *`no_audio`* parameter was set to a non-boolean value.
-          content: {}
+            The request is invalid or exceeds an account limit. The body contains an `errors` object: each key is a field name, and its value is a list of error messages for that field.
+
+            Possible errors:
+
+            | Field | Message | Reason |
+            |---|---|---|
+            | `stream` | `must exist` | The required parameter `stream_id` wasn't specified, or a stream with this ID doesn't exist. |
+            | `stream` | `does not belong to the same client` | The stream with the specified ID belongs to another client. |
+            | `uri` | `invalid uri, supported protocols are rtmp, rtmps, srt` | The required parameter `uri` wasn't specified, or its protocol isn't supported. |
+            | `no_audio` | `must be boolean` | The `no_audio` parameter was set to a non-boolean value. |
+            | `active` | `restreams_limit_exceeded (N/limit)` | The limit of active restreams in your account is exceeded. `N` is the number of active restreams the request would result in, and `limit` is the limit of your account. Disable another restream, or contact the Support Team to increase the limit. Restreams with `active=false` don't count toward the limit. |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/restreamErrors'
+              examples:
+                restreams_limit_exceeded:
+                  summary: Restreams limit exceeded
+                  value:
+                    errors:
+                      active:
+                      - restreams_limit_exceeded (3/2)
+                stream_must_exist:
+                  summary: Stream doesn't exist
+                  value:
+                    errors:
+                      stream:
+                      - must exist
+                stream_of_another_client:
+                  summary: Stream belongs to another client
+                  value:
+                    errors:
+                      stream:
+                      - does not belong to the same client
+                invalid_uri:
+                  summary: Invalid or unsupported URI
+                  value:
+                    errors:
+                      uri:
+                      - invalid uri, supported protocols are rtmp, rtmps, srt
+                no_audio_not_boolean:
+                  summary: no_audio isn't boolean
+                  value:
+                    errors:
+                      no_audio:
+                      - must be boolean
       x-codegen-request-body-name: body
       parameters: []
       x-codeSamples:
@@ -3751,14 +3789,52 @@ paths:
                 $ref: '#/components/schemas/restream'
         '422':
           description: |-
-            Possible error messages:   
-             **{ "errors": { "stream": [ "must exist" ] } }**   
-             A stream with such ID was deleted or hasn't been created yet.   
-             **{ "errors": { "stream": [ "does not belong to the same client " ] } }**   
-             A stream with specified ID belongs to another client. **{ "errors": { "uri": [ "invalid uri, supported protocols are rtmp, rtmps, srt" ] } }**   
-             A *uri* parameter input protocol is not supported. **{ "errors": { "no_audio": [ "must be boolean" ] } }**   
-             The *`no_audio`* parameter was set to a non-boolean value.
-          content: {}
+            The request is invalid or exceeds an account limit. The body contains an `errors` object: each key is a field name, and its value is a list of error messages for that field.
+
+            Possible errors:
+
+            | Field | Message | Reason |
+            |---|---|---|
+            | `stream` | `must exist` | The stream with this ID was deleted or doesn't exist. |
+            | `stream` | `does not belong to the same client` | The stream with the specified ID belongs to another client. |
+            | `uri` | `invalid uri, supported protocols are rtmp, rtmps, srt` | The protocol of the `uri` parameter isn't supported. |
+            | `no_audio` | `must be boolean` | The `no_audio` parameter was set to a non-boolean value. |
+            | `active` | `restreams_limit_exceeded (N/limit)` | The limit of active restreams in your account is exceeded. `N` is the number of active restreams the request would result in, and `limit` is the limit of your account. Disable another restream, or contact the Support Team to increase the limit. Restreams with `active=false` don't count toward the limit. |
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/restreamErrors'
+              examples:
+                restreams_limit_exceeded:
+                  summary: Restreams limit exceeded
+                  value:
+                    errors:
+                      active:
+                      - restreams_limit_exceeded (3/2)
+                stream_must_exist:
+                  summary: Stream doesn't exist
+                  value:
+                    errors:
+                      stream:
+                      - must exist
+                stream_of_another_client:
+                  summary: Stream belongs to another client
+                  value:
+                    errors:
+                      stream:
+                      - does not belong to the same client
+                invalid_uri:
+                  summary: Invalid or unsupported URI
+                  value:
+                    errors:
+                      uri:
+                      - invalid uri, supported protocols are rtmp, rtmps, srt
+                no_audio_not_boolean:
+                  summary: no_audio isn't boolean
+                  value:
+                    errors:
+                      no_audio:
+                      - must be boolean
       x-codegen-request-body-name: body
       x-codeSamples:
       - lang: Python
@@ -6121,6 +6197,8 @@ paths:
           
 
 
+        **Limit of live streams:** the limit of simultaneous live streams is not checked when you create or change a stream (including `active`), so these methods never return a limit error. This is the same for PUSH and PULL streams and for all protocols. A stream takes a slot only while it is live, so the limit is applied later, when the video actually starts. A PUSH stream is rejected or dropped, depending on the protocol (see the rejection reasons of `push_url_whip`). A PULL stream is started asynchronously, long after the API call and without any link to the state of the origin server, so the API has no error to return for it. If there is no free slot, the pull is not started. The stream stays `active: true` with `live: false` and starts automatically when another live stream stops and a slot is free. Use the `live` field of the stream to see its real state.
+
         You have access to additional functions such as:
         - DVR
         - Recording
@@ -6356,7 +6434,10 @@ paths:
       tags:
       - Streams
       summary: Change live stream
-      description: Updates stream settings
+      description: |-
+        Updates stream settings.
+
+        The limit of live streams is not checked here, even when you change `active`. It is applied when the video starts, see the description of "Create live stream".
       operationId: patch_streams_id
       parameters:
       - name: stream_id
@@ -7426,7 +7507,7 @@ paths:
           type: integer
       - name: fields
         in: query
-        description: 'Restriction to return only the specified attributes, instead of the entire dataset. Specify, if you need to get short response. The following fields are available for specifying: id, name, duration, status, `created_at`, `updated_at`, `hls_url`, screenshots, `converted_videos`, priority, `stream_id`. Example, ?fields=id,name,`hls_url`'
+        description: 'Restriction to return only the specified attributes, instead of the entire dataset. Specify, if you need to get short response. The following fields are available for specifying: id, name, duration, status, `created_at`, `updated_at`, `hls_url`, screenshots, `converted_videos`, priority, `stream_id`. Example, ?fields=id,name,`hls_url`. Any other attribute name, for example "origin_url", is silently ignored and is not returned.'
         schema:
           type: string
       - name: page
@@ -7497,8 +7578,8 @@ paths:
 
         To upload the original video file to the server, there are several possible scenarios:
 
-        - **Copy from another server** – If your video is accessible via "http://", "https://", or "sftp://" public link, then you can use this method to copy a file from an external server. Set ```origin_url``` parameter with the link to the original video file (i.e. "https://domain.com/video.mp4"). After method execution file will be uploaded and will be sent to transcoding automatically, you don't have to do anything else. Use extra field ```origin_http_headers``` if authorization is required on the external server.
-        - **Direct upload from a local device** – If you need to upload video directly from your local device or from a mobile app, then use this method. Keep ```origin_url``` empty and use TUS protocol ([tus.io](https://tus.io)) to upload file. More details are here ["Get TUS' upload"](/api-reference/streaming/videos/get-tus-parameters-for-direct-upload)
+        - **Copy from another server** – If your video is accessible via "http://", "https://", or "sftp://" public link, then you can use this method to copy a file from an external server. Set ```origin_url``` parameter with the link to the original video file (i.e. "https://domain.com/video.mp4"). After method execution file will be uploaded and will be sent to transcoding automatically, you don't have to do anything else. Use extra field ```origin_http_headers``` if authorization is required on the external server. The link is then returned in the ```origin_url``` field of the video entity.
+        - **Direct upload from a local device** – If you need to upload video directly from your local device or from a mobile app, then use this method. Keep ```origin_url``` empty (the ```origin_url``` field of the video entity will be "null") and use TUS protocol ([tus.io](https://tus.io)) to upload file. More details are here ["Get TUS' upload"](/api-reference/streaming/videos/get-tus-parameters-for-direct-upload)
 
 
         After getting the video, it is processed through the queue. There are 2 priority criteria: global and local. Global is determined automatically by the system as converters are ready to get next video, so your videos rarely queue longer than usual (when you don't have a dedicated region). Local priority works at the level of your account and you have full control over it, look at "priority" attribute.
@@ -7613,7 +7694,7 @@ paths:
       parameters:
       - name: fields
         in: query
-        description: 'Restriction to return only the specified attributes, instead of the entire dataset. Specify, if you need to get short response. The following fields are available for specifying: id, name, duration, status, `created_at`, `updated_at`, `hls_url`, screenshots, `converted_videos`, priority. Example, ?fields=id,name,`hls_url`'
+        description: 'Restriction to return only the specified attributes, instead of the entire dataset. Specify, if you need to get short response. The following fields are available for specifying: id, name, duration, status, `created_at`, `updated_at`, `hls_url`, screenshots, `converted_videos`, priority. Example, ?fields=id,name,`hls_url`. Any other attribute name, for example "origin_url", is silently ignored and is not returned.'
         schema:
           type: string
         required: false
@@ -7816,7 +7897,7 @@ paths:
         - Name: ``` { "name": "new name of the video" } ```
         - Move the video to a new directory: ``` { "directory_id": 200 }```
 
-        Please note that some parameters are used on initial step (before transcoding) only, so after transcoding there is no use in changing their values. For example, "origin_url" parameter is used for downloading an original file from a source and never used after transcoding; or "priority" parameter is used to set priority of processing and never used after transcoding.
+        Please note that some parameters are used on initial step (before transcoding) only, so after transcoding there is no use in changing their values. For example, "origin_url" parameter is used for downloading an original file from a source and never used after transcoding (the link can be set only when the video is created. Any new value of "origin_url" is ignored when the video is changed, because the source file of an existing video cannot be replaced. The original link stays visible in the "origin_url" field of the video entity); or "priority" parameter is used to set priority of processing and never used after transcoding.
       operationId: patch_api_videos_id
       parameters:
       - name: video_id
@@ -9334,7 +9415,8 @@ components:
             - **false** — restream is disabled.
 
               
-            Default is true
+            Default is true.   
+            Only active restreams count toward the restreams limit of your account. Creating or enabling an active restream over the limit returns HTTP 422 with `restreams_limit_exceeded`. Restreams with `active=false` are never counted.
         uri:
           type: string
           description: 'A URL to push the stream to. Supported protocols: rtmp, rtmps, srt. For SRT target URLs, only `mode=caller` is supported.'
@@ -9601,6 +9683,7 @@ components:
           description: |-
             URL to an original file which you want to copy from external storage.
             If specified, system will download the file and will use it as video source for transcoding.
+            The link can be set only when the video is created. When an existing video is changed, a new value is ignored.
           default: null
         origin_http_headers:
           type: string
@@ -9856,9 +9939,7 @@ components:
           type: array
           description: Directories and videos at the root level of the client's video hosting, in one list. Paginated, see the "page" and "per_page" parameters. Empty array if there is nothing at the root level or the page is past the end.
           items:
-            oneOf:
-            - $ref: '#/components/schemas/directory_video'
-            - $ref: '#/components/schemas/directory_item'
+            $ref: '#/components/schemas/directory_content_item'
       example:
         items:
         - id: 100
@@ -9918,9 +9999,7 @@ components:
             items:
               type: array
               items:
-                oneOf:
-                - $ref: '#/components/schemas/directory_video'
-                - $ref: '#/components/schemas/directory_item'
+                $ref: '#/components/schemas/directory_content_item'
               description: Contents of the directory, subdirectories and videos in one list. Paginated, see the "page" and "per_page" parameters. Empty array if the directory is empty or the page is past the end.
       example:
         directory:
@@ -9977,12 +10056,24 @@ components:
         items_count: 2
         created_at: '2024-07-01T18:00:00Z'
         updated_at: '2024-07-01T18:00:00Z'
+    directory_content_item:
+      description: An item in a directory, either a subdirectory or a video.
+      oneOf:
+      - $ref: '#/components/schemas/directory_item'
+      - $ref: '#/components/schemas/directory_video'
+      discriminator:
+        propertyName: item_type
+        mapping:
+          Directory: '#/components/schemas/directory_item'
+          Video: '#/components/schemas/directory_video'
     directory_created:
       description: Response of the create directory method. The same as "directory_response".
       allOf:
       - $ref: '#/components/schemas/directory_response'
     directory_item:
       type: object
+      required:
+      - item_type
       properties:
         item_type:
           type: string
@@ -10050,6 +10141,8 @@ components:
           updated_at: '2024-07-01T18:00:00Z'
     directory_video:
       type: object
+      required:
+      - item_type
       properties:
         item_type:
           type: string
@@ -10742,6 +10835,21 @@ components:
         client_user_id: 1000
         quality_id: null
         source: transcoded
+    restreamErrors:
+      type: object
+      description: Validation errors of the Restreams methods
+      properties:
+        errors:
+          type: object
+          description: Keys are field names, values are lists of error messages for the field
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      example:
+        errors:
+          active:
+          - restreams_limit_exceeded (3/2)
     startRecordingStream:
       type: object
       properties:
@@ -11010,6 +11118,8 @@ components:
               - Stream disabled: HTTP 403, `X-Reason-Code: 2004`.
               - Client's live streams limit reached: HTTP 403, `X-Reason-Code: 2005`.
               - Client's status is not "active": HTTP 403, `X-Reason-Code: 2006`.
+
+              The reason code is returned in the response headers only. The response body is not JSON, so do not parse it.
 
                 
 
@@ -11573,16 +11683,22 @@ components:
           description: Time of last update of the video entity. Datetime in ISO 8601 format.
         origin_url:
           type: string
+          nullable: true
           description: |-
-            URL to an original file from which the information for transcoding was taken. 
+            URL to an original file from which the information for transcoding was taken.
 
-            May contain a link for scenarios:
+            The field is present in the full video entity: in single video, create and batch responses without the "fields" parameter. It is not returned in list and batch responses when "fields" is used, because it is not one of the allowed fields. It contains a link for scenarios:
               - If the video was downloaded from another origin
               - If the video is a recording of a live stream
-              - Otherwise it is "null"
+              - Otherwise it is "null", for example when the video was uploaded directly from a local device via TUS
 
             **Copy from another server**
+
             URL to an original file that was downloaded. Look at method "Copy from another server" in POST /videos.
+
+            The link is returned exactly as it was passed on creation. Do not put credentials or tokens into the link, use the "origin_http_headers" parameter for authorization instead. "origin_http_headers" itself is never returned.
+
+
             **Recording of an original live stream** 
 
             URL to the original non-transcoded stream recording with original quality, saved in MP4 format. File is created immediately after the completion of the stream recording. The stream from which the recording was made is reflected in "stream_id" field.
@@ -11965,6 +12081,7 @@ components:
         origin_audio_channels: 2
         origin_height: 804
         origin_width: 1920
+        origin_url: null
         created_at: '2024-06-13T12:15:25.000Z'
         updated_at: '2024-07-26T15:30:50.000Z'
         record_type: null
