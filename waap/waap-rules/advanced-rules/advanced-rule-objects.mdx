@@ -13,39 +13,66 @@ The following table contains all available objects and attributes you can use in
 | response    |             |                | Container  | Container for response context                                                                       |
 |             | headers     |                | Dict       | A dictionary of the response headers. Header names are case-insensitive; header values are case-sensitive. |
 |             | status      |                | Var        | Status code from the origin (integer)                                                                |
+|             | is_valid_api |               | Function   | Returns true if the response is a valid API response                                                                                       |
 | request     |             |                | Container  | Container for request context                                                                        |
-|             | rate_limit  |                | Function   | Returns <code>true</code> if the rate limit is exceeded                                                                                    |
+|             | rate_limit  |                | Function   | Deprecated. Returns true if the rate limit is exceeded. New conditions use limit_rate.                                       |
 |             |             | content_type    | String     | A string with a maximum of 30 characters, case-insensitive (optional)                                                                      |
 |             |             | interval        | Integer    | An integer between 1 and +inf                                                                        |
 |             |             | ip_list         | List       | A list of 0-10 items: a string representing an IP address (IPv4 or IPv6)                                                                   |
 |             |             | method_list     | List       | A list of 0-9 items of: an HTTP method                                                                 |
 |             |             | requests        | Integer    | An integer between 20 and +inf                                                                       |
-|             |             | scope           | Choice     | One of the following values: IP or cluster                                                                                                  |
+|             |             | scope           | Choice     | One of the following values: ip or cluster                                                                                                  |
 |             |             | status_list     | List       | A list of 0-20 items: an integer between 100 and 999                                                                                       |
-|             |             | url             | URL        | A valid URL                                                                                          |
+|             |             | url             | String     | A string of up to 512 characters                                                                     |
+|             | limit_rate  |                | Function   | Returns true if the rate limit is exceeded. Arguments are keywords. The parameter list is on [Rate&nbsp;limiting](/waap/waap-rules/advanced-rules/advanced-rate-limiting-rules). |
+|             |             | url             | String     | Required. A string of up to 512 characters.                                                          |
+|             |             | interval        | Integer    | Required. An integer from 1. The time window in seconds.                                         |
+|             |             | requests        | Integer    | Required. An integer from 20. The request count in that window.                                   |
+|             |             | scope           | Choice     | Required. One of ip or cluster.                                                                      |
+|             |             | ip_list         | List       | Optional. Up to 10 IP addresses.                                                                     |
+|             |             | method_list     | List       | Optional. Up to 9 HTTP methods.                                                                      |
+|             |             | status_list     | List       | Optional. Up to 20 status codes, from 100 to 999.                                                    |
+|             |             | content_type    | String     | Optional. A string of up to 30 characters.                                                           |
+|             |             | tag             | String     | Optional. A user-defined tag.                                                                        |
 |             | ip_in_range |                | Function   | Returns true if the client IP is contained within the given range                                                                          |
 |             |             | from_ip         | IP         | A string representing an IP address (IPv4 or IPv6)                                                                                         |
 |             |             | to_ip           | IP         | A string representing an IP address (IPv4 or IPv6)                                                                                         |
+|             | cidr_lookup |                | Function   | Returns true if the client IP is in either of the given CIDRs                                                                              |
+|             |             | cidrs           | List       | A list of zero or more strings                                                                           |
 |             | headers     |                | Dict       | A dictionary of the request headers. Header names are case-insensitive; header values are case-sensitive.  |
 |             | ip          |                | Var        | A string representing the client IP                                                                 |
 |             | ja3         |                | Var        | JA3 [TLS fingerprint](/waap/threat-intelligence/tls-fingerprinting) of the client (32-character hex string) |
 |             | ja4         |                | Var        | JA4 [TLS fingerprint](/waap/threat-intelligence/tls-fingerprinting) of the client (prefix_hex12_hex12 format) |
 |             | is_ajax     |                | Function   | Returns true if the request type is AJAX                                                                                                  |
 |             | is_api      |                | Function   | Returns true if the request is an API call                                                                                                 |
+|             | is_valid_api |               | Function   | Returns true if the request is a valid API request                                                                                         |
+|             | has_invalid_headers |        | Function   | Returns true if any request header is invalid                                                                                              |
 |             | is_static   |                | Function   | Returns true if the request type is STATIC                                                                                                 |
 |             | method      |                | Var        | HTTP method (uppercase)                                                                                                                    |
+|             | http_version |               | Var        | The HTTP protocol version                                                                                                                  |
 |             | origin_ip   |                | Var        | A string representing the client origin IP                                                                                                 |
 |             | path        |                | Var        | Path of the URL (case-sensitive)                                                                                                           |
 |             | query_params|                | Var        | Query params (case-sensitive)                                                                                                              |
 |             | upload_file_content_type |   | Var        | Content type of the uploaded file (case-insensitive, e.g., image/PNG)                                                                     |
 |             | upload_file_extension    |   | Var        | File extension of the uploaded file (case-insensitive, e.g., PNG)                                                                         |
-|             | uri         |                | Var        | A full URI string (case-sensitive)                                                                                                         |
-|             | url         |                | Var        | A full URL string (case-sensitive)                                                                                                         |
-|             | all         |                | Function   | Returns true if all the given tags exist                                                                                                   |
-|             | any         |                | Function   | Returns true if one or more of the given tags exist                                                                                        |
-|             | exists      |                | Function   | Returns true if the given tag exists                                                                                                       |
-|             | tag         |                | String     | A string with a maximum of 30 characters                                                                                                   |
-|             | tag_list    |                | List       | A list of 1-10 items of a string with max 30 characters                                                                                    |
+|             | uri         |                | Var        | A full URL string (case-sensitive)                                                                                                         |
+| session     |             |                | Container  | Container for the session context                                                                        |
+|             | request_counter |            | Var        | The request's sequential number within the session                                                       |
+|             | profiling_status |           | Var        | The session profiling status                                                                             |
+| tags        |             |                | Container  | Tag matching functions                                                                                   |
+|             | exists      |                | Function   | Returns true if the given tag exists                                                                     |
+|             |             | tag             | String     | The tag name                                                                                             |
+|             | any         |                | Function   | Returns true if one or more of the given tags exist                                                      |
+|             |             | tag_list        | List       | A list of 1-10 tag names                                                                                 |
+|             | all         |                | Function   | Returns true if all the given tags exist                                                                 |
+|             |             | tag_list        | List       | A list of 1-10 tag names                                                                                 |
+| user_defined_tags |       |                | Container  | The same three functions, for tags that [tag&nbsp;rules](/waap/waap-rules/custom-rules/tag-rules) assign with the Tag action. |
+|             | exists      |                | Function   | Returns true if the given tag exists                                                                     |
+|             |             | tag             | String     | The tag name                                                                                             |
+|             | any         |                | Function   | Returns true if one or more of the given tags exist                                                      |
+|             |             | tag_list        | List       | A list of 1-10 tag names                                                                                 |
+|             | all         |                | Function   | Returns true if all the given tags exist                                                                 |
+|             |             | tag_list        | List       | A list of 1-10 tag names                                                                                 |
 | user_agent  |             |                | Container  | The User-Agent header parsed into segments; all attribute values are lowercase, so write conditions using lowercase strings.               |
 |             | client      |                | Var        | Client name (lowercase). For example, chrome, firefox.                                                                                     |
 |             | client_type |                | Var        | Client type. For example, major, lib.                                                                                                      |
