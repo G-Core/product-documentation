@@ -1,27 +1,90 @@
 ---
 title: "Create a Basic VM"
 sidebarTitle: "Create a Basic VM"
-description: Create a Basic VM with a local system disk, a shared-CPU flavor, and existing network ports.
+description: Create a Basic VM with a local system disk and a shared-CPU flavor.
 ---
 
-Basic VMs boot from a system-managed local SSD sized by the flavor. The create call attaches existing ports by ID, and the region is a field in the request body.
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
+
+<MethodSwitch>
+<MethodSection id="portal" label="Customer Portal">
+
+<p>A Basic VM uses shared CPU. The type includes the local SSD together with the vCPU and memory. Select the region, the image, and the type to create one.</p>
+
+<p>1. Log in to the [Gcore Customer Portal](https://portal.gcore.com) and open **Basic VMs**.</p>
+
+<p>2. Click **Create Basic VM**.</p>
+
+<Frame>
+  ![Basic VMs page with Create Basic VM](/images/docs/cloud/virtual-instances/create-a-basic-vm/basic-vms-page.png)
+</Frame>
+
+<p>3. Select a region.</p>
+
+<Frame>
+  ![Region card for a Basic VM](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-region.png)
+</Frame>
+
+<p>4. Select an image. The login user depends on that image. Ubuntu uses <code>ubuntu</code>.</p>
+
+<Frame>
+  ![Ubuntu and CentOS image cards](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-image.png)
+</Frame>
+
+<Frame>
+  ![SSH login shown for the selected image](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-image-login.png)
+</Frame>
+
+<p>5. Select a type for the vCPU, memory, and local SSD you need. These types share the host and have no SLA. One type is 1 vCPU, 1 GiB, and 25 GiB SSD.</p>
+
+<Frame>
+  ![Shared-CPU sizes for a Basic VM](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-type.png)
+</Frame>
+
+<p>6. Select an SSH key.</p>
+
+<Frame>
+  ![Required SSH key field](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-ssh-key.png)
+</Frame>
+
+<p>7. (Optional) The network starts on the Gcore public pool, with a new port, one IPv4 address, and **Included Basic DDoS Protection**. Open **Advanced settings** to use another network, add tags, or set user data. Up to five networks can be added.</p>
+
+<Frame>
+  ![Default public network in Advanced settings](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-advanced.png)
+</Frame>
+
+<p>8. Set the quantity. Up to 10 VMs can be created at a time.</p>
+
+<Frame>
+  ![Quantity control for Basic VMs](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-quantity.png)
+</Frame>
+
+<p>9. Click **Create Basic VM**. The VM is listed with status Active.</p>
+
+<p>10. Log in with the SSH key from step 6 and the user from step 4. For Ubuntu, the login is <code>ssh ubuntu@ipaddress</code>. Replace <code>ipaddress</code> with the address assigned to the VM.</p>
+
+</MethodSection>
+<MethodSection id="api" label="REST API">
+
+<p>Send <code>region_id</code> in the body and attach a port that already exists in that same region. Use that region for the image, the flavor, and the VM.</p>
 
 <Info>
-An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and a pre-created [port](/cloud/networking/ip-address/create-and-configure-a-reserved-ip-address) in the target region.
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and a pre-created [port](/cloud/networking/ip-address/create-a-port) in the target region.
 </Info>
 
-`REGION_ID` is the numeric ID of a region that supports Basic VMs. Query the [regions&nbsp;API](/api-reference/cloud/regions/list-regions) and filter for regions where `has_basic_vm` is true.
+<p><code>REGION_ID</code> is the numeric ID of a region that supports Basic VMs. Query the [regions&nbsp;API](/api-reference/cloud/regions/list-regions) and filter for regions where <code>has_basic_vm</code> is true.</p>
 
 ```bash
 export GCORE_API_KEY="{YOUR_API_KEY}"
 export GCORE_CLOUD_PROJECT_ID="{YOUR_PROJECT_ID}"
 export REGION_ID="{REGION_ID}"
 export PORT_ID="{YOUR_PORT_ID}"
+export SSH_KEY_ID="{YOUR_SSH_KEY_ID}"
 ```
 
 ## Step 1. Select an image
 
-Only Linux images are accepted. Query the images endpoint for the target region and save the ID of the chosen image.
+<p>Query the public images for the region and save the ID of a Linux image.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$REGION_ID?visibility=public" \
@@ -32,16 +95,25 @@ curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$REGION_ID?v
 export IMAGE_ID="{IMAGE_ID}"
 ```
 
-## Step 2. List Basic VM flavors
+## Step 2. Select an SSH key
 
-`region_ids` limits the list to the selected region. `disk_gib` is the local disk size in GiB. Set `FLAVOR_NAME` to `name`.
+<p>List the keys in the project and copy <code>id</code> into <code>SSH_KEY_ID</code>. The create request adds that key to the image user, so you can log in with it. Ubuntu uses the user <code>ubuntu</code>.</p>
+
+```bash
+curl "https://api.gcore.com/cloud/v1/ssh_keys/$GCORE_CLOUD_PROJECT_ID" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
+```
+
+## Step 3. List Basic VM flavors
+
+<p>Filter the list with <code>region_ids</code> and copy a flavor whose <code>region_id</code> is that same region. <code>disk_gib</code> is the local SSD that flavor creates, and <code>name</code> is the value for <code>FLAVOR_NAME</code>.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/basic_vms/flavors?region_ids=$REGION_ID" \
   -H "Authorization: APIKey $GCORE_API_KEY"
 ```
 
-The API returns:
+<p>The API returns:</p>
 
 ```json
 {
@@ -55,18 +127,18 @@ The API returns:
 export FLAVOR_NAME="g2s-shared-1-1-25"
 ```
 
-## Step 3. Create the Basic VM
+## Step 4. Create the Basic VM
 
-Pass `region_id` in the request body. The boot disk is created with the flavor, and the request does not accept volume fields.
+<p>The flavor creates the local boot disk, so this request has no volume fields. <code>region_id</code> is the same value as <code>REGION_ID</code> and as the flavor's <code>region_id</code>.</p>
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `region_id` | Yes | Numeric ID of the target region. |
-| `flavor_name` | Yes | Shared-CPU flavor name from Step 2. |
-| `image_id` | Yes | ID of a Linux OS image. Only Linux images are accepted. |
-| `interfaces[].port_id` | Yes | ID of a pre-created port in the same region. Pass multiple entries to attach several NICs; the array order sets the NIC boot order. |
-| `name` | No | Display name. Auto-generated if omitted. |
-| `ssh_key_id` | No | UUID of an SSH key registered in the project. |
+| `flavor_name` | Yes | Shared-CPU flavor name from Step 3. |
+| `image_id` | Yes | Linux image ID from Step 1 |
+| `interfaces[].port_id` | Yes | Port in the same region. Several entries attach several network interfaces |
+| `name` | No | Display name. If omitted, Gcore assigns one |
+| `ssh_key_id` | No | SSH key ID from Step 2. The request below sends it |
 | `user_data` | No | Base64-encoded cloud-init script. |
 | `tags` | No | Key-value map of labels. |
 
@@ -78,35 +150,37 @@ curl -X POST "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ba
     "region_id": '"$REGION_ID"',
     "flavor_name": "'"$FLAVOR_NAME"'",
     "image_id": "'"$IMAGE_ID"'",
-    "name": "my-basic-vm",
+    "ssh_key_id": "'"$SSH_KEY_ID"'",
     "interfaces": [{"port_id": "'"$PORT_ID"'"}]
   }'
 ```
 
-The API returns:
+<p>The API returns:</p>
 
 ```json
-{"tasks": ["d4a4b10e-5d22-4c23-8e09-f7a3e1c1a999"]}
+{"tasks": ["11111111-1111-4111-8111-111111111111"]}
 ```
+
+<p>Copy <code>tasks[0]</code> from that response.</p>
 
 ```bash
-export TASK_ID="d4a4b10e-5d22-4c23-8e09-f7a3e1c1a999"   # tasks[0] from the create response
+export TASK_ID="{YOUR_TASK_ID}"
 ```
 
-Poll `GET /cloud/v1/tasks/{task_id}` every 5 seconds until `state` is `FINISHED`, then read the instance ID from `created_resources`.
+<p>Poll <code>GET&nbsp;/cloud/v1/tasks/{task_id}</code> every 5 seconds until <code>state</code> is <code>FINISHED</code>, then read the VM ID from <code>created_resources.basic_vm</code>.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/tasks/$TASK_ID" \
   -H "Authorization: APIKey $GCORE_API_KEY"
 ```
 
-When complete:
+<p>When complete:</p>
 
 ```json
 {
   "state": "FINISHED",
   "created_resources": {
-    "instances": ["a1b2c3d4-..."]
+    "basic_vm": ["a1b2c3d4-..."]
   }
 }
 ```
@@ -115,35 +189,39 @@ When complete:
 export BASIC_VM_ID="{BASIC_VM_ID}"
 ```
 
-## Step 4. Get Basic VM details
+## Step 5. Get Basic VM details
 
-The response includes `boot_volume_id` for the system-managed local disk. That disk is destroyed together with the VM on delete.
+<p>Each interface is the port and the address on that port. <code>region_id</code> is the region from Step 4. Log in as the image user with the key from Step 2. For Ubuntu, the address in this response is the host in <code>ssh ubuntu@203.0.113.10</code>.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/basic_vms/$BASIC_VM_ID" \
   -H "Authorization: APIKey $GCORE_API_KEY"
 ```
 
-The API returns:
+<p>The API returns:</p>
 
 ```json
 {
   "id": "a1b2c3d4-...",
   "name": "my-basic-vm",
-  "status": "ACTIVE",
-  "region_id": 26,
-  "flavor_name": "g2s-shared-1-2-25",
-  "image_id": "bf221f42-...",
-  "boot_volume_id": "e5f6a7b8-...",
-  "addresses": {
-    "doc-test-net": [{"addr": "10.10.10.5", "type": "fixed"}]
-  }
+  "status": "active",
+  "region_id": 124,
+  "flavor_name": "g2s-shared-1-1-25",
+  "ssh_key_id": "{SSH_KEY_ID}",
+  "interfaces": [
+    {
+      "port_id": "e5f6a7b8-...",
+      "ip_assignments": [
+        {"ip_address": "203.0.113.10", "floating_ip": null}
+      ]
+    }
+  ]
 }
 ```
 
-## Step 5. Update the Basic VM
+## Change the Basic VM
 
-Rename the VM or replace its interface list. Updating `interfaces[]` replaces the whole list, and the interface order stays as it was at creation.
+<p>Rename the VM, change its tags, or replace its ports. This request is separate from creation.</p>
 
 | Field | Description |
 |-------|-------------|
@@ -158,27 +236,30 @@ curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/b
   -d '{"name": "my-basic-vm-renamed"}'
 ```
 
-The API returns:
+<p>The API returns:</p>
 
 ```json
 {"tasks": ["c7d8e9f0-..."]}
 ```
 
-Poll the task until `state` is `FINISHED`.
+<p>Poll the task until <code>state</code> is <code>FINISHED</code>.</p>
 
-## Step 6. Delete the Basic VM
+## Delete the Basic VM
 
-Deleting a Basic VM also destroys its system-managed boot disk. Ports attached to the VM are detached and are not deleted.
+<p>Delete removes the VM and the local boot disk the flavor created. The ports are detached and stay in the project.</p>
 
 ```bash
 curl -X DELETE "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/basic_vms/$BASIC_VM_ID" \
   -H "Authorization: APIKey $GCORE_API_KEY"
 ```
 
-The API returns:
+<p>The API returns:</p>
 
 ```json
 {"tasks": ["f1a2b3c4-..."]}
 ```
 
-Poll the task until `state` is `FINISHED`.
+<p>Poll the task until <code>state</code> is <code>FINISHED</code>.</p>
+
+</MethodSection>
+</MethodSwitch>

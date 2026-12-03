@@ -165,6 +165,33 @@ and read a prompt. Do not explain actions that the interface or terminal output 
 - Explaining what a button does after the reader just clicked it
 - "Click **Save** to save your changes" — saving is implied by clicking Save
 
+### No service comments and no screen narration
+
+A sentence stays only when deleting it would change a choice, an action, a limit, or a result. Do not write a note to yourself, and do not tell the reader what the screen already shows.
+
+**Service comments are forbidden in the article.** This includes an HTML comment, a TODO, a note that a page is deprecated but still opens, a reminder to fix something later, and any internal status. Put that reminder in the Jira ticket.
+
+**Screen narration is forbidden.** Do not write that the page title matches the menu item, that a control shows a count, that a button sits beside another control, that a selection stays selected on the next page, that a column or a menu item exists, or that a field is required when the form already marks it.
+
+```
+Wrong: The page title is Cloud Home Page. In the Cloud menu, the item is Home Page.
+Wrong: Each control shows how many entries are included. Clear filters sits beside them.
+Wrong: The list opens with the regions from the scope still selected.
+Wrong: The list has a Columns control and a Region column.
+Wrong: The row menu also contains Edit tags and Delete.
+Wrong: The field is required.
+Wrong: The counter shows that one of the five networks is added.
+```
+
+```
+Right: Set the scope with Projects and Regions.
+Right: Turn on Show out of stock to list types that are unavailable in the selected region.
+Right: Up to five networks can be added.
+Right: A port on the public pool does not have a Floating IP column.
+```
+
+The login user, a default, a limit, a disabled action, and the error a dialog returns stay. The label does not already say those.
+
 ### Do not narrate the reader's reaction
 
 Do not frame technical behavior through an assumed user reaction or editorial commentary.

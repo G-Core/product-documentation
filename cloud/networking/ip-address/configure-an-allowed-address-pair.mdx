@@ -1,232 +1,123 @@
 ---
 title: Configure an allowed address pair
 sidebarTitle: Allowed address pair
-description: Configure allowed address pairs on a private network port to permit extra IP or CIDR addresses for a virtual machine.
+description: Permit an extra address on a private port without assigning that address inside the instance.
 ---
 
-An allowed address pair is an entry — an IP address or CIDR range with an optional MAC address — attached to a Virtual Machine's network interface port. By default, each port enforces a strict MAC-to-IP binding, so only traffic addressed to the port's own IP is accepted. Adding an entry to the allowed address pairs list lifts that restriction for the specified address, making the machine accessible on both its original IP and the additional one.
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 
-A common use case is distributing a [virtual IP address](/cloud/networking/ip-address/create-and-configure-a-virtual-ip-vip-address) across multiple VMs using Keepalived — each VM's port must allow the shared VIP address.
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>Add an allowed address pair when a virtual instance needs to send traffic from an IP address other than the one assigned to its port. The setting permits traffic from that address. It does not configure the address inside the instance.</p>
+
+<p>For keepalived or VRRP, add the shared [virtual&nbsp;IP](/cloud/networking/ip-address/create-and-configure-a-virtual-ip-vip-address) to the allowed address pairs of each participating port, and configure that address on the instances.</p>
+
+<p>The setting applies to a virtual instance or to GPU Bare Metal with a DPU. A port that uses port security, security groups, or allowed address pairs cannot attach to regular Bare Metal or a load balancer.</p>
+
+<Steps>
+  <Step title="Open Ports">
+    In the [Gcore Customer Portal](https://portal.gcore.com), open **Cloud**, then **Networking**, then **Ports**.
+  </Step>
+  <Step title="Open the port">
+    Open the row menu of a private port and select **Edit Port**. To set the pairs while creating a port, click **Create port**, select **Private**, and open **Advanced**.
+  </Step>
+  <Step title="Enter the address">
+    Under **Allowed address pairs**, enter the extra IP address.
+  </Step>
+  <Step title="Save">
+    Click **Save**. On a new port, click **Create**.
+  </Step>
+  <Step title="Remove an address">
+    Open the same port and select **Edit Port**. Clear the address, then click **Save**.
+  </Step>
+</Steps>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>The list permits traffic from each address. It does not configure that address inside the instance. Copy the port id from <code>GET&nbsp;/cloud/v1/projects/{project_id}/ports</code> and use a port on a private network. A port on the public network of the region rejects the list.</p>
 
 <Info>
-An [API token](/account-settings/api-tokens) is required, along with a [project ID](/api-reference/cloud/projects/list-projects) and [region ID](/api-reference/cloud/regions/list-regions).
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects). `PORT_ID` is the private port.
 </Info>
 
-Set these environment variables before running the examples:
+<p>Set these environment variables:</p>
 
 ```bash
 export GCORE_API_KEY="{YOUR_API_KEY}"
 export GCORE_CLOUD_PROJECT_ID="{YOUR_PROJECT_ID}"
-export GCORE_CLOUD_REGION_ID="{YOUR_REGION_ID}"
-export INSTANCE_ID="{YOUR_INSTANCE_ID}"
 export PORT_ID="{YOUR_PORT_ID}"
 ```
 
-<Info>
-To find the values for each variable:
-- `INSTANCE_ID`: UUID of the Virtual Machine whose port to configure.
-- `PORT_ID`: the [port ID](#find-the-port-id) of the VM's private network interface. Only private (non-external) ports support allowed address pairs.
-</Info>
-
-## Find the port ID
-
-Each VM network interface has a `port_id`. Allowed address pairs are applied per port, and only ports on private (non-external) networks support this feature.
-
-<Tabs>
-  <Tab title="Python">
-    ```python
-    import os
-    import requests
-
-    session = requests.Session()
-    session.headers.update({"Authorization": f"APIKey {os.environ['GCORE_API_KEY']}"})
-
-    resp = session.get(
-        f"https://api.gcore.com/cloud/v1/instances"
-        f"/{os.environ['GCORE_CLOUD_PROJECT_ID']}/{os.environ['GCORE_CLOUD_REGION_ID']}"
-        f"/{os.environ['INSTANCE_ID']}/interfaces"
-    )
-    resp.raise_for_status()
-    for iface in resp.json()["results"]:
-        print(f"port_id={iface['port_id']}  ip={iface['ip_assignments'][0]['ip_address']}")
-    ```
-  </Tab>
-  <Tab title="Go">
-    ```go
-    import (
-        "encoding/json"
-        "fmt"
-        "net/http"
-        "os"
-    )
-
-    apiKey     := os.Getenv("GCORE_API_KEY")
-    projectID  := os.Getenv("GCORE_CLOUD_PROJECT_ID")
-    regionID   := os.Getenv("GCORE_CLOUD_REGION_ID")
-    instanceID := os.Getenv("INSTANCE_ID")
-
-    req, _ := http.NewRequest("GET",
-        fmt.Sprintf("https://api.gcore.com/cloud/v1/instances/%s/%s/%s/interfaces",
-            projectID, regionID, instanceID),
-        nil,
-    )
-    req.Header.Set("Authorization", "APIKey "+apiKey)
-    resp, _ := http.DefaultClient.Do(req)
-    defer resp.Body.Close()
-
-    var result map[string]any
-    json.NewDecoder(resp.Body).Decode(&result)
-    for _, iface := range result["results"].([]any) {
-        m := iface.(map[string]any)
-        ip := m["ip_assignments"].([]any)[0].(map[string]any)["ip_address"]
-        fmt.Printf("port_id=%s  ip=%s\n", m["port_id"], ip)
-    }
-    ```
-  </Tab>
-  <Tab title="curl">
-    ```bash
-    curl "https://api.gcore.com/cloud/v1/instances/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID/$INSTANCE_ID/interfaces" \
-      -H "Authorization: APIKey $GCORE_API_KEY"
-    ```
-
-    Response (excerpt):
-
-    ```json
-    {
-      "count": 2,
-      "results": [
-        {
-          "port_id": "0e8c936b-37c1-4bf1-a878-9a8275899af6",
-          "ip_assignments": [{ "ip_address": "85.234.84.77" }],
-          "allowed_address_pairs": []
-        },
-        {
-          "port_id": "ecbc365f-1344-4a7d-b88a-c55864ea76ef",
-          "ip_assignments": [{ "ip_address": "10.200.1.179" }],
-          "allowed_address_pairs": []
-        }
-      ]
-    }
-    ```
-  </Tab>
-</Tabs>
-
-Save the `port_id` of the private interface (the one with a private IP range — `10.x.x.x` or `192.168.x.x`) as `PORT_ID`. The external interface does not support allowed address pairs. The same endpoint also returns `allowed_address_pairs` per interface, so the current state is visible after applying changes.
+<p>When the list changes, the response contains a task. Poll <code>GET&nbsp;/cloud/v1/tasks/{task_id}</code> every 5 seconds until <code>state</code> is <code>FINISHED</code>. When the port already has that list, <code>tasks</code> is empty. Then read the port and check <code>allowed_address_pairs</code>.</p>
 
 ## Set allowed address pairs
 
-The `PUT` request replaces the entire list of allowed address pairs for the port. To add one pair without losing existing ones, include all current pairs in the request body alongside the new entry.
-
-| Parameter | Required | Description |
-|-----------|----------|-------------|
-| `ip_address` | Yes | IP address or CIDR range to allow (e.g. `192.168.1.10` or `10.0.0.0/24`) |
-| `mac_address` | No | MAC address to associate; defaults to the port's own MAC when omitted |
-
-Up to 10 pairs are allowed per port.
+<p>Each entry is one address or a CIDR in <code>ip_address</code>. The list you send replaces the pairs already on the port, so include every pair that should remain.</p>
 
 <Tabs>
-  <Tab title="Python">
+  <Tab title="Python SDK">
     ```python
     import os
-    import time
-    import requests
+    from gcore import Gcore
 
-    session = requests.Session()
-    session.headers.update({"Authorization": f"APIKey {os.environ['GCORE_API_KEY']}"})
-    base = "https://api.gcore.com/cloud"
-
-    resp = session.put(
-        f"{base}/v2/ports"
-        f"/{os.environ['GCORE_CLOUD_PROJECT_ID']}/{os.environ['GCORE_CLOUD_REGION_ID']}"
-        f"/{os.environ['PORT_ID']}/allow_address_pairs",
-        json={
-            "allowed_address_pairs": [
-                {"ip_address": "192.168.123.20", "mac_address": "00:16:3e:f2:87:16"},
-                {"ip_address": "192.168.0.0/24"},
-            ]
-        },
+    client = Gcore()
+    port = client.cloud.ports.update_and_poll(
+        os.environ["PORT_ID"],
+        allowed_address_pairs=[
+            {"ip_address": "192.168.123.20"},
+            {"ip_address": "192.168.0.0/24"},
+        ],
     )
-    resp.raise_for_status()
-    task_id = resp.json()["tasks"][0]
-
-    while True:
-        state = session.get(f"{base}/v1/tasks/{task_id}").json()["state"]
-        if state == "FINISHED":
-            break
-        time.sleep(5)
-    print("Pairs applied.")
+    for pair in port.allowed_address_pairs:
+        print(pair.ip_address)
     ```
   </Tab>
-  <Tab title="Go">
+  <Tab title="Go SDK">
     ```go
+    package main
+
     import (
-        "bytes"
-        "encoding/json"
+        "context"
         "fmt"
-        "net/http"
+        "log"
         "os"
-        "time"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
     )
 
-    apiKey    := os.Getenv("GCORE_API_KEY")
-    projectID := os.Getenv("GCORE_CLOUD_PROJECT_ID")
-    regionID  := os.Getenv("GCORE_CLOUD_REGION_ID")
-    portID    := os.Getenv("PORT_ID")
-    base      := "https://api.gcore.com/cloud"
-
-    body, _ := json.Marshal(map[string]any{
-        "allowed_address_pairs": []map[string]any{
-            {"ip_address": "192.168.123.20", "mac_address": "00:16:3e:f2:87:16"},
-            {"ip_address": "192.168.0.0/24"},
-        },
-    })
-    req, _ := http.NewRequest("PUT",
-        fmt.Sprintf("%s/v2/ports/%s/%s/%s/allow_address_pairs", base, projectID, regionID, portID),
-        bytes.NewReader(body),
-    )
-    req.Header.Set("Authorization", "APIKey "+apiKey)
-    req.Header.Set("Content-Type", "application/json")
-    resp, _ := http.DefaultClient.Do(req)
-    defer resp.Body.Close()
-
-    var result map[string]any
-    json.NewDecoder(resp.Body).Decode(&result)
-    taskID := result["tasks"].([]any)[0].(string)
-
-    for {
-        r, _ := http.NewRequest("GET", fmt.Sprintf("%s/v1/tasks/%s", base, taskID), nil)
-        r.Header.Set("Authorization", "APIKey "+apiKey)
-        tr, _ := http.DefaultClient.Do(r)
-        var ts map[string]any
-        json.NewDecoder(tr.Body).Decode(&ts)
-        tr.Body.Close()
-        if ts["state"] == "FINISHED" {
-            break
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        port, err := client.Cloud.Ports.UpdateAndPoll(ctx, os.Getenv("PORT_ID"), cloud.PortUpdateParams{
+            AllowedAddressPairs: []cloud.PortUpdateParamsAllowedAddressPair{
+                {IPAddress: "192.168.123.20"},
+                {IPAddress: "192.168.0.0/24"},
+            },
+        })
+        if err != nil {
+            log.Fatal(err)
         }
-        time.Sleep(5 * time.Second)
+        for _, pair := range port.AllowedAddressPairs {
+            fmt.Println(pair.IPAddress)
+        }
     }
-    fmt.Println("Pairs applied.")
     ```
   </Tab>
   <Tab title="curl">
     ```bash
-    curl -X PUT "https://api.gcore.com/cloud/v2/ports/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID/$PORT_ID/allow_address_pairs" \
+    curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
       -H "Authorization: APIKey $GCORE_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{
         "allowed_address_pairs": [
-          {
-            "ip_address": "192.168.123.20",
-            "mac_address": "00:16:3e:f2:87:16"
-          },
-          {
-            "ip_address": "192.168.0.0/24"
-          }
+          {"ip_address": "192.168.123.20"},
+          {"ip_address": "192.168.0.0/24"}
         ]
       }'
     ```
-
-    Response:
 
     ```json
     {
@@ -234,99 +125,68 @@ Up to 10 pairs are allowed per port.
     }
     ```
 
-    Poll `GET https://api.gcore.com/cloud/v1/tasks/{task_id}` every 5 seconds until `state` is `FINISHED`. The operation typically completes in under 10 seconds.
+    ```bash
+    curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
   </Tab>
 </Tabs>
 
-When `mac_address` is omitted, the API assigns the port's default MAC address to that entry automatically.
-
 ## Remove allowed address pairs
 
-To remove all allowed address pairs from a port, send the same `PUT` request with an empty `allowed_address_pairs` array. The operation is asynchronous — poll the returned task until `state` is `FINISHED`.
+<p>The examples clear every pair. To remove one pair, send the list of pairs that should remain.</p>
 
 <Tabs>
-  <Tab title="Python">
+  <Tab title="Python SDK">
     ```python
     import os
-    import time
-    import requests
+    from gcore import Gcore
 
-    session = requests.Session()
-    session.headers.update({"Authorization": f"APIKey {os.environ['GCORE_API_KEY']}"})
-    base = "https://api.gcore.com/cloud"
-
-    resp = session.put(
-        f"{base}/v2/ports"
-        f"/{os.environ['GCORE_CLOUD_PROJECT_ID']}/{os.environ['GCORE_CLOUD_REGION_ID']}"
-        f"/{os.environ['PORT_ID']}/allow_address_pairs",
-        json={"allowed_address_pairs": []},
+    client = Gcore()
+    port = client.cloud.ports.update_and_poll(
+        os.environ["PORT_ID"],
+        allowed_address_pairs=[],
     )
-    resp.raise_for_status()
-    task_id = resp.json()["tasks"][0]
-
-    while True:
-        state = session.get(f"{base}/v1/tasks/{task_id}").json()["state"]
-        if state == "FINISHED":
-            break
-        time.sleep(5)
-    print("Pairs removed.")
+    for pair in port.allowed_address_pairs:
+        print(pair.ip_address)
     ```
   </Tab>
-  <Tab title="Go">
+  <Tab title="Go SDK">
     ```go
+    package main
+
     import (
-        "bytes"
-        "encoding/json"
+        "context"
         "fmt"
-        "net/http"
+        "log"
         "os"
-        "time"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
     )
 
-    apiKey    := os.Getenv("GCORE_API_KEY")
-    projectID := os.Getenv("GCORE_CLOUD_PROJECT_ID")
-    regionID  := os.Getenv("GCORE_CLOUD_REGION_ID")
-    portID    := os.Getenv("PORT_ID")
-    base      := "https://api.gcore.com/cloud"
-
-    body, _ := json.Marshal(map[string]any{"allowed_address_pairs": []any{}})
-    req, _ := http.NewRequest("PUT",
-        fmt.Sprintf("%s/v2/ports/%s/%s/%s/allow_address_pairs", base, projectID, regionID, portID),
-        bytes.NewReader(body),
-    )
-    req.Header.Set("Authorization", "APIKey "+apiKey)
-    req.Header.Set("Content-Type", "application/json")
-    resp, _ := http.DefaultClient.Do(req)
-    defer resp.Body.Close()
-
-    var result map[string]any
-    json.NewDecoder(resp.Body).Decode(&result)
-    taskID := result["tasks"].([]any)[0].(string)
-
-    for {
-        r, _ := http.NewRequest("GET", fmt.Sprintf("%s/v1/tasks/%s", base, taskID), nil)
-        r.Header.Set("Authorization", "APIKey "+apiKey)
-        tr, _ := http.DefaultClient.Do(r)
-        var ts map[string]any
-        json.NewDecoder(tr.Body).Decode(&ts)
-        tr.Body.Close()
-        if ts["state"] == "FINISHED" {
-            break
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        port, err := client.Cloud.Ports.UpdateAndPoll(ctx, os.Getenv("PORT_ID"), cloud.PortUpdateParams{
+            AllowedAddressPairs: []cloud.PortUpdateParamsAllowedAddressPair{},
+        })
+        if err != nil {
+            log.Fatal(err)
         }
-        time.Sleep(5 * time.Second)
+        for _, pair := range port.AllowedAddressPairs {
+            fmt.Println(pair.IPAddress)
+        }
     }
-    fmt.Println("Pairs removed.")
     ```
   </Tab>
   <Tab title="curl">
     ```bash
-    curl -X PUT "https://api.gcore.com/cloud/v2/ports/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID/$PORT_ID/allow_address_pairs" \
+    curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
       -H "Authorization: APIKey $GCORE_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{"allowed_address_pairs": []}'
     ```
-
-    Response:
 
     ```json
     {
@@ -334,8 +194,12 @@ To remove all allowed address pairs from a port, send the same `PUT` request wit
     }
     ```
 
-    Poll `GET https://api.gcore.com/cloud/v1/tasks/{task_id}` every 5 seconds until `state` is `FINISHED`.
+    ```bash
+    curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
   </Tab>
 </Tabs>
 
-To remove individual pairs rather than all of them, omit only the entries to remove and include the rest in the request body.
+</MethodSection>
+</MethodSwitch>
