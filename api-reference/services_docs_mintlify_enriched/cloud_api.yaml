@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Cloud API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: 440f5ba30ce4
+  version: cd15a011280a
 servers:
 - url: https://api.gcore.com
 paths:
@@ -1470,6 +1470,7 @@ paths:
           		cloud.BaremetalRegionalServerActionParams{
           			ProjectID: gcore.Int(1),
           			RegionID:  gcore.Int(1),
+          			OfStart:   &cloud.BaremetalRegionalServerActionParamsBodyStart{},
           		},
           	)
           	if err != nil {
@@ -9100,7 +9101,7 @@ paths:
               deployment_name="deployment_name",
               project_id=1,
           )
-          print(inference_application_deployment.api_keys)
+          print(inference_application_deployment.id)
       - lang: Go
         source: |
           package main
@@ -9128,7 +9129,7 @@ paths:
           	if err != nil {
           		panic(err.Error())
           	}
-          	fmt.Printf("%+v\n", inferenceApplicationDeployment.APIKeys)
+          	fmt.Printf("%+v\n", inferenceApplicationDeployment.ID)
           }
     patch:
       operationId: InferenceApplicationDeployment.patch
@@ -25733,6 +25734,7 @@ paths:
           		cloud.InstancesRegionalActionParams{
           			ProjectID: gcore.Int(1),
           			RegionID:  gcore.Int(1),
+          			OfStart:   &cloud.InstancesRegionalActionParamsBodyStart{},
           		},
           	)
           	if err != nil {
@@ -42964,6 +42966,9 @@ paths:
         On such a network, port security stays enabled. Each allowed address pair must name one address and
         the MAC address of a port of the same project, and a range is not allowed. A network that no other
         client uses keeps the rules of an own network.
+
+        With `?dry_run=true` the request runs every check and changes nothing. The response holds an empty
+        `tasks` array. A failed check returns the same error as the real update.
       parameters:
       - in: path
         name: project_id
@@ -42988,6 +42993,15 @@ paths:
           format: uuid4
           title: Port Id
           type: string
+      - in: query
+        name: dry_run
+        required: false
+        description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+        schema:
+          default: false
+          description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+          title: Dry Run
+          type: boolean
       responses:
         '200':
           description: Task IDs
@@ -43067,11 +43081,16 @@ paths:
         Effects
         - A floating IP of the port stays in the project. The task removes it from the port.
         - Each IPv4 address on the region's public network goes back to the external IP quota.
+        - `resources_to_delete` holds the port. `resources_to_preserve` holds the floating IPs of the port.
         Rules
         - The port must not be attached. Detach it from the compute resource first.
+        - The port must not be the parent port of a trunk. Delete the trunk first.
         - The platform manages ports of routers, load balancers and DHCP. You cannot delete these ports.
         - A port that an attach or detach operation holds cannot be deleted. Try again when the operation ends.
         - An address of the port must not be in `allowed_address_pairs` of other ports. Remove these entries first.
+
+        With `?dry_run=true` the request runs every check and changes nothing. The response holds
+        an empty `tasks` array and the same resource lists. A failed check returns the same error as the real delete.
       parameters:
       - in: path
         name: project_id
@@ -43096,13 +43115,22 @@ paths:
           format: uuid4
           title: Port Id
           type: string
+      - in: query
+        name: dry_run
+        required: false
+        description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+        schema:
+          default: false
+          description: Run every check of the real request and change nothing. The response has the status code and the schema of the real call, and an empty list of tasks. With `false`, the default, the request does the operation.
+          title: Dry Run
+          type: boolean
       responses:
         '200':
-          description: Task IDs
+          description: Task IDs, and the other resources that the delete removes or keeps
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskIDsSerializer'
+                $ref: '#/components/schemas/PortDeleteTasksSerializer'
         '400':
           $ref: '#/components/responses/ProblemBadRequest'
         '401':
@@ -55841,9 +55869,9 @@ paths:
       - in: query
         name: task_type
         required: false
-        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
         schema:
-          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
           title: Task Type
           type: string
       - in: query
@@ -55965,9 +55993,9 @@ paths:
       - in: query
         name: task_type
         required: false
-        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
         schema:
-          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
           items:
             type: string
           title: Task Type
@@ -94715,11 +94743,77 @@ components:
       - allowed_address_pairs
       title: PortCapabilitiesSerializer
       type: object
+    PortCascadeResourceSerializer:
+      properties:
+        id:
+          description: The ID of the resource.
+          example: 75757793-5e33-4eed-ab5d-9ed5030e57f7
+          examples:
+          - 75757793-5e33-4eed-ab5d-9ed5030e57f7
+          title: Id
+          type: string
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: The name of the resource. For a floating IP, the IP address. `null` for a volume, and for a resource without a name.
+          examples:
+          - web-1-eth0
+          title: Name
+        type:
+          description: The type of the resource.
+          enum:
+          - floating_ips
+          - ports
+          example: floating_ips
+          examples:
+          - floating_ips
+          title: Type
+          type: string
+      required:
+      - id
+      - name
+      - type
+      title: PortCascadeResourceSerializer
+      type: object
     PortConversionTargetType:
       enum:
       - floating_ip
       title: PortConversionTargetType
       type: string
+    PortDeleteTasksSerializer:
+      properties:
+        resources_to_delete:
+          description: The port. Nothing else goes with it.
+          items:
+            $ref: '#/components/schemas/PortCascadeResourceSerializer'
+          title: Resources To Delete
+          type: array
+        resources_to_preserve:
+          description: The floating IPs of the port that stay after the delete. Sorted by `type`, then by `id`.
+          items:
+            $ref: '#/components/schemas/PortCascadeResourceSerializer'
+          title: Resources To Preserve
+          type: array
+        tasks:
+          description: |-
+            List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
+              - `GET /v1/tasks/{task_id}` - Check individual task status and details
+              Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
+          example: &id249
+          - d478ae29-dedc-4869-82f0-96104425f565
+          examples:
+          - *id249
+          items:
+            type: string
+          title: Tasks
+          type: array
+      required:
+      - tasks
+      - resources_to_delete
+      - resources_to_preserve
+      title: PortDeleteTasksSerializer
+      type: object
     PortDetailSerializer:
       properties:
         allowed_address_pairs:
@@ -94789,10 +94883,10 @@ components:
           type: boolean
         security_group_ids:
           description: List of security group IDs applied to the port. Sorted lexicographically for stable client refreshes.
-          example: &id249
+          example: &id250
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id249
+          - *id250
           items:
             format: uuid4
             type: string
@@ -94802,22 +94896,22 @@ components:
           additionalProperties:
             type: string
           description: Read-only key-value tags on the port, set by the platform and not modifiable by the user
-          example: &id250
+          example: &id251
             image_name: ubuntu-22.04
             os_type: linux
           examples:
-          - *id250
+          - *id251
           title: System Tags
           type: object
         tags:
           additionalProperties:
             type: string
           description: Key-value tags on the port
-          example: &id251
+          example: &id252
             env: prod
             team: platform
           examples:
-          - *id251
+          - *id252
           title: Tags
           type: object
         updated_at:
@@ -94849,11 +94943,11 @@ components:
       properties:
         port_ids:
           description: List of port IDs that will share one VIP
-          example: &id252
+          example: &id253
           - 351b0dd7-ca09-431c-be53-935db3785067
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id252
+          - *id253
           items:
             format: uuid4
             type: string
@@ -94985,10 +95079,10 @@ components:
       properties:
         ip_assignments:
           description: IP addresses to assign. All subnets must belong to the same network. Repeat a subnet to get several addresses from it. Omit the field to get one address from an IPv4 subnet.
-          example: &id253
+          example: &id254
           - subnet_id: b39792c3-3160-4356-912e-ba396c95cdcf
           examples:
-          - *id253
+          - *id254
           items:
             $ref: '#/components/schemas/IpAssignmentRequestSerializer'
           maxItems: 64
@@ -95093,11 +95187,11 @@ components:
           title: Port Id
         security_group_names:
           description: List of security group names
-          example: &id254
+          example: &id255
           - name1
           - name2
           examples:
-          - *id254
+          - *id255
           items:
             pattern: ^[a-zA-Z0-9][a-zA-Z 0-9._\-]{1,61}[a-zA-Z0-9._]$
             type: string
@@ -95112,13 +95206,13 @@ components:
       properties:
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id255
+          example: &id256
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id255
+          - *id256
           items:
             $ref: '#/components/schemas/PortIpSubnetIdSerializer'
           title: Ip Assignments
@@ -95441,10 +95535,10 @@ components:
           type: array
         volume_ids:
           description: List of volume IDs.
-          example: &id256
+          example: &id257
           - 3ed9e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id256
+          - *id257
           items:
             format: uuid4
             type: string
@@ -95980,11 +96074,11 @@ components:
           type: string
         protocols:
           description: List of network protocols enabled on the specified port
-          example: &id257
+          example: &id258
           - TCP
           - HTTP
           examples:
-          - *id257
+          - *id258
           items:
             type: string
           title: Protocols
@@ -96008,10 +96102,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id258
+          example: &id259
           - 92.33.34.127
           examples:
-          - *id258
+          - *id259
           items:
             format: ipvanyinterface
             type: string
@@ -96034,10 +96128,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id259
+          example: &id260
           - 92.33.34.127
           examples:
-          - *id259
+          - *id260
           items:
             format: ipvanyinterface
             type: string
@@ -96219,13 +96313,13 @@ components:
       type: object
     PutLbPoolMembersSerializer:
       description: New sequence of load balancer pool members. If members are the same (by address + port), they will be kept as is without recreation and downtime.
-      example: &id260
+      example: &id261
       - address: 192.168.1.101
         instance_id: a7e7e8d6-0bf7-4ac9-8170-831b47ee2ba9
         protocol_port: 8000
         weight: 2
       examples:
-      - *id260
+      - *id261
       items:
         $ref: '#/components/schemas/CreateLbPoolMemberSerializer'
       title: PutLbPoolMembersSerializer
@@ -96429,11 +96523,11 @@ components:
       properties:
         capacity:
           description: List of capacities by flavor.
-          example: &id261
+          example: &id262
           - capacity: 42
             flavor_name: inference-16vcpu-232gib-1xh100-80gb
           examples:
-          - *id261
+          - *id262
           items:
             $ref: '#/components/schemas/CapacityDetailsSerializer'
           title: Capacity
@@ -98185,12 +98279,12 @@ components:
           additionalProperties:
             $ref: '#/components/schemas/RegionComponentStatus'
           description: Mapping of component names to their status in the region
-          example: &id262
+          example: &id263
             model:
               error: ''
               status: Active
           examples:
-          - *id262
+          - *id263
           title: Components
           type: object
         region_id:
@@ -99868,7 +99962,7 @@ components:
           type: integer
         tags:
           description: Artifact tags
-          example: &id263
+          example: &id264
           - artifact_id: 1
             id: 1
             name: v0.0.1
@@ -99882,7 +99976,7 @@ components:
             pushed_at: '2024-06-18T09:36:53.335000Z'
             repository_id: 5
           examples:
-          - *id263
+          - *id264
           items:
             $ref: '#/components/schemas/RegistryTagSerializer'
           title: Tags
@@ -99902,12 +99996,12 @@ components:
       properties:
         users:
           description: Set of users
-          example: &id264
+          example: &id265
           - duration: -1
             name: user1
             read_only: false
           examples:
-          - *id264
+          - *id265
           items:
             $ref: '#/components/schemas/RegistryUserCreateSerializer'
           title: Users
@@ -100551,10 +100645,10 @@ components:
       properties:
         schedule_ids:
           description: List of schedule IDs.
-          example: &id265
+          example: &id266
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id265
+          - *id266
           items:
             type: string
           title: Schedule Ids
@@ -100615,7 +100709,7 @@ components:
       type: string
     ReservationCostReportTotalsRequestSerializer:
       additionalProperties: false
-      example: &id266
+      example: &id267
         regions:
         - 4
         - 5
@@ -100640,16 +100734,16 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id266
+      - *id267
       properties:
         regions:
           description: List of region IDs.
-          example: &id267
+          example: &id268
           - 1
           - 2
           - 3
           examples:
-          - *id267
+          - *id268
           items:
             type: integer
           title: Regions
@@ -100760,11 +100854,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id268
+          example: &id269
           - egress_traffic
           - instance
           examples:
-          - *id268
+          - *id269
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -100932,26 +101026,26 @@ components:
       properties:
         allowed_address_pairs:
           description: Group of subnet masks and/or IP addresses that share the current IP as VIP
-          example: &id269
+          example: &id270
           - ip_address: 192.168.123.20
             mac_address: 00:16:3e:f2:87:16
           - ip_address: 192.168.0.2
             mac_address: 00:16:3e:f2:87:89
           examples:
-          - *id269
+          - *id270
           items:
             $ref: '#/components/schemas/AllowedAddressPairsSerializer'
           title: Allowed Address Pairs
           type: array
         attachments:
           description: Reserved fixed IP attachment entities
-          example: &id270
+          example: &id271
           - resource_id: e3c6ee77-48cb-416b-b204-11b492cc776e3
             resource_type: instance
           - resource_id: e73a4dbd-da04-4b6e-8ef9-07e8742001b7
             resource_type: ai_cluster
           examples:
-          - *id270
+          - *id271
           items:
             $ref: '#/components/schemas/AttachmentSerializer'
           title: Attachments
@@ -107570,7 +107664,7 @@ components:
       type: object
     ResourcesPricingResponseV2Serializer:
       description: Pricing scheme for various resources
-      example: &id271
+      example: &id272
         instances:
         - currency_code: USD
           discount_percent: 0.16
@@ -107604,7 +107698,7 @@ components:
           price_without_discount_per_month: 604.8
           tax_percent: 17
       examples:
-      - *id271
+      - *id272
       properties:
         instances:
           items:
@@ -107938,10 +108032,10 @@ components:
           - public
         ip_addresses:
           description: IP addresses of the port
-          example: &id272
+          example: &id273
           - 10.0.0.1
           examples:
-          - *id272
+          - *id273
           items:
             format: ipvanyaddress
             type: string
@@ -108182,14 +108276,14 @@ components:
               type: string
             type: array
           description: FaaS runtimes.
-          example: &id273
+          example: &id274
             go:
             - go1.16.6
             python:
             - python2.7.18
             - python3.7.12
           examples:
-          - *id273
+          - *id274
           title: Runtimes
           type: object
       required:
@@ -108414,10 +108508,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id274
+          example: &id275
           - bm3-ai-1xlarge-h100-80-8
           examples:
-          - *id274
+          - *id275
           items:
             type: string
           title: Values
@@ -108450,10 +108544,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id275
+          example: &id276
           - g3-ai-32-192-1500-l40s-48-1
           examples:
-          - *id275
+          - *id276
           items:
             type: string
           title: Values
@@ -108488,10 +108582,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id276
+          example: &id277
           - '10'
           examples:
-          - *id276
+          - *id277
           items:
             type: string
           title: Values
@@ -108516,10 +108610,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id277
+          example: &id278
           - bm2-hf-medium
           examples:
-          - *id277
+          - *id278
           items:
             type: string
           title: Values
@@ -108544,10 +108638,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id278
+          example: &id279
           - g2s-shared-1-2-25
           examples:
-          - *id278
+          - *id279
           items:
             type: string
           title: Values
@@ -108579,10 +108673,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id279
+          example: &id280
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id279
+          - *id280
           items:
             type: string
           title: Values
@@ -108607,10 +108701,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id280
+          example: &id281
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id280
+          - *id281
           items:
             type: string
           title: Values
@@ -108642,10 +108736,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id281
+          example: &id282
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id281
+          - *id282
           items:
             type: string
           title: Values
@@ -108670,10 +108764,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id282
+          example: &id283
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id282
+          - *id283
           items:
             type: string
           title: Values
@@ -108698,10 +108792,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id283
+          example: &id284
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id283
+          - *id284
           items:
             type: string
           title: Values
@@ -108726,10 +108820,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id284
+          example: &id285
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id284
+          - *id285
           items:
             type: string
           title: Values
@@ -108771,10 +108865,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id285
+          example: &id286
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id285
+          - *id286
           items:
             type: string
           title: Values
@@ -108809,10 +108903,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id286
+          example: &id287
           - 10.100.178.92
           examples:
-          - *id286
+          - *id287
           items:
             type: string
           title: Values
@@ -108846,10 +108940,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id287
+          example: &id288
           - '10'
           examples:
-          - *id287
+          - *id288
           items:
             type: string
           title: Values
@@ -108882,10 +108976,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id288
+          example: &id289
           - 10.100.178.92
           examples:
-          - *id288
+          - *id289
           items:
             type: string
           title: Values
@@ -108917,10 +109011,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id289
+          example: &id290
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id289
+          - *id290
           items:
             type: string
           title: Values
@@ -108952,10 +109046,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id290
+          example: &id291
           - '10'
           examples:
-          - *id290
+          - *id291
           items:
             type: string
           title: Values
@@ -108987,10 +109081,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id291
+          example: &id292
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id291
+          - *id292
           items:
             type: string
           title: Values
@@ -109023,10 +109117,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id292
+          example: &id293
           - '10'
           examples:
-          - *id292
+          - *id293
           items:
             type: string
           title: Values
@@ -109059,10 +109153,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id293
+          example: &id294
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id293
+          - *id294
           items:
             type: string
           title: Values
@@ -109095,10 +109189,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id294
+          example: &id295
           - g1-standard-1-2
           examples:
-          - *id294
+          - *id295
           items:
             type: string
           title: Values
@@ -109131,10 +109225,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id295
+          example: &id296
           - lb1-1-2
           examples:
-          - *id295
+          - *id296
           items:
             type: string
           title: Values
@@ -109167,10 +109261,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id296
+          example: &id297
           - '10'
           examples:
-          - *id296
+          - *id297
           items:
             type: string
           title: Values
@@ -109205,10 +109299,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id297
+          example: &id298
           - '10'
           examples:
-          - *id297
+          - *id298
           items:
             type: string
           title: Values
@@ -109243,10 +109337,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id298
+          example: &id299
           - '10'
           examples:
-          - *id298
+          - *id299
           items:
             type: string
           title: Values
@@ -109653,12 +109747,12 @@ components:
           type: array
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id299
+          example: &id300
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id299
+          - *id300
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -109768,13 +109862,13 @@ components:
       properties:
         instances:
           description: The list of instances in this placement group.
-          example: &id300
+          example: &id301
           - instance_id: 6d14f194-6c1e-49b3-9fc7-50dc8401eb74
             instance_name: my-instance-1
           - instance_id: 142988bb-291e-4862-bffb-b1cf20036c27
             instance_name: my-instance-2
           examples:
-          - *id300
+          - *id301
           items:
             $ref: '#/components/schemas/InstanceBriefSerializer'
           title: Instances
@@ -109942,12 +110036,12 @@ components:
       properties:
         client_ids:
           description: List of client IDs to access
-          example: &id301
+          example: &id302
           - 1
           - 22
           - 333
           examples:
-          - *id301
+          - *id302
           items:
             type: integer
           title: Client Ids
@@ -110131,10 +110225,10 @@ components:
       title: SnapshotCollectionSerializer
       type: object
     SnapshotPricingRequestSerializer:
-      example: &id302
+      example: &id303
         volume_id: c23fb11d-4748-489e-a659-e888e121e825
       examples:
-      - *id302
+      - *id303
       properties:
         volume_id:
           description: Volume ID
@@ -110223,12 +110317,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id303
+          example: &id304
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id303
+          - *id304
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110640,12 +110734,12 @@ components:
           type: string
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id304
+          example: &id305
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id304
+          - *id305
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110722,10 +110816,10 @@ components:
           type: boolean
         security_groups:
           description: Security group UUIDs applied to this interface. If omitted (or empty), the top-level `security_groups` value applies; if both are omitted, the project's default security group is applied.
-          example: &id305
+          example: &id306
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id305
+          - *id306
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -110864,11 +110958,11 @@ components:
           title: Creator Task Id
         dns_nameservers:
           description: List IP addresses of a DNS resolver reachable from the network
-          example: &id306
+          example: &id307
           - 8.8.8.8
           - 8.8.4.4
           examples:
-          - *id306
+          - *id307
           items:
             format: ipvanyaddress
             type: string
@@ -110909,9 +111003,9 @@ components:
           type: boolean
         host_routes:
           description: List of custom static routes to advertise via DHCP.
-          example: &id307 []
+          example: &id308 []
           examples:
-          - *id307
+          - *id308
           items:
             $ref: '#/components/schemas/RouteOutSerializer'
           title: Host Routes
@@ -110968,12 +111062,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id308
+          example: &id309
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id308
+          - *id309
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -111179,7 +111273,7 @@ components:
           description: Specifies whether conditions are combined using OR (default) or AND logic.
         conditions:
           description: A list of tag filtering conditions defining how tags should match.
-          example: &id309
+          example: &id310
           - key: os_version
             strict: true
             value: '9'
@@ -111190,7 +111284,7 @@ components:
             strict: true
             value: centos
           examples:
-          - *id309
+          - *id310
           items:
             $ref: '#/components/schemas/TagsFilterConditionSerializer'
           maxItems: 10
@@ -111246,10 +111340,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id310
+          example: &id311
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id310
+          - *id311
           items:
             type: string
           title: Tasks
@@ -115424,10 +115518,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource.
-          example: &id311
+          example: &id312
           - test_tag
           examples:
-          - *id311
+          - *id312
           items:
             type: string
           title: Tags
@@ -115472,10 +115566,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource.
-          example: &id312
+          example: &id313
           - test_tag
           examples:
-          - *id312
+          - *id313
           items:
             type: string
           title: Tags
@@ -115538,10 +115632,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource.
-          example: &id313
+          example: &id314
           - test_tag
           examples:
-          - *id313
+          - *id314
           items:
             type: string
           title: Tags
@@ -115579,10 +115673,10 @@ components:
           type: integer
         tags:
           description: A list of simple strings assigned to the resource.
-          example: &id314
+          example: &id315
           - test_tag
           examples:
-          - *id314
+          - *id315
           items:
             type: string
           title: Tags
@@ -115630,11 +115724,11 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the l7 rule
-          example: &id315
+          example: &id316
           - test_tag_1
           - test_tag_2
           examples:
-          - *id315
+          - *id316
           items:
             type: string
           title: Tags
@@ -116101,7 +116195,7 @@ components:
       type: object
     UsageReportRequestSerializer:
       additionalProperties: false
-      example: &id316
+      example: &id317
         limit: 50
         offset: 0
         order_by:
@@ -116135,7 +116229,7 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id316
+      - *id317
       properties:
         enable_last_day:
           default: false
@@ -116167,11 +116261,11 @@ components:
           default:
           - project.asc
           description: List of sorting criteria in 'field.direction' format.
-          example: &id317
+          example: &id318
           - project.asc
           - region.desc
           examples:
-          - *id317
+          - *id318
           items:
             $ref: '#/components/schemas/CostReportOrderByChoices'
           title: Order By
@@ -116193,12 +116287,12 @@ components:
           title: Projects
         regions:
           description: List of region IDs.
-          example: &id318
+          example: &id319
           - 1
           - 2
           - 3
           examples:
-          - *id318
+          - *id319
           items:
             type: integer
           title: Regions
@@ -116304,11 +116398,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id319
+          example: &id320
           - egress_traffic
           - instance
           examples:
-          - *id319
+          - *id320
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -116449,10 +116543,10 @@ components:
       title: UsageReportResponseSerializer
       type: object
     UsageReportSortingRequestSerializer:
-      example: &id320
+      example: &id321
       - region: asc
       examples:
-      - *id320
+      - *id321
       properties:
         billing_value:
           $ref: '#/components/schemas/SortingDirections'
@@ -117384,11 +117478,11 @@ components:
           type: integer
         servers_ids:
           description: List of cluster nodes
-          example: &id321
+          example: &id322
           - b4522653-fbcd-44a0-a949-541570a52281
           - e56192de-ed28-452a-b775-eeeacc795e3b
           examples:
-          - *id321
+          - *id322
           items:
             format: uuid4
             type: string
@@ -117403,12 +117497,12 @@ components:
           - active
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id322
+          example: &id323
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id322
+          - *id323
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -117531,11 +117625,11 @@ components:
           title: Currency Code
         discount_details:
           description: Discount details per resource.
-          example: &id323
+          example: &id324
             discount: '0.5'
             resource: ssd_hiiops
           examples:
-          - *id323
+          - *id324
           items:
             $ref: '#/components/schemas/ResourceDiscountSerializer'
           title: Discount Details
@@ -117695,13 +117789,13 @@ components:
           type: array
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id324
+          example: &id325
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id324
+          - *id325
           items:
             $ref: '#/components/schemas/PortIpAssignmentSerializer'
           title: Ip Assignments
@@ -117974,14 +118068,14 @@ components:
       type: object
     VirtualInstanceCreateBodySerializer:
       additionalProperties: false
-      example: &id325
+      example: &id326
         boot_volume_id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
         flavor_name: g2-standard-32-64
         interfaces:
         - port_id: bbbbbbbb-cccc-dddd-eeee-ffffffffffff
         region_id: 7
       examples:
-      - *id325
+      - *id326
       properties:
         boot_volume_id:
           description: Pre-created boot volume UUID.
@@ -118152,10 +118246,10 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Use per-interface `security_groups` inside `interfaces[]` instead. Cannot be combined with per-interface `security_groups`. If omitted everywhere, the project's default security group is applied.
-          example: &id326
+          example: &id327
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id326
+          - *id327
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -118210,11 +118304,11 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Deduplicated union of security groups across all interfaces; the actual assignment may differ per interface. Use `interfaces[].security_groups` for the authoritative per-interface list.
-          example: &id327
+          example: &id328
           - id: ae74714c-c380-48b4-87f8-758d656cdad6
             name: default
           examples:
-          - *id327
+          - *id328
           items:
             $ref: '#/components/schemas/GroupSecurityGroupSerializer'
           title: Security Groups
@@ -118379,10 +118473,10 @@ components:
       properties:
         volume_ids:
           description: List of volume IDs.
-          example: &id328
+          example: &id329
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id328
+          - *id329
           items:
             type: string
           title: Volume Ids
@@ -118430,12 +118524,12 @@ components:
       title: VolumeLimiterStatsSerializer
       type: object
     VolumeOrSnapshotPricingRequestSerializer:
-      example: &id329
+      example: &id330
         size: 1000
         source: new-volume
         type_name: standard
       examples:
-      - *id329
+      - *id330
       properties:
         size:
           anyOf:
@@ -118511,12 +118605,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id330
+          example: &id331
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id330
+          - *id331
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -118627,12 +118721,12 @@ components:
       properties:
         volumes:
           description: Prices of volumes per type over the specified period of time.
-          example: &id331
+          example: &id332
             discount: 0.1
             price: 78
             type: cold
           examples:
-          - *id331
+          - *id332
           items:
             anyOf:
             - $ref: '#/components/schemas/VolumePriceWithDiscountSerializer'
@@ -118755,12 +118849,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id332
+          example: &id333
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id332
+          - *id333
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
