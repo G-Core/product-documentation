@@ -1,0 +1,691 @@
+---
+title: "Create a port"
+sidebarTitle: "Ports"
+description: Create and manage a port that connects a cloud resource to a public or private network.
+---
+
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
+
+<MethodSwitch>
+<MethodSection id="portal" label="Customer Portal">
+
+<p>Create a port when a resource needs a network attachment in one region.</p>
+
+## The Ports page
+
+<p>1. Log in to the [Gcore Customer Portal](https://portal.gcore.com) and open **Cloud**.</p>
+
+<p>2. In the left sidebar, select **Networking**, then **Ports**.</p>
+
+<Frame>
+  ![Ports page with the network groups, filters, and Create port](/images/docs/cloud/networking/ip-address/create-a-port/ports-page.png)
+</Frame>
+
+## Create a port
+
+<p>1. Click **Create port**.</p>
+
+<p>2. Select the region. The port can attach only to a resource in that region.</p>
+
+<Frame>
+  ![Create port dialog with Luxembourg-3 selected](/images/docs/cloud/networking/ip-address/create-a-port/create-port-region.png)
+</Frame>
+
+<p>3. Select the network type.</p>
+
+- **Public**: the network is the Gcore public pool. The subnet and the address come from that pool. **IP addresses** sets how many IPv4 addresses the port receives. The dialog shows the monthly price.
+- **Private**: select a [private&nbsp;network](/cloud/networking/create-and-manage-a-network), or click **Create new**, and tick the subnets. The port gets one IP on each subnet. **Specify** sets that address. **Create new** next to the subnets opens [subnetwork](/cloud/networking/create-and-manage-a-subnetwork) creation. The dialog shows Free.
+
+<Frame>
+  ![Create port dialog with Public selected and the monthly price](/images/docs/cloud/networking/ip-address/create-a-port/create-port-public.png)
+</Frame>
+
+<Frame>
+  ![Create port dialog with a private network and subnet](/images/docs/cloud/networking/ip-address/create-a-port/create-port-private.png)
+</Frame>
+
+<p>4. Add a tag when the port needs a label. A port has no name. The field takes <code>role=web</code>.</p>
+
+<Frame>
+  ![Tag field on the Create port dialog](/images/docs/cloud/networking/ip-address/create-a-port/create-port-tags.png)
+</Frame>
+
+<p>5. Open **Advanced** and keep the security group that is already selected. Port security starts on, so the port checks the source address and filters traffic with that group. Turn **Port security** off only when the port must forward traffic from addresses it does not hold. Anti-spoofing checks then stop, and security groups no longer filter traffic.</p>
+
+<p>**Allowed address pairs** permit extra source addresses. They do not configure those addresses inside the instance. These settings apply to a virtual instance or to GPU Bare Metal with a DPU. A port that uses them cannot attach to regular Bare Metal or a load balancer.</p>
+
+<Frame>
+  ![Advanced settings with port security, a security group, and allowed address pairs](/images/docs/cloud/networking/ip-address/create-a-port/create-port-advanced.png)
+</Frame>
+
+<p>6. Click **Create**.</p>
+
+## Edit a port
+
+<p>1. Open the row menu and select **Edit port**.</p>
+
+<p>2. Change the tag, port security, the security group, or the allowed address pairs, and click **Save**.</p>
+
+<p>On a private port, change **Allowed address pairs** in this dialog. Adding and removing a pair is in [allowed&nbsp;address&nbsp;pairs](/cloud/networking/ip-address/configure-an-allowed-address-pair).</p>
+
+## Delete a port
+
+<p>1. Open the row menu and click **Delete**.</p>
+
+<p>2. Type <code>Delete</code> and click **Delete port**.</p>
+
+<Frame>
+  ![Delete port dialog with the confirmation word typed](/images/docs/cloud/networking/ip-address/create-a-port/delete-port.png)
+</Frame>
+
+</MethodSection>
+<MethodSection id="api" label="REST API">
+
+<p>Create the port on a public or a private network, then change it or delete it.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and a [region&nbsp;ID](/api-reference/cloud/regions/list-regions).
+</Info>
+
+<p>Open a terminal and export the required variables:</p>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+export GCORE_CLOUD_PROJECT_ID="{YOUR_PROJECT_ID}"
+export GCORE_CLOUD_REGION_ID="{YOUR_REGION_ID}"
+export PORT_ID="{PORT_ID}"
+export NETWORK_ID="{NETWORK_ID}"
+export SUBNET_ID="{SUBNET_ID}"
+export SECURITY_GROUP_ID="{SECURITY_GROUP_ID}"
+```
+
+## List ports
+
+<p>The list includes every region until you set <code>region_ids</code>. Copy <code>results[].id</code> into <code>PORT_ID</code> before you change or delete that port.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    region_id = int(os.environ["GCORE_CLOUD_REGION_ID"])
+    for port in client.cloud.ports.list(region_ids=[region_id]):
+        print(port.id)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "os"
+        "strconv"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        regionID, err := strconv.ParseInt(os.Getenv("GCORE_CLOUD_REGION_ID"), 10, 64)
+        if err != nil {
+            panic(err)
+        }
+
+        page, err := client.Cloud.Ports.List(ctx, cloud.PortListParams{
+            RegionIDs: []int64{regionID},
+        })
+        if err != nil {
+            panic(err)
+        }
+        for _, port := range page.Results {
+            fmt.Println(port.ID)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -G "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      --data-urlencode "region_ids=$GCORE_CLOUD_REGION_ID"
+    ```
+
+    <p>The API returns:</p>
+
+    ```json
+    {
+      "count": 1,
+      "results": [
+        {
+          "id": "a1b2c3d4-5d22-4c23-8e09-f7a3e1c1a999",
+          "region_id": 1,
+          "network_id": "b1b2c3d4-5d22-4c23-8e09-f7a3e1c1a999",
+          "ip_assignments": [
+            {
+              "subnet_id": "c1b2c3d4-5d22-4c23-8e09-f7a3e1c1a999",
+              "ip_address": "203.0.113.10"
+            }
+          ],
+          "tags": {"role": "web"},
+          "port_security_enabled": true,
+          "managed_by": null,
+          "attached_to": null
+        }
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Create a public port
+
+<p>Send <code>region_id</code> to allocate one IPv4 address from the public network of that region. A port has no name, so <code>tags</code> is the label. Omit <code>port_security_enabled</code> and the port keeps the port security of the public network.</p>
+
+<p>Do not send allowed address pairs. The public network rejects them, and a floating IP cannot use a port on that network.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `region_id` | Yes | Region of the port. The port attaches only to a resource in this region. |
+| `tags` | No | Key-value labels. |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    port = client.cloud.ports.create_and_poll(
+        region_id=int(os.environ["GCORE_CLOUD_REGION_ID"]),
+        tags={"role": "web"},
+    )
+    print(port.id)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "os"
+        "strconv"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        regionID, err := strconv.ParseInt(os.Getenv("GCORE_CLOUD_REGION_ID"), 10, 64)
+        if err != nil {
+            panic(err)
+        }
+
+        port, err := client.Cloud.Ports.NewAndPoll(ctx, cloud.PortNewParams{
+            RegionID: regionID,
+            Tags:     map[string]string{"role": "web"},
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(port.ID)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"region_id": '"$GCORE_CLOUD_REGION_ID"', "tags": {"role": "web"}}'
+    ```
+
+    <p>The API returns:</p>
+
+    ```json
+    {"tasks": ["d4a4b10e-5d22-4c23-8e09-f7a3e1c1a999"]}
+    ```
+
+    <p>Poll <code>GET&nbsp;/cloud/v1/tasks/{task_id}</code> every 5 seconds until <code>state</code> is <code>FINISHED</code>. The port ID is the first item of <code>created_resources.ports</code>.</p>
+
+    <p>When complete:</p>
+
+    ```json
+    {
+      "state": "FINISHED",
+      "created_resources": {
+        "ports": ["a1b2c3d4-5d22-4c23-8e09-f7a3e1c1a999"]
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Create a private port
+
+<p>Set <code>NETWORK_ID</code> to the private network, <code>SUBNET_ID</code> to one of its subnets, and <code>SECURITY_GROUP_ID</code> to the security group. Send <code>network_id</code> in the request. Without it, the port is created on the public network of the region. The port receives one address on that subnet. Omit <code>ip_address</code> to allocate a free address, or set a free address in the subnet.</p>
+
+<p>With port security on, the port checks the source address and applies the groups in <code>security_group_ids</code>.</p>
+
+<p>Add <code>allowed_address_pairs</code> only after another port on this network already holds that address. Create the port that holds the address first. Ports that share one address are configured as a [virtual&nbsp;IP](/cloud/networking/ip-address/create-and-configure-a-virtual-ip-vip-address).</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `region_id` | Yes | Region of the network. |
+| `network_id` | Yes | Private network. |
+| `ip_assignments` | Yes | One entry per address. <code>subnet_id</code> selects the subnet. <code>ip_address</code> sets the address. |
+| `port_security_enabled` | No | <code>true</code> applies anti-spoofing and the security groups. |
+| `security_group_ids` | No | Security groups to attach. |
+| `tags` | No | Key-value labels. |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    port = client.cloud.ports.create_and_poll(
+        region_id=int(os.environ["GCORE_CLOUD_REGION_ID"]),
+        network_id=os.environ["NETWORK_ID"],
+        ip_assignments=[{"subnet_id": os.environ["SUBNET_ID"]}],
+        port_security_enabled=True,
+        security_group_ids=[os.environ["SECURITY_GROUP_ID"]],
+        tags={"role": "web"},
+    )
+    print(port.id)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "os"
+        "strconv"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        regionID, err := strconv.ParseInt(os.Getenv("GCORE_CLOUD_REGION_ID"), 10, 64)
+        if err != nil {
+            panic(err)
+        }
+        networkID := os.Getenv("NETWORK_ID")
+        subnetID := os.Getenv("SUBNET_ID")
+        groupID := os.Getenv("SECURITY_GROUP_ID")
+        if networkID == "" || subnetID == "" || groupID == "" {
+            panic("set NETWORK_ID, SUBNET_ID, and SECURITY_GROUP_ID")
+        }
+
+        port, err := client.Cloud.Ports.NewAndPoll(ctx, cloud.PortNewParams{
+            RegionID:            regionID,
+            NetworkID:           gcore.String(networkID),
+            IPAssignments:       []cloud.IPAssignmentRequestParam{{SubnetID: subnetID}},
+            PortSecurityEnabled: gcore.Bool(true),
+            SecurityGroupIDs:    []string{groupID},
+            Tags:                map[string]string{"role": "web"},
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(port.ID)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v1/networks/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    ```bash
+    curl "https://api.gcore.com/cloud/v1/subnets/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    ```bash
+    curl "https://api.gcore.com/cloud/v1/securitygroups/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>Copy <code>NETWORK_ID</code>, <code>SUBNET_ID</code>, and <code>SECURITY_GROUP_ID</code> from the network, subnet, and security group this port should use.</p>
+
+    ```bash
+    curl -X POST "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"region_id": '"$GCORE_CLOUD_REGION_ID"', "network_id": "'"$NETWORK_ID"'", "ip_assignments": [{"subnet_id": "'"$SUBNET_ID"'", "ip_address": "192.168.123.10"}], "port_security_enabled": true, "security_group_ids": ["'"$SECURITY_GROUP_ID"'"], "tags": {"role": "web"}}'
+    ```
+
+    <p>The API returns a task. Read the port ID from <code>created_resources.ports</code> when <code>state</code> is <code>FINISHED</code>.</p>
+  </Tab>
+</Tabs>
+
+## Change a port
+
+<p>Set <code>PORT_ID</code> from the list or from the create task. Each block below is a separate request. <code>ip_assignments</code>, <code>security_group_ids</code>, and <code>allowed_address_pairs</code> replace the whole list, so the body contains every entry the port should keep. <code>tags</code> changes only the keys in the body. A change returns a task. When the port already has that value, <code>tasks</code> is empty. Poll <code>GET&nbsp;/cloud/v1/tasks/{task_id}</code> every 5 seconds until <code>state</code> is <code>FINISHED</code>.</p>
+
+<p>**Add an address.** Read the port and copy every assignment together with its <code>ip_address</code>. Append one entry for the new address. An entry without <code>ip_address</code> allocates a free address from <code>SUBNET_ID</code>. An address left out of the list is released. A port attached to an instance keeps its addresses in one subnet for each IP version, so a second subnet of that version is rejected.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    port_id = os.environ["PORT_ID"]
+    current = client.cloud.ports.get(port_id)
+    assignments = [
+        {"subnet_id": item.subnet_id, "ip_address": item.ip_address}
+        for item in current.ip_assignments
+    ]
+    assignments.append({"subnet_id": os.environ["SUBNET_ID"]})
+    updated = client.cloud.ports.update_and_poll(port_id, ip_assignments=assignments)
+    for item in updated.ip_assignments:
+        print(item.ip_address)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        portID := os.Getenv("PORT_ID")
+        subnetID := os.Getenv("SUBNET_ID")
+        if subnetID == "" {
+            panic("set SUBNET_ID")
+        }
+
+        current, err := client.Cloud.Ports.Get(ctx, portID, cloud.PortGetParams{})
+        if err != nil {
+            panic(err)
+        }
+        assignments := make([]cloud.IPAssignmentRequestParam, 0, len(current.IPAssignments)+1)
+        for _, item := range current.IPAssignments {
+            assignments = append(assignments, cloud.IPAssignmentRequestParam{
+                SubnetID:  item.SubnetID,
+                IPAddress: gcore.String(item.IPAddress),
+            })
+        }
+        assignments = append(assignments, cloud.IPAssignmentRequestParam{SubnetID: subnetID})
+
+        updated, err := client.Cloud.Ports.UpdateAndPoll(ctx, portID, cloud.PortUpdateParams{
+            IPAssignments: assignments,
+        })
+        if err != nil {
+            panic(err)
+        }
+        for _, item := range updated.IPAssignments {
+            fmt.Println(item.IPAddress)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>Copy every <code>ip_assignments</code> object from that response and keep its <code>ip_address</code>. Add one object that has only <code>subnet_id</code>.</p>
+
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"ip_assignments": [{"subnet_id": "c1b2c3d4-5d22-4c23-8e09-f7a3e1c1a999", "ip_address": "192.168.123.10"}, {"subnet_id": "'"$SUBNET_ID"'"}]}'
+    ```
+
+    ```json
+    {"tasks": ["e5b5c21f-5d22-4c23-8e09-f7a3e1c1a999"]}
+    ```
+  </Tab>
+</Tabs>
+
+<p>**Change a tag.** The request changes the <code>role</code> tag. Addresses and port security stay as they are.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    client.cloud.ports.update_and_poll(os.environ["PORT_ID"], tags={"role": "web"})
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        role := "web"
+        _, err := client.Cloud.Ports.UpdateAndPoll(ctx, os.Getenv("PORT_ID"), cloud.PortUpdateParams{
+            Tags: cloud.TagUpdateMap{"role": &role},
+        })
+        if err != nil {
+            panic(err)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"tags": {"role": "web"}}'
+    ```
+  </Tab>
+</Tabs>
+
+<p>**Turn port security off.** Do this when the port must forward traffic from addresses it does not hold. Anti-spoofing checks stop, and security groups no longer filter traffic. The same request clears the security groups. A request that turns port security off while groups are still attached is rejected.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    client.cloud.ports.update_and_poll(
+        os.environ["PORT_ID"],
+        port_security_enabled=False,
+        security_group_ids=[],
+    )
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        _, err := client.Cloud.Ports.UpdateAndPoll(ctx, os.Getenv("PORT_ID"), cloud.PortUpdateParams{
+            PortSecurityEnabled: gcore.Bool(false),
+            SecurityGroupIDs:    []string{},
+        })
+        if err != nil {
+            panic(err)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"port_security_enabled": false, "security_group_ids": []}'
+    ```
+  </Tab>
+</Tabs>
+
+<p>**Permit an extra source address.** On a private port, the list permits traffic from an address the port does not hold. It does not configure that address inside the instance. The list replaces the pairs already on the port, so send every pair the port should keep. An empty list clears them. Each address must already belong to a port on the same network. The value is an address or a subnet. On a network shared with another client, the value is one address. A port on the public network rejects the field.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    port_id = os.environ["PORT_ID"]
+    current = client.cloud.ports.get(port_id)
+    pairs = [{"ip_address": item.ip_address} for item in current.allowed_address_pairs]
+    pairs.append({"ip_address": "192.168.123.20"})
+    client.cloud.ports.update_and_poll(port_id, allowed_address_pairs=pairs)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        portID := os.Getenv("PORT_ID")
+        current, err := client.Cloud.Ports.Get(ctx, portID, cloud.PortGetParams{})
+        if err != nil {
+            panic(err)
+        }
+        pairs := make([]cloud.PortUpdateParamsAllowedAddressPair, 0, len(current.AllowedAddressPairs)+1)
+        for _, item := range current.AllowedAddressPairs {
+            pairs = append(pairs, cloud.PortUpdateParamsAllowedAddressPair{IPAddress: item.IPAddress})
+        }
+        pairs = append(pairs, cloud.PortUpdateParamsAllowedAddressPair{IPAddress: "192.168.123.20"})
+        _, err = client.Cloud.Ports.UpdateAndPoll(ctx, portID, cloud.PortUpdateParams{
+            AllowedAddressPairs: pairs,
+        })
+        if err != nil {
+            panic(err)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>Copy every current pair into the request, then add the new address.</p>
+
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"allowed_address_pairs": [{"ip_address": "192.168.123.10"}, {"ip_address": "192.168.123.20"}]}'
+    ```
+  </Tab>
+</Tabs>
+
+## Delete a port
+
+<p>Delete a port that is not attached to a resource. When the task finishes, a request for that port returns 404.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    import os
+    from gcore import Gcore
+
+    client = Gcore()
+    client.cloud.ports.delete_and_poll(os.environ["PORT_ID"])
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        err := client.Cloud.Ports.DeleteAndPoll(ctx, os.Getenv("PORT_ID"), cloud.PortDeleteParams{})
+        if err != nil {
+            panic(err)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X DELETE "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports/$PORT_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>The API returns:</p>
+
+    ```json
+    {"tasks": ["c7d8e9f0-5d22-4c23-8e09-f7a3e1c1a999"]}
+    ```
+
+    <p>Poll <code>GET&nbsp;/cloud/v1/tasks/{task_id}</code> every 5 seconds until <code>state</code> is <code>FINISHED</code>.</p>
+  </Tab>
+</Tabs>
+
+</MethodSection>
+</MethodSwitch>

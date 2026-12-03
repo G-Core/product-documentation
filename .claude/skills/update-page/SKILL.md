@@ -12,6 +12,17 @@ description: >-
 
 Update existing articles based on provided context about product or UI changes.
 
+## Verification — do not copy words
+
+A ticket, a Confluence page, a guide, or another article is not evidence. Do not rewrite its sentences into the page.
+
+A sentence goes into the article only when a live check returned that fact. The check is the production API, the live descriptor, or a rule, resource, or portal action you performed in this run. Record what you sent and what came back.
+
+- A name, argument, placement, or type goes in only when that response lists it.
+- Do not copy "deprecated", a purpose, a required flag, a limit, or an argument list from the ticket or from a second page. If the live response does not state it, leave it out.
+- An empty argument list means the arguments are not verified. Do not fill them from a guide.
+- When the check and the ticket disagree, write the check. Say what was not verified. Do not paper over the gap with the ticket's wording.
+
 ## Scope — read exactly these files
 
 1. This SKILL.md
@@ -205,11 +216,9 @@ new API parameters) → skip this phase entirely.
 
 ---
 
-## Phase 3b — Verify behavioral claims via live API test
+## Phase 3b — Verify every claim against the live product
 
-**If the change describes a behavioral restriction or capability** (e.g. "feature X is not
-supported", "operation Y is blocked", "field Z is required") — verify it with a live API
-test before writing it into the article. Do not trust Jira ticket descriptions alone.
+The rule in "Verification — do not copy words" applies to every sentence, not only to restrictions. A field list, a function argument, a deprecation, and a description of what an object is for are claims. Verify each one before writing it. Do not trust Jira ticket descriptions alone.
 
 **Steps:**
 

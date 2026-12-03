@@ -9,7 +9,7 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 <MethodSwitch>
   <MethodSection id="portal" label="Customer Portal">
 
-<p>Create Linux or Windows Virtual Instances in Gcore Cloud.</p>
+<p>Create a Linux or Windows instance by selecting the region, the image, and the flavor, then attaching a volume and a network interface.</p>
 
 <Tip>
   When using [VAST&nbsp;file&nbsp;shares](/cloud/file-shares/configure-file-shares), it is best to create them **before** provisioning the corresponding compute resources.
@@ -29,24 +29,21 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
   ![Region selection](/images/docs/cloud/virtual-instances/create-an-instance/2-region-selection.png)
 </Frame>
 
-<p>Notice that regions are labeled either Core or Edge. This represents the region's equipment specifications.</p>
+<p>Core and Edge are the equipment classes. Capacity, how traffic and storage share ports, and price follow that class.</p>
 
 |                                          | Core                        | Edge\*                          |
 | ---------------------------------------- | --------------------------- | ------------------------------- |
-| Equipment generation                     | The latest                  | Different                       |
 | Designed for high scalability on the fly | Yes                         | Not                             |
 | Available resources                      | 1,000 cores and 30 TB of RAM | Up to 300 cores and 1 TB of RAM |
 | Ports for user traffic and storage       | Separate                    | Shared                          |
 | Price                                    | Higher                      | Lower                           |
 
-- Edge regions can be transformed into Core regions — contact [support](mailto:support@gcore.com) to request the conversion.
-
 ## Step 2. Configure the image
 
 <p>Select the type of hardware architecture for the instance:</p>
 
-- **x86-64** : This architecture is known for its broad compatibility with Linux operating systems and Windows distributions. It is commonly used in general purpose computing applications.
-- **ARM** : ARM architecture is designed for energy efficiency and low power consumption, which also supports strong performance, making it ideal for high-performance computing tasks. However, ARM Virtual Machines are compatible with fewer OS distributions.
+- **x86-64**: Linux and Windows images for general workloads.
+- **ARM**: Lower power use with strong compute performance, and fewer OS images than x86-64.
 
 <Frame>
   ![Choose x86-64 or ARM architecture](/images/docs/cloud/virtual-instances/create-an-instance/configure-image.png)
@@ -54,19 +51,19 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 
 <p>The selected hardware architecture determines the available OS options and instance flavors. Select the image source from one of the tabs:</p>
 
-- **Distributions** — standard OS distributions: Ubuntu, Debian, CentOS, Windows, and others.
-- **Marketplace** — pre-configured templates with software already installed.
-- **Volume** — boot from an existing volume.
-- **Snapshot** — boot from a previously created snapshot.
-- **Custom Images** — use an image uploaded to the project.
+- **Distributions**: standard OS distributions: Ubuntu, Debian, CentOS, Windows, and others.
+- **Marketplace**: pre-configured templates with software already installed.
+- **Volume**: boot from an existing volume.
+- **Snapshot**: boot from a previously created snapshot.
+- **Custom Images**: use an image uploaded to the project.
 
 ## Step 3. Select the VM type
 
-<p>The available CPU generation is determined by the selected region and displayed in the **CPU generation** field. Select one of the available flavors:</p>
+<p>The region sets the CPU generation in **CPU generation**. Select a flavor for the workload:</p>
 
-- **Standard** — balanced compute, memory, and networking for a wide range of workloads.
-- **CPU-Optimized** — higher vCPU-to-RAM ratio, suited for CPU-intensive tasks — batch processing, video encoding, and large-scale data processing.
-- **Memory-Optimized** — higher RAM-to-vCPU ratio, suited for memory-intensive workloads — databases, SRM/ERP, and data warehouses.
+- **Standard**: balanced compute, memory, and networking for a wide range of workloads.
+- **CPU-Optimized**: higher vCPU-to-RAM ratio for CPU-intensive tasks: batch processing, video encoding, and large-scale data processing.
+- **Memory-Optimized**: higher RAM-to-vCPU ratio for memory-intensive workloads: databases, SRM/ERP, and data warehouses.
 
 <Info>
   GPU, High-frequency, and Shared flavors are available in select regions only. The flavor tabs appear automatically when those flavors are available in the selected region.
@@ -119,7 +116,7 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 <p>For a **private** interface, configure a network and a subnet as described below.</p>
 
 <Tip>
-  If both a public and private interface are needed, disable the default gateway on the private network's subnet and assign a floating IP to the private interface.
+  When the instance has a public interface and a private interface, turn off the default gateway on the private subnet so that subnet does not add a second default route. Assign a floating IP to the private interface when public traffic should arrive on that interface.
 </Tip>
 
 ### Configure the network
@@ -175,7 +172,7 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 ### Interface order
 
 <Accordion title="Interface naming when using multiple interfaces">
-  <p>When adding multiple interfaces, the order in the creation form determines how the OS names them after the instance starts. The diagram below shows how the selection order carries through to the **Networking** tab and then to the OS interface names:</p>
+  <p>The order of interfaces in the creation form is the order of their names in the guest. It is the same order on the **Networking** tab.</p>
 
   <Frame>
     ![Diagram showing how interface order set during VM creation maps to the Networking tab and OS interface names](/images/docs/cloud/virtual-instances/create-an-instance/vm-network-interface-order-diagram.png)
@@ -184,26 +181,26 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
   ```bash
   $ ip addr show enp3s0
   2: enp3s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 ...
-      inet 85.234.84.186/24 metric 1000 brd 85.234.84.255 scope global dynamic enp3s0
+      inet 203.0.113.10/24 metric 1000 brd 203.0.113.255 scope global dynamic enp3s0
 
   $ ip addr show enp4s0
   3: enp4s0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 ...
       inet 10.0.0.132/24 metric 2000 brd 10.0.0.255 scope global dynamic enp4s0
   ```
 
-  <p>The first interface (`enp3s0`) is the public interface; the second interface (`enp4s0`) is the private interface. The order set at creation determines routing priority: the first interface has higher priority for outbound traffic than subsequent ones. The interface order cannot be changed after the instance is created.</p>
+  <p>In this example the first interface, <code>enp3s0</code>, is public and the second, <code>enp4s0</code>, is private. The guest assigns metric 1000 to <code>enp3s0</code> and metric 2000 to <code>enp4s0</code>, so that routing table prefers the first interface for outbound traffic. The route metric is part of the guest configuration. The interface names stay in the creation order.</p>
 </Accordion>
 
 ## Step 6. Set up authentication
 
 <Tabs>
   <Tab title="Linux Virtual Machine">
-    Configure an SSH key for a remote SSH connection. Add an existing SSH key or generate a new one using the [SSH&nbsp;key&nbsp;guide](/cloud/virtual-instances/connect/connect-via-ssh).
+    Add an existing SSH key, or generate one as the [SSH&nbsp;key&nbsp;guide](/cloud/virtual-instances/connect/connect-via-ssh) describes, so you can log in remotely.
 
     <Frame>
       ![SSH keys section with three options: select, generate, or add a new SSH key](/images/docs/cloud/virtual-instances/create-an-instance/11-ssh-key.png)
     </Frame>
-    In addition to SSH keys, a password can also be set for the Virtual Instance, as described in step 7. A password is required to connect to a Linux instance from the [Customer&nbsp;Portal](/cloud/virtual-instances/connect/connect-to-your-instance-via-control-panel#connect-to-a-linux-instance).
+    A password set in step 7 is what the [Customer&nbsp;Portal](/cloud/virtual-instances/connect/connect-to-your-instance-via-control-panel#connect-to-a-linux-instance) uses to open a Linux console.
   </Tab>
   <Tab title="Windows Virtual Machine">
     Configure **Access** by setting a password for the Admin user.
@@ -238,20 +235,19 @@ ssh_pwauth: True
 ```
 
 <Info>
-  On Cloud instances with Windows OS, the `password` parameter cannot be used in both the "Access" and "User data" fields. Since the "Access" field is required, configuring user data on Windows instances is not possible. Allowed parameters are listed in the [API&nbsp;reference](/api-reference/cloud#tag/Instances/operation/InstanceCreateSetV2.post).
+  A Windows image needs a password. The create request accepts <code>password</code> or <code>user_data</code>, not both, so user data is not sent together with the **Access** password. Allowed parameters are listed in the [API&nbsp;reference](/api-reference/cloud#tag/Instances/operation/InstanceCreateSetV2.post).
 </Info>
 
 <Accordion title="Configure a password hash">
-  A password hash — a machine-readable set of symbols — can be configured to protect the actual password from being exposed. To generate a hash, use the following Python script:
+  A password hash keeps the password out of the cloud-config file. Install <code>passlib</code>, then run this script. It reads the password from the prompt, or from stdin when input is piped, and prints a SHA-512 hash.
 
-  ```
-  #!/usr/bin/env python3  
-  \# based on [https://stackoverflow.com/a/17992126/117471](https://stackoverflow.com/a/17992126/117471)\# pip3 install passlib  
-  import sys  
-  from getpass import getpass  
-  from passlib.hash import sha512_crypt  
-  passwd = input() if not sys.stdin.isatty() else getpass()  
-  print(sha512_crypt.hash(passwd, rounds = 5000 ))
+  ```python
+  import sys
+  from getpass import getpass
+  from passlib.hash import sha512_crypt
+
+  passwd = input() if not sys.stdin.isatty() else getpass()
+  print(sha512_crypt.hash(passwd, rounds=5000))
   ```
 </Accordion>
 
@@ -283,7 +279,7 @@ ssh_pwauth: True
 
 ## Step 8. Specify the number of instances
 
-<p>Indicate how many instances with the same configuration are needed. No more than 10 instances can be created at a time.</p>
+<p>Set how many copies of this configuration to create. The limit is 10 at a time.</p>
 
 <Frame>
   ![The field to set the number of instances](/images/docs/cloud/virtual-instances/create-an-instance/16-number-of-instances.png)
@@ -291,23 +287,19 @@ ssh_pwauth: True
 
 <p>Set the **Name Template** for the instances. Select one of the available options from the dropdown:</p>
 
-- `{ip_octets}` — the placeholder is replaced with the last three octets of the assigned IP address — `my-vm-{ip_octets}` becomes `my-vm-10-0-5`.
-- `{instance_role}` — the placeholder is replaced with the value of the `instance_role` metadata tag set in the **Add tags** section.
+- `{ip_octets}`: the placeholder is replaced with the last three octets of the assigned IP address. `my-vm-{ip_octets}` becomes `my-vm-10-0-5`.
+- `{instance_role}`: the placeholder is replaced with the value of the `instance_role` metadata tag set in the **Add tags** section.
 
 ## Step 9. Create the instance
 
-<p>Click **Create Instance**.</p>
-
-<p>The instance transitions to the **Building** status while resources are being allocated.</p>
-
-<p>After that, the instance moves to the **Power on** status and is ready to use.</p>
+<p>Click **Create Instance**. The instance stays **Building** while resources are allocated, then moves to **Power on**.</p>
 
   </MethodSection>
   <MethodSection id="api" label="REST API">
 
-<p>Creating a Linux VM via the REST API consists of three API calls: list available images, list flavors, then submit the create request. The instance is reachable via SSH within about 30 seconds of the task finishing.</p>
+<p>List the images, list the flavors, then create the instance. The instance accepts SSH about 30 seconds after the task finishes.</p>
 
-<p>A [Basic&nbsp;VM](/cloud/virtual-instances/create-a-basic-vm) boots from a local system disk and attaches existing ports. [Rebuild](/cloud/virtual-instances/rebuild-a-virtual-instance) reinstalls the operating system on an existing instance.</p>
+<p>A [Basic&nbsp;VM](/cloud/virtual-instances/create-a-basic-vm) is the path that boots from a local disk and an existing port. [Rebuild](/cloud/virtual-instances/rebuild-a-virtual-instance) replaces the operating system on an instance that already exists.</p>
 
 <Info>
 An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and [region&nbsp;ID](/api-reference/cloud/regions/list-regions).
@@ -323,32 +315,59 @@ export GCORE_CLOUD_REGION_ID="{YOUR_REGION_ID}"
 
 ## Add an SSH key
 
-<p>If the project does not yet have an SSH key, register one before creating the instance. The Python and Go instance calls take the key `id`. The curl instance body takes the key name.</p>
+<p>Copy the <code>id</code> of a key the project already has into <code>SSH_KEY_ID</code>. Create a key only when that list is empty. The instance request uses this id in <code>ssh_key_id</code>.</p>
+
+```bash
+curl "https://api.gcore.com/cloud/v1/ssh_keys/$GCORE_CLOUD_PROJECT_ID" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
+```
+
+```bash
+export SSH_KEY_ID="{YOUR_SSH_KEY_ID}"
+```
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `name` | Yes | Name of the key. The SDK instance call uses the returned `id`. |
+| `name` | Yes | Name of the key. The instance request uses the returned `id`. |
 | `public_key` | No | An RSA or Ed25519 public key string. Omit to generate a new key pair. |
 
 <Tabs>
   <Tab title="Python SDK">
     ```python
+    from gcore import Gcore
+
+    client = Gcore()
     ssh_key = client.cloud.ssh_keys.create(
         name="my-key",
         public_key="ssh-ed25519 AAAA... user@host",
     )
+    print(ssh_key.id)
     ```
   </Tab>
   <Tab title="Go SDK">
     ```go
-    sshKeyCreated, err := client.Cloud.SSHKeys.New(ctx, cloud.SSHKeyNewParams{
-        Name:      "my-key",
-        PublicKey: gcore.String("ssh-ed25519 AAAA... user@host"),
-    })
-    if err != nil {
-        panic(err.Error())
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+        sshKeyCreated, err := client.Cloud.SSHKeys.New(ctx, cloud.SSHKeyNewParams{
+            Name:      "my-key",
+            PublicKey: gcore.String("ssh-ed25519 AAAA... user@host"),
+        })
+        if err != nil {
+            panic(err.Error())
+        }
+        fmt.Printf("%s\n", sshKeyCreated.ID)
     }
-    fmt.Printf("%s\n", sshKeyCreated.ID)
     ```
   </Tab>
   <Tab title="curl">
@@ -366,7 +385,7 @@ export GCORE_CLOUD_REGION_ID="{YOUR_REGION_ID}"
 
     ```json
     {
-      "id": "36a7a97a-0672-4911-8f2b-92cd4e5b0d91",
+      "id": "{SSH_KEY_ID}",
       "name": "my-key",
       "state": "ACTIVE"
     }
@@ -374,15 +393,11 @@ export GCORE_CLOUD_REGION_ID="{YOUR_REGION_ID}"
   </Tab>
 </Tabs>
 
-<p>When `public_key` is omitted, the response includes `private_key`. The Go SDK field is `PrivateKey`. Save that value immediately. It is not shown again. Save the key `id` as `SSH_KEY_ID` for the SDK instance call.</p>
-
-```bash
-export SSH_KEY_ID="{SSH_KEY_ID}"
-```
+<p>Omit <code>public_key</code> to generate a pair. The response includes <code>private_key</code> only this once, so save it, and copy <code>id</code> into <code>SSH_KEY_ID</code>. In Go the private key field is <code>PrivateKey</code>.</p>
 
 ## Quickstart
 
-<p>Complete scripts for the full flow. See the step-by-step section below for details on each call.</p>
+<p>The scripts create the boot volume, the port, and the instance, then print the SSH command. The step-by-step section explains each call.</p>
 
 <Tabs>
   <Tab title="Python SDK">
@@ -407,19 +422,8 @@ export SSH_KEY_ID="{SSH_KEY_ID}"
     flavor = next(f for f in flavors.results if f.vcpus == 2 and f.ram_mib == 4096)
     print(f"Flavor: {flavor.name} ({flavor.vcpus} vCPU / {flavor.ram_mib // 1024} GiB RAM)")
 
-    # The public address comes from a port on the shared external network
-    networks = client.cloud.networks.list(region_id=region_id, external=True, owned_by="any")
-    network = networks.results[0]
-    subnets = client.cloud.networks.subnets.list(
-        region_id=region_id,
-        network_id=network.id,
-        owned_by="any",
-    )
-    subnet = subnets.results[0]
-    keys = client.cloud.ssh_keys.list()
-    ssh_key = next(key for key in keys.results if key.name == "my-key")
-
-    # Step 3. Create the boot volume, the port, and the instance
+    # Step 3. Create the boot volume, a public port, and the instance.
+    # A port body with only region_id uses the region's public network.
     volume = client.cloud.volumes.create_and_poll(
         region_id=region_id,
         source="image",
@@ -428,17 +432,13 @@ export SSH_KEY_ID="{SSH_KEY_ID}"
         size=max(10, image.min_disk),
         type_name="standard",
     )
-    port = client.cloud.ports.create_and_poll(
-        region_id=region_id,
-        network_id=network.id,
-        ip_assignments=[{"subnet_id": subnet.id}],
-    )
+    port = client.cloud.ports.create_and_poll(region_id=region_id)
     instance = client.cloud.instances.create_and_poll(
         region_id=region_id,
         flavor_name=flavor.name,
         boot_volume_id=volume.id,
         interfaces=[{"port_id": port.id}],
-        ssh_key_id=ssh_key.id,
+        ssh_key_id=os.environ["SSH_KEY_ID"],
     )
     print(f"Instance ID: {instance.id}, Status: {instance.status}")
 
@@ -508,38 +508,8 @@ export SSH_KEY_ID="{SSH_KEY_ID}"
             }
         }
 
-        // The public address comes from a port on the shared external network
-        networks, err := client.Cloud.Networks.List(ctx, cloud.NetworkListParams{
-            RegionID: gcore.Int(regionID),
-            External: gcore.Bool(true),
-            OwnedBy:  cloud.NetworkListParamsOwnedByAny,
-        })
-        if err != nil {
-            panic(err.Error())
-        }
-        network := networks.Results[0]
-        subnets, err := client.Cloud.Networks.Subnets.List(ctx, cloud.NetworkSubnetListParams{
-            RegionID:  gcore.Int(regionID),
-            NetworkID: gcore.String(network.ID),
-            OwnedBy:   cloud.NetworkSubnetListParamsOwnedByAny,
-        })
-        if err != nil {
-            panic(err.Error())
-        }
-        subnet := subnets.Results[0]
-        keyList, err := client.Cloud.SSHKeys.List(ctx, cloud.SSHKeyListParams{})
-        if err != nil {
-            panic(err.Error())
-        }
-        var sshKeyID string
-        for _, key := range keyList.Results {
-            if key.Name == "my-key" {
-                sshKeyID = key.ID
-                break
-            }
-        }
-
-        // Step 3. Create the boot volume, the port, and the instance
+        // Step 3. Create the boot volume, a public port, and the instance.
+        // A port body with only region_id uses the region's public network.
         size := int64(10)
         if minDisk > size {
             size = minDisk
@@ -556,11 +526,7 @@ export SSH_KEY_ID="{SSH_KEY_ID}"
             panic(err.Error())
         }
         port, err := client.Cloud.Ports.NewAndPoll(ctx, cloud.PortNewParams{
-            RegionID:  regionID,
-            NetworkID: gcore.String(network.ID),
-            IPAssignments: []cloud.IPAssignmentRequestParam{
-                {SubnetID: subnet.ID},
-            },
+            RegionID: regionID,
         })
         if err != nil {
             panic(err.Error())
@@ -569,7 +535,7 @@ export SSH_KEY_ID="{SSH_KEY_ID}"
             RegionID:     regionID,
             FlavorName:   flavorName,
             BootVolumeID: volume.ID,
-            SSHKeyID:     gcore.String(sshKeyID),
+            SSHKeyID:     gcore.String(os.Getenv("SSH_KEY_ID")),
             Interfaces: []cloud.InstanceNewParamsInterface{
                 {PortID: port.ID},
             },
@@ -592,370 +558,186 @@ export SSH_KEY_ID="{SSH_KEY_ID}"
 
 ## Step-by-step
 
-<p>Each step below explains what the call does, which parameters matter, and what the response looks like. Use this section to understand the flow or to debug a specific step.</p>
+<p>The quickstart is this flow in the SDKs. Each curl below returns a task. Copy <code>tasks[0]</code> into <code>TASK_ID</code>, poll until <code>state</code> is <code>FINISHED</code>, then copy the resource ID before the next request.</p>
 
 <Accordion title="Show all steps">
 
 ### Step 1. Select an OS image
 
-The image determines the operating system and sets the minimum boot volume size for Step 3.
-
-<Tabs>
-  <Tab title="Python SDK">
-    ```python
-    import os
-    from gcore import Gcore
-
-    client = Gcore()
-    images = client.cloud.instances.images.list()
-    for img in images.results:
-        print(img.id, img.name)
-    ```
-  </Tab>
-  <Tab title="Go SDK">
-    ```go
-    package main
-
-    import (
-        "context"
-        "fmt"
-
-        gcore "github.com/G-Core/gcore-go"
-        "github.com/G-Core/gcore-go/cloud"
-    )
-
-    func main() {
-        client := gcore.NewClient()
-        ctx := context.Background()
-        imageList, err := client.Cloud.Instances.Images.List(ctx, cloud.InstanceImageListParams{})
-        if err != nil {
-            panic(err.Error())
-        }
-        for _, img := range imageList.Results {
-            fmt.Printf("%s %s\n", img.ID, img.Name)
-        }
-    }
-    ```
-  </Tab>
-  <Tab title="curl">
-    ```bash
-    curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID" \
-      -H "Authorization: APIKey $GCORE_API_KEY"
-    ```
-
-    Response:
-
-    ```json
-    {
-      "results": [
-        {
-          "id": "e460e48c-6836-447e-bc9c-16fc4225d318",   // save as IMAGE_ID
-          "name": "ubuntu-22.04-x64",
-          "os_distro": "ubuntu",
-          "os_version": "22.04",
-          "architecture": "x86_64",
-          "min_disk": 5
-        }
-      ]
-    }
-    ```
-  </Tab>
-</Tabs>
-
-Save the `id` of the chosen image. The `min_disk` value is the minimum boot volume size in GiB.
+The image sets the operating system and <code>min_disk</code>, the smallest boot volume in GiB.
 
 ```bash
-export IMAGE_ID="{IMAGE_ID}"
+curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID?visibility=public" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
 ```
+
+```json
+{
+  "results": [
+    {
+      "id": "{IMAGE_ID}",
+      "name": "ubuntu-22.04-x64",
+      "os_distro": "ubuntu",
+      "os_version": "22.04",
+      "architecture": "x86_64",
+      "min_disk": 5
+    }
+  ]
+}
+```
+
+Copy <code>id</code> and <code>min_disk</code> from the image you select.
+
+```bash
+export IMAGE_ID="{YOUR_IMAGE_ID}"
+export MIN_DISK="5"   # replace 5 with min_disk from the image you selected
+```
+
+The boot volume uses the larger of <code>MIN_DISK</code> and 10.
 
 ### Step 2. Select a flavor
 
-A [flavor](/api-reference/cloud/flavors/list-flavors) sets the vCPU count and RAM for the instance. The flavor name is region-specific. Run this call to list the flavors in the selected region.
+A flavor sets vCPU and RAM, and its name belongs to the region in the response. Copy <code>name</code> from a row whose <code>region_id</code> is <code>GCORE_CLOUD_REGION_ID</code>.
 
-<Tabs>
-  <Tab title="Python SDK">
-    ```python
-    flavors = client.cloud.instances.flavors.list(
-        region_ids=[int(os.environ["GCORE_CLOUD_REGION_ID"])],
-        available=True,
-    )
-    for f in flavors.results:
-        print(f.name, f"{f.vcpus} vCPU / {f.ram_mib // 1024} GiB RAM")
-    ```
-  </Tab>
-  <Tab title="Go SDK">
-    ```go
-    instanceFlavorList, err := client.Cloud.Instances.Flavors.List(ctx, cloud.InstanceFlavorListParams{
-        RegionIDs: []int64{regionID},
-        Available: gcore.Bool(true),
-    })
-    if err != nil {
-        panic(err.Error())
-    }
-    for _, f := range instanceFlavorList.Results {
-        fmt.Printf("%s %d vCPU / %d MiB RAM\n", f.Name, f.Vcpus, f.RamMib)
-    }
-    ```
-  </Tab>
-  <Tab title="curl">
-    ```bash
-    curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/flavors?region_ids=$GCORE_CLOUD_REGION_ID" \
-      -H "Authorization: APIKey $GCORE_API_KEY"
-    ```
+```bash
+curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/flavors?region_ids=$GCORE_CLOUD_REGION_ID" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
+```
 
-    Response:
+```json
+{
+  "count": 42,
+  "results": [
+    {"name": "g2-cpu-2-2", "vcpus": 2, "ram_mib": 2048, "region_id": 148}
+  ]
+}
+```
 
-    ```json
+```bash
+export FLAVOR_ID="{YOUR_FLAVOR_NAME}"
+```
+
+### Step 3. Create the boot volume
+
+```bash
+SIZE=$(( MIN_DISK > 10 ? MIN_DISK : 10 ))
+curl -X POST "https://api.gcore.com/cloud/v1/volumes/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID" \
+  -H "Authorization: APIKey $GCORE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "image",
+    "image_id": "'"$IMAGE_ID"'",
+    "name": "my-boot-volume",
+    "size": '"$SIZE"',
+    "type_name": "standard"
+  }'
+```
+
+```json
+{"tasks": ["{TASK_ID}"]}
+```
+
+```bash
+export TASK_ID="{YOUR_TASK_ID}"
+curl "https://api.gcore.com/cloud/v1/tasks/$TASK_ID" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
+```
+
+When <code>state</code> is <code>FINISHED</code>, copy <code>created_resources.volumes[0]</code>.
+
+```json
+{
+  "state": "FINISHED",
+  "created_resources": {
+    "volumes": ["{BOOT_VOLUME_ID}"]
+  }
+}
+```
+
+```bash
+export BOOT_VOLUME_ID="{YOUR_BOOT_VOLUME_ID}"
+```
+
+### Step 4. Create the public port
+
+A body that contains only <code>region_id</code> creates the port on that region's public network and assigns one public IPv4 address.
+
+```bash
+curl -X POST "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports" \
+  -H "Authorization: APIKey $GCORE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"region_id": '"$GCORE_CLOUD_REGION_ID"'}'
+```
+
+Poll the task the same way. Copy <code>created_resources.ports[0]</code>.
+
+```json
+{
+  "state": "FINISHED",
+  "created_resources": {
+    "ports": ["{PORT_ID}"]
+  }
+}
+```
+
+```bash
+export PORT_ID="{YOUR_PORT_ID}"
+```
+
+### Step 5. Create the instance
+
+Leave <code>name</code> unset. The account name template assigns it, and an account that forbids a custom name rejects any other value.
+
+```bash
+curl -X POST "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances" \
+  -H "Authorization: APIKey $GCORE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "region_id": '"$GCORE_CLOUD_REGION_ID"',
+    "flavor_name": "'"$FLAVOR_ID"'",
+    "boot_volume_id": "'"$BOOT_VOLUME_ID"'",
+    "ssh_key_id": "'"$SSH_KEY_ID"'",
+    "interfaces": [{"port_id": "'"$PORT_ID"'"}]
+  }'
+```
+
+Poll the task. Copy <code>created_resources.instances[0]</code>.
+
+```json
+{
+  "state": "FINISHED",
+  "created_resources": {
+    "instances": ["{INSTANCE_ID}"]
+  }
+}
+```
+
+```bash
+export INSTANCE_ID="{YOUR_INSTANCE_ID}"
+```
+
+### Step 6. Read the address and connect
+
+The public address is <code>ip_address</code> on an interface. The user depends on the image. Ubuntu uses <code>ubuntu</code>.
+
+```bash
+curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/$INSTANCE_ID" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
+```
+
+```json
+{
+  "status": "active",
+  "interfaces": [
     {
-      "count": 42,
-      "results": [
-        {"name": "g2-cpu-16-16", "vcpus": 16, "ram_mib": 16384, "region_id": 148},
-        {"name": "g2-cpu-2-2", "vcpus": 2, "ram_mib": 2048, "region_id": 148}
+      "port_id": "{PORT_ID}",
+      "ip_assignments": [
+        {"ip_address": "203.0.113.42", "subnet_id": "{SUBNET_ID}"}
       ]
     }
-    ```
-  </Tab>
-</Tabs>
-
-```bash
-export FLAVOR_ID="{FLAVOR_ID}"   # flavor name from the list
+  ]
+}
 ```
-
-### Step 3. Create the instance
-
-The Python and Go SDKs create a boot volume from the image and a port on the external network, then create the instance from those IDs. `flavor_name` is the flavor name from Step 2. `ssh_key_id` is the ID of an existing SSH key. The volume `size` must be at least `min_disk` from Step 1. Leave `name` unset. The account name template assigns it, and an account that forbids a custom name rejects any other value. The curl requests do the same three calls. A port body that contains only `region_id` creates one public IPv4 address.
-
-<Tabs>
-  <Tab title="Python SDK">
-    ```python
-    region_id = int(os.environ["GCORE_CLOUD_REGION_ID"])
-    networks = client.cloud.networks.list(region_id=region_id, external=True, owned_by="any")
-    network = networks.results[0]
-    subnets = client.cloud.networks.subnets.list(
-        region_id=region_id,
-        network_id=network.id,
-        owned_by="any",
-    )
-    subnet = subnets.results[0]
-    volume = client.cloud.volumes.create_and_poll(
-        region_id=region_id,
-        source="image",
-        image_id=os.environ["IMAGE_ID"],
-        name="my-boot-volume",
-        size=10,
-        type_name="standard",
-    )
-    port = client.cloud.ports.create_and_poll(
-        region_id=region_id,
-        network_id=network.id,
-        ip_assignments=[{"subnet_id": subnet.id}],
-    )
-    instance = client.cloud.instances.create_and_poll(
-        region_id=region_id,
-        flavor_name=os.environ["FLAVOR_ID"],
-        boot_volume_id=volume.id,
-        interfaces=[{"port_id": port.id}],
-        ssh_key_id=os.environ["SSH_KEY_ID"],
-    )
-    instance_id = instance.id
-    ```
-  </Tab>
-  <Tab title="Go SDK">
-    ```go
-    regionID, err := strconv.ParseInt(os.Getenv("GCORE_CLOUD_REGION_ID"), 10, 64)
-    if err != nil {
-        panic(err.Error())
-    }
-    networks, err := client.Cloud.Networks.List(ctx, cloud.NetworkListParams{
-        RegionID: gcore.Int(regionID),
-        External: gcore.Bool(true),
-        OwnedBy:  cloud.NetworkListParamsOwnedByAny,
-    })
-    if err != nil {
-        panic(err.Error())
-    }
-    network := networks.Results[0]
-    subnets, err := client.Cloud.Networks.Subnets.List(ctx, cloud.NetworkSubnetListParams{
-        RegionID:  gcore.Int(regionID),
-        NetworkID: gcore.String(network.ID),
-        OwnedBy:   cloud.NetworkSubnetListParamsOwnedByAny,
-    })
-    if err != nil {
-        panic(err.Error())
-    }
-    subnet := subnets.Results[0]
-    volume, err := client.Cloud.Volumes.NewAndPoll(ctx, cloud.VolumeNewParams{
-        OfImage: &cloud.VolumeNewParamsBodyImage{
-            ImageID:  os.Getenv("IMAGE_ID"),
-            Name:     "my-boot-volume",
-            Size:     10,
-            TypeName: "standard",
-        },
-    })
-    if err != nil {
-        panic(err.Error())
-    }
-    port, err := client.Cloud.Ports.NewAndPoll(ctx, cloud.PortNewParams{
-        RegionID:  regionID,
-        NetworkID: gcore.String(network.ID),
-        IPAssignments: []cloud.IPAssignmentRequestParam{
-            {SubnetID: subnet.ID},
-        },
-    })
-    if err != nil {
-        panic(err.Error())
-    }
-    instance, err := client.Cloud.Instances.NewAndPoll(ctx, cloud.InstanceNewParams{
-        RegionID:     regionID,
-        FlavorName:   os.Getenv("FLAVOR_ID"),
-        BootVolumeID: volume.ID,
-        SSHKeyID:     gcore.String(os.Getenv("SSH_KEY_ID")),
-        Interfaces: []cloud.InstanceNewParamsInterface{
-            {PortID: port.ID},
-        },
-    })
-    if err != nil {
-        panic(err.Error())
-    }
-    // instance status is active when NewAndPoll returns
-    instanceID := instance.ID
-    ```
-  </Tab>
-  <Tab title="curl">
-    ```bash
-    # Poll each task. created_resources.volumes[0] is BOOT_VOLUME_ID.
-    # created_resources.ports[0] is PORT_ID. Then create the instance.
-    curl -X POST "https://api.gcore.com/cloud/v1/volumes/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID" \
-      -H "Authorization: APIKey $GCORE_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "source": "image",
-        "image_id": "'"$IMAGE_ID"'",
-        "name": "my-boot-volume",
-        "size": 10,
-        "type_name": "standard"
-      }'
-
-    curl -X POST "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/ports" \
-      -H "Authorization: APIKey $GCORE_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{"region_id": '"$GCORE_CLOUD_REGION_ID"'}'
-
-    curl -X POST "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances" \
-      -H "Authorization: APIKey $GCORE_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "region_id": '"$GCORE_CLOUD_REGION_ID"',
-        "flavor_name": "'"$FLAVOR_ID"'",
-        "boot_volume_id": "'"$BOOT_VOLUME_ID"'",
-        "ssh_key_id": "'"$SSH_KEY_ID"'",
-        "interfaces": [{"port_id": "'"$PORT_ID"'"}]
-      }'
-    ```
-
-    Response:
-
-    ```json
-    {
-      "tasks": ["d4a4b10e-5d22-4c23-8e09-f7a3e1c1a999"]
-    }
-    ```
-  </Tab>
-</Tabs>
-
-```bash
-export TASK_ID="d4a4b10e-5d22-4c23-8e09-f7a3e1c1a999"   # tasks[0] from the create response
-```
-
-### Step 4. Wait for the instance
-
-Instance creation is asynchronous. The Python SDK `create_and_poll()` and the Go SDK `NewAndPoll()` in Step 3 handle polling automatically and return only when the instance status is `active`. For curl, poll `GET /cloud/v1/tasks/{task_id}` every 5 seconds until `state` is `FINISHED`.
-
-<Tabs>
-  <Tab title="Python SDK">
-    `create_and_poll()` in Step 3 polls automatically. `instance.status` is `active` when Step 3 returns.
-  </Tab>
-  <Tab title="Go SDK">
-    `NewAndPoll()` in Step 3 polls automatically. `instance` status is `active` when Step 3 returns.
-  </Tab>
-  <Tab title="curl">
-    ```bash
-    curl "https://api.gcore.com/cloud/v1/tasks/$TASK_ID" \
-      -H "Authorization: APIKey $GCORE_API_KEY"
-    ```
-
-    While provisioning:
-
-    ```json
-    {"state": "RUNNING", "task_type": "create_vm"}
-    ```
-
-    When complete:
-
-    ```json
-    {
-      "state": "FINISHED",
-      "created_resources": {
-        "instances": ["169942e0-9b53-42df-95ef-1a8b6525c2bd"]
-      }
-    }
-    ```
-  </Tab>
-</Tabs>
-
-```bash
-export INSTANCE_ID="169942e0-9b53-42df-95ef-1a8b6525c2bd"       # created_resources.instances[0]
-export BOOT_VOLUME_ID="726ecfcc-7fd0-4e30-a86e-7892524aa483"   # created_resources.volumes[0] from the volume task
-```
-
-### Step 5. Get the public IP address
-
-The public IP is an `ip_address` on an interface.
-
-<Tabs>
-  <Tab title="Python SDK">
-    ```python
-    for interface in instance.interfaces:
-        for assignment in interface.ip_assignments:
-            print(f"IP: {assignment.ip_address}")
-    ```
-  </Tab>
-  <Tab title="Go SDK">
-    ```go
-    for _, iface := range instance.Interfaces {
-        for _, assignment := range iface.IPAssignments {
-            fmt.Printf("IP: %s\n", assignment.IPAddress)
-        }
-    }
-    ```
-  </Tab>
-  <Tab title="curl">
-    ```bash
-    curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/$INSTANCE_ID" \
-      -H "Authorization: APIKey $GCORE_API_KEY"
-    ```
-
-    Response:
-
-    ```json
-    {
-      "status": "active",
-      "interfaces": [
-        {
-          "port_id": "b1e2c3d4-5f6a-7890-abcd-ef1234567890",
-          "ip_assignments": [
-            {"ip_address": "203.0.113.42", "subnet_id": "a87cedcc-1111-2222-3333-444455556666"}
-          ]
-        }
-      ]
-    }
-    ```
-  </Tab>
-</Tabs>
-
-### Step 6. Connect via SSH
-
-Connect using the public IP from Step 5. Replace `ubuntu` with the default user for the chosen OS image.
 
 ```bash
 ssh -i ~/.ssh/my-key ubuntu@203.0.113.42
@@ -969,39 +751,51 @@ ssh -i ~/.ssh/my-key ubuntu@203.0.113.42
 | Rocky Linux | `rocky` |
 | Fedora | `fedora` |
 
-The default security group is applied automatically, allowing inbound SSH (port 22) and ICMP.
+The default security group is already on the instance and allows inbound SSH on port 22 and ICMP, so this login is permitted.
 
 </Accordion>
 
-## Filter images by OS
+## List images for one OS
 
-<p>To list only Gcore-managed public images, add the `visibility=public` parameter.</p>
+<p>Add <code>os_distro</code> to the public image list from Step 1. <code>ubuntu</code> keeps the Ubuntu images.</p>
+
+```bash
+curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID?visibility=public&os_distro=ubuntu" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
+```
+
+## Update an instance
+
+<p>One PATCH changes the instance. Send only the fields that change. <code>flavor_name</code> resizes the instance to a flavor from the flavor list. A resize that needs more CPU than the regional quota allows is rejected. The same request accepts <code>interfaces</code> as the port list, <code>data_volume_ids</code> as the data volume list, and <code>placement_group_id</code>. A body that repeats the current values is rejected.</p>
 
 <Tabs>
   <Tab title="Python SDK">
     ```python
-    images = client.cloud.instances.images.list(visibility="public")
-    for img in images.results:
-        print(img.id, img.name, img.os_distro, img.os_version)
+    instance = client.cloud.instances.update_and_poll(
+        instance_id=instance.id,
+        flavor_name="g2-standard-2-4",
+    )
+    print(instance.flavor_name)
     ```
   </Tab>
   <Tab title="Go SDK">
     ```go
-    imageList, err := client.Cloud.Instances.Images.List(ctx, cloud.InstanceImageListParams{
-        Visibility: cloud.InstanceImageListParamsVisibilityPublic,
+    updated, err := client.Cloud.Instances.UpdateAndPoll(ctx, instance.ID, cloud.InstanceUpdateParams{
+        FlavorName: gcore.String("g2-standard-2-4"),
     })
     if err != nil {
         panic(err.Error())
     }
-    for _, img := range imageList.Results {
-        fmt.Printf("%s %s\n", img.ID, img.Name)
-    }
+    fmt.Println(updated.FlavorName)
     ```
   </Tab>
   <Tab title="curl">
     ```bash
-    curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID?visibility=public" \
-      -H "Authorization: APIKey $GCORE_API_KEY"
+    curl -X PATCH \
+      "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/$INSTANCE_ID" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"flavor_name": "g2-standard-2-4"}'
     ```
   </Tab>
 </Tabs>
@@ -1053,12 +847,31 @@ The default security group is applied automatically, allowing inbound SSH (port 
   </MethodSection>
   <MethodSection id="terraform" label="Terraform">
 
-<p>Declare a Virtual Machine and its boot volume together. The [Terraform&nbsp;provider](/developer-tools/terraform/overview) models these as two separate resources — [`gcore_cloud_volume`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_volume) and [`gcore_cloud_instance`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_instance) — provisioned in order.</p>
+<p>Declare the boot volume and the instance together. The [Terraform&nbsp;provider](/developer-tools/terraform/overview) creates [`gcore_cloud_volume`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_volume) first, then [`gcore_cloud_instance`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_instance).</p>
 
+
+## Add an SSH key
+
+<p>Generate the key pair locally and set <code>public_key</code> to the public file. The provider does not return a private key. Keys belong to the project, so the resource has no <code>region_id</code>.</p>
+
+```hcl
+resource "gcore_cloud_ssh_key" "my_key" {
+  project_id = var.project_id
+  name       = "my-keypair"
+  public_key = "ssh-ed25519 AAAA... user@example.com"
+}
+```
 
 ## Create a VM
 
-<p>Declares a boot volume from an Ubuntu 22.04 image and a VM with a public IPv4 interface. `ssh_key_name` takes the name of an [SSH&nbsp;key](#add-an-ssh-key) registered in the project.</p>
+<p>Set <code>project_id</code>, <code>region_id</code>, and <code>image_id</code> for the image in that region. The boot volume uses <code>image_id</code>. The instance uses the key from the resource above and a public IPv4 interface.</p>
+
+<p>One way to choose an Ubuntu 22.04 image is the [Images&nbsp;API](/api-reference/cloud#tag/Images/operation/ImageListForProjectRegion.get):</p>
+
+```bash
+curl "https://api.gcore.com/cloud/v1/images/{PROJECT_ID}/{REGION_ID}?visibility=public&os_distro=ubuntu" \
+  -H "Authorization: APIKey {API_KEY}"
+```
 
 ```hcl
 resource "gcore_cloud_volume" "boot" {
@@ -1076,7 +889,7 @@ resource "gcore_cloud_instance" "example" {
   region_id    = var.region_id
   flavor       = "g2-standard-2-4"
   name         = "my-vm"
-  ssh_key_name = "my-keypair"
+  ssh_key_name = gcore_cloud_ssh_key.my_key.name
 
   volumes = [{ volume_id = gcore_cloud_volume.boot.id }]
 
@@ -1090,42 +903,24 @@ output "instance_id" {
   value = gcore_cloud_instance.example.id
 }
 
-output "public_ip" {
+output "addresses" {
   value = gcore_cloud_instance.example.addresses
 }
 ```
 
-<p>To find the image ID for the region, query the [Images&nbsp;API](/api-reference/cloud#tag/Images/operation/ImageListForProjectRegion.get):</p>
-
 ```bash
-curl "https://api.gcore.com/cloud/v1/images/{project_id}/{region_id}?visibility=public&os_distro=ubuntu" \
-  -H "Authorization: APIKey $GCORE_API_KEY" | jq '.results[] | select(.name | contains("22.04")) | {id, name}'
+terraform apply
 ```
+
+<p><code>addresses</code> lists the addresses on the instance. Log in with the private key and the user for <code>image_id</code>. For an Ubuntu image, the login is <code>ssh -i ~/.ssh/my-key ubuntu@203.0.113.42</code>.</p>
 
 <Warning>
-`gcore_cloud_volume` is an independent resource. Removing `gcore_cloud_instance.example` from the configuration does not delete its boot volume. To deprovision both, remove `gcore_cloud_volume.boot` from the configuration as well, then run `terraform apply`.
+The boot volume stays when only the instance is removed from the configuration. Delete a VM removes both resources.
 </Warning>
 
-## Add an SSH key
-
-<p>If the project does not yet have an SSH key, declare it as a Terraform resource. SSH keys are project-wide and do not require `region_id`.</p>
-
-```hcl
-resource "gcore_cloud_ssh_key" "my_key" {
-  project_id = var.project_id
-  name       = "my-keypair"
-  public_key = "ssh-ed25519 AAAA... user@example.com"
-}
-
-resource "gcore_cloud_instance" "example" {
-  # ...
-  ssh_key_name = gcore_cloud_ssh_key.my_key.name
-}
-```
-
-<p><code>public_key</code> is required. Generate the key pair locally and set <code>public_key</code> to the contents of the public key file. The provider has no attribute for a generated private key.</p>
-
 ## Optional fields
+
+<p>These attributes change first boot, access, the power state, and the name.</p>
 
 | Field | Description |
 |-------|-------------|
@@ -1185,14 +980,14 @@ terraform apply
 
 ## Import a VM
 
-<p>Import the instance and its boot volume separately to bring existing infrastructure under configuration management:</p>
+<p>Import the instance and the boot volume as two resources.</p>
 
 ```bash
 terraform import gcore_cloud_instance.example '<project_id>/<region_id>/<instance_id>'
 terraform import gcore_cloud_volume.boot '<project_id>/<region_id>/<volume_id>'
 ```
 
-<p>The boot volume ID is `boot_volume_id` on the instance:</p>
+<p>The volume ID is <code>boot_volume_id</code> on the instance.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/$INSTANCE_ID" \

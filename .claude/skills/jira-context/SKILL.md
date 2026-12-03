@@ -7,7 +7,9 @@ description: >-
   update complexity, and recommends the next skill. Use when the user gives a
   Jira ticket ID or URL (especially DOC-####) and asks what work it needs,
   whether it is documentable, or to triage it. Use before writing or editing any
-  article. It only produces a brief and does not write or update docs.
+  article. It does not write or update docs. A CANCEL decision is applied in
+  Jira in the same run: the ticket is moved to Cancelled and the decision is
+  posted as a comment. Do not wait for a separate cancel request.
 ---
 
 Fetch a Jira ticket, determine whether documentation work is needed, classify
@@ -19,36 +21,71 @@ the type of change, find the affected article, and produce a clear brief.
 2. `.agents/references/mcp-tools/setup.md` — verify Jira MCP is available first
 3. `.agents/references/mcp-tools/jira.md` — Jira operations and status reference
 4. `.agents/references/mcp-tools/confluence.md` — only if Jira ticket links to Confluence pages
-5. `_private/ticket-precedents.md` — before Phase 3. Match the ticket to a Situation. The more specific row wins. A matching row is the decision for the article. If that row says not to edit, the decision is `CANCEL`. The file is local. Do not copy it into the public repository. If the file is missing, say so and do not invent a substitute.
+5. The scanner precedent base — before Phase 3. Recall it with the command in "Record the run". A matching situation is the check that was done. Run those steps on this ticket. The verdict stands only when the steps come back the same way. Do not copy a verdict whose steps you did not run. Do not invent a situation the recall did not return.
 
-This skill produces a brief. It does not make changes to documentation.
+This skill produces a brief. It does not make changes to documentation. When the decision is `CANCEL`, it does change the Jira ticket: status Cancelled, and one comment with the decision.
 
 Phase 2c may search the published OpenAPI files and search `.mdx` files for a path or a behavior name. Open an article only when a search hit shows a sentence that states the old fact. Do not read articles to draft content.
 
+## The decision is the public articles
+
+Two kinds of ticket text. Decide which one this ticket is before reading the articles.
+
+An agent wrote the text when the ticket has the label `docops-agent-v2` or `ai-enhanced`, or the description says an agent requested or drafted it. That text is a claim. Check it against the linked developer ticket and the articles. Do not copy the claim into an article. Do not cancel only because no sentence is false. A comment from a person that asks for the same change is the request, and the agent draft stops being the source.
+
+A person asks for the work when the description or a comment names the article and the customer fact to state, and an agent did not draft that request. That request is the work. Do it.
+
+Then read the `.mdx` articles the ticket names:
+
+- An article that already states that fact needs no edit.
+- An article that states a different fact is updated on that sentence.
+- Articles that do not state the fact are the work. For a person's request the decision is `PROCEED`, and the brief names the article and the missing sentence. For an agent claim, `PROCEED` only when the linked developer ticket or the live check states that fact. Do not cancel because no sentence is false.
+
+A developer ticket that adds or changes an OpenAPI file, a Swagger page, or a route the service serves is that team's work. Do not request that page. Do not report its status code. Do not write that the page is open, missing, or already the documentation. The customer documentation in this repository is the `.mdx` articles. Phase 2c still searches the mounted spec only to decide whether a new article would publish an API the docs site does not show. That search is not a sentence in the brief.
+
 ---
 
-## Decisions file
+## Record the run
 
-Use this one file for every run:
+The decision is a row in the scanner precedent base, not a local table. `_private/` stays the investigation log only. Do not append the decision to `_private/ticket-precedents.md` or `_private/jira-context-decisions.md`.
 
-`_private/jira-context-decisions.md`
+Before Phase 3, recall what is already stored. From `C:\doc_writer\ai-docops`:
 
-Do not create a second file. Do not put a date or a timestamp in the name.
-
-`_private/` is gitignored. Do not commit the file. Do not put credentials, tokens, or customer data in it. Do not read `_private/secrets/`.
-
-Create the file only when it does not exist, with this table and no other content:
-
-```markdown
-| Ticket | Status | Category | Decision | Reason |
-|--------|--------|----------|----------|--------|
+```powershell
+.\.venv\Scripts\python.exe -m docops triage recall --question "the reusable fact of this ticket"
 ```
 
-If the file exists, append rows to it. After each ticket is classified, append one row before starting the next ticket. If that ticket already has a row, replace the row. Decision is `CANCEL`, `PROCEED`, `BLOCKED`, or `NOT_PORTAL`. Reason is one sentence.
+`NO MATCH` means no stored situation shares those words. A printed row is the check, not the decision. Run the steps it prints on this ticket. Verdict `no` is `CANCEL`, and verdict `yes` is `PROCEED`, only when those steps come back the same way. When a step comes back different, decide from that result. Do not record a second row when the steps come back the same.
 
-If the user gave a list, a status stop or a blocking comment applies to that ticket only: write the row, then continue with the next ticket. For a single ticket, write the row, report, and stop as Phase 2 says.
+A stored check that cancels because no published sentence is false does not apply to a person's request to state a fact the articles do not state. That result is the missing sentence. The decision is `PROCEED`. Do not copy that cancel. An agent claim is still a claim: the stored cancel is not copied, and the claim is not copied either.
 
-The chat brief for each ticket stays as specified below. The file is the full list of decisions for the run.
+After the decision and before the chat brief:
+
+1. Write `_private/jira-context/{TICKET}.md`. One file per ticket. Replace it if the same ticket is classified again. This file is the check, in the shape of `_private/jira-context/DOC-3086.md`. Each step has four lines: why this step, where you went, how you looked, and what came back. End with the rule that fired and the rules that were in reach and did not fire. Do not write a step you did not run.
+2. When the decision is `CANCEL`, `PROCEED`, or `NOT_PORTAL`, and the repeated check did not already come back the same, write one JSON file and record it. `BLOCKED` is not a precedent: do not record it. Verdict is `no` for `CANCEL` and `NOT_PORTAL`, and `yes` for `PROCEED`. `situation` is a fact a later ticket can hit again. Do not name today's ticket, a product, or a flavor string as the situation. `reason` is why the article changes or does not. `trace` is the same check as the investigation file, not a summary of the verdict. `doc_key` is the ticket that was classified. `dev_key` is the linked developer ticket, or empty. A record without `trace` is refused.
+
+```powershell
+.\.venv\Scripts\python.exe -m docops triage record --file C:\path\to\precedent.json
+```
+
+The file is UTF-8 JSON: `doc_key`, `dev_key`, `verdict`, `situation`, `reason`, `trace`. The command prints `STORED`. If it prints `NOT DONE` or `the index was not updated`, say so in the brief and do not claim the scanner can see the row. Recall prints the trace under the verdict. A row whose recall does not print the steps is not a check.
+
+3. When the decision is `PROCEED`, run the What's new triage in `.claude/skills/product-whats-new/SKILL.md`. Read `_private/whats-new-precedents.md` first. `Include` is the mark for the weekly report to managers, marketing, sales, and customers: record it and say one line in the brief. `Skip` is not news: record nothing and say nothing. `CANCEL` and `NOT_PORTAL` are `Skip`. This mark is not a row in the scanner precedent base.
+
+4. When the decision is `CANCEL`, cancel the ticket in Jira and post the decision there. Do not wait for the user to ask. `PROCEED`, `BLOCKED`, and `NOT_PORTAL` do not change the Jira status.
+
+   If the ticket is already Cancelled, do nothing. Do not post a second comment.
+
+   Comment first, with `jira_comment_add_tool`. The body is the cancel block and nothing else:
+
+   ```
+   Decision: CANCEL
+   Reason: [the same 1-2 sentences as the brief]
+   ```
+
+   Then move it to Cancelled. Read the transitions with `jira_workflow_get_transitions_tool` and use the transition whose destination is Cancelled. From Backlog that transition is `131`, as listed in `.agents/references/mcp-tools/jira.md`. If that id is not in the list, use the id the list gives for Cancelled. If the list has no Cancelled transition, say so in the brief and leave the status unchanged.
+
+   A timeout is not a failure. Read the ticket once. If the comment is already there, do not post it again. If the status is already Cancelled, stop. Otherwise retry the failed call once. Do not use `jira_issue_create_tool`.
 
 ---
 
@@ -153,7 +190,7 @@ A scanner ticket (label `docops-agent-v2`) proposing "new article", "customer-fa
 
 The one exception to an absent path: an existing `.mdx` already documents that same operation and states a fact this change makes false. Then the action is `UPDATE` of that sentence, not a new article. The sentence must name the operation. A nearby article that talks about roles, tokens, or a similarly named feature is not that sentence.
 
-When the table says `CANCEL`, append the decisions-file row and output the cancel block from Phase 3. Do not run Phase 3 or Phase 4.
+When the table says `CANCEL`, record the run, cancel the ticket, and post the decision comment, as in "Record the run". Then output the cancel block from Phase 3. Do not run Phase 3 or Phase 4.
 
 This gate is how DOC-3076, DOC-3073, and DOC-3078 are decided. DOC-3076 names `/iam/v2/policies`, which is absent from both IAM specs; the published IAM spec contains account, users, and API tokens only, and no article describes Access Control policies. DOC-3073 names audit-log routes that are absent from the IAM spec, the developer recorded no OpenAPI change, and the ticket is a security bug. DOC-3078 names load-balancer reads the developer left at `include_in_schema=False`. In each case the scanner asked for a new or updated page. The search above is the refusal.
 
@@ -249,7 +286,7 @@ If **none checked** → likely NOT_DOCUMENTABLE or INTERNAL_DOC. Verify with the
 
 ### If category requires cancel
 
-Append the decisions-file row first. Then output exactly this — nothing more:
+Record the run, cancel the ticket, and post that block as the Jira comment. Then output exactly this in the brief — nothing more:
 
 ```
 Ticket: [TICKET-ID]
@@ -319,6 +356,8 @@ A developer ticket is a point fix, not an epic. The scope is the sentence that s
 ## Output
 
 Skip this section when the category requires cancel. That path already wrote the row and its short block.
+
+The first sentences of the chat brief name the public articles and whether a sentence in them is false. Do not open with a service-hosted API page.
 
 Otherwise append the decisions-file row first, then produce this brief:
 
