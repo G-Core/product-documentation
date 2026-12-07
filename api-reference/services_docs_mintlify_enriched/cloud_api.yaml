@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Cloud API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: 656cf5a755d3
+  version: da92ac16fd0c
 servers:
 - url: https://api.gcore.com
 paths:
@@ -11946,7 +11946,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ItemPriceResponseSerializer'
+                $ref: '#/components/schemas/FloatingIpPriceResponseSerializer'
         '400':
           $ref: '#/components/responses/ProblemBadRequestWithLegacyKeys'
         '401':
@@ -65659,7 +65659,7 @@ components:
           title: Vip Network Id
           type: string
         vip_port_id:
-          description: Existing Reserved Fixed IP port ID for load balancer. Mutually exclusive with `vip_network_id`
+          description: The ID of an existing port of the project for the load balancer VIP. The port must not be attached to a device and must have no security groups. The listener settings control the access to the load balancer. Do not use it together with `vip_network_id`.
           example: ff83e13a-b256-4be2-ba5d-028d3f0ab450
           examples:
           - ff83e13a-b256-4be2-ba5d-028d3f0ab450
@@ -72175,7 +72175,7 @@ components:
           title: Vip Network Id
           type: string
         vip_port_id:
-          description: Existing Reserved Fixed IP port ID for load balancer. Mutually exclusive with `vip_network_id`
+          description: The ID of an existing port of the project for the load balancer VIP. The port must not be attached to a device and must have no security groups. The listener settings control the access to the load balancer. Do not use it together with `vip_network_id`.
           example: ff83e13a-b256-4be2-ba5d-028d3f0ab450
           examples:
           - ff83e13a-b256-4be2-ba5d-028d3f0ab450
@@ -76953,11 +76953,100 @@ components:
       - updated_at
       title: FloatingIpDetailsSerializer
       type: object
-    FloatingIpPricingRequestSerializer:
+    FloatingIpPriceResponseSerializer:
+      description: Response with prices per hour and per month
       example: &id157
-        count: 2
+        currency_code: USD
+        discount_percent: 0.16
+        egress_traffic:
+          discount_percent: 16.67
+          per_gb: 0.01
+          per_gb_before_discount: 0.012
+        price_per_hour: 1
+        price_per_month: 720
+        price_status: show
+        price_without_discount_per_month: 604.8
+        tax_percent: 17
       examples:
       - *id157
+      properties:
+        currency_code:
+          anyOf:
+          - enum:
+            - AZN
+            - EUR
+            - USD
+            type: string
+          - type: 'null'
+          description: Currency code (3 letter code per ISO 4217)
+          title: Currency Code
+        discount_percent:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Actual discount relative value
+          examples:
+          - 0.16
+          title: Discount Percent
+        egress_traffic:
+          anyOf:
+          - $ref: '#/components/schemas/EgressTrafficPriceSerializer'
+          - type: 'null'
+          description: Price of the outgoing traffic through the router. The totals do not include it. Null when the region has no traffic price.
+        price_per_hour:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Price of the item charged per hour
+          examples:
+          - 1
+          title: Price Per Hour
+        price_per_month:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Price of the item charged per month
+          examples:
+          - 720
+          title: Price Per Month
+        price_status:
+          $ref: '#/components/schemas/PriceDisplayStatus'
+          description: Price status for the UI
+          examples:
+          - show
+        price_without_discount_per_month:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Total price VAT inclusive per month without discount
+          examples:
+          - 604.8
+          title: Price Without Discount Per Month
+        tax_percent:
+          description: Tax rate applied to the subtotal, represented as a percentage
+          example: 0
+          examples:
+          - 0
+          - 17
+          - 12
+          title: Tax Percent
+          type: number
+      required:
+      - currency_code
+      - price_per_hour
+      - price_per_month
+      - price_without_discount_per_month
+      - discount_percent
+      - price_status
+      - tax_percent
+      - egress_traffic
+      title: FloatingIpPriceResponseSerializer
+      type: object
+    FloatingIpPricingRequestSerializer:
+      example: &id158
+        count: 2
+      examples:
+      - *id158
       properties:
         count:
           description: Number of floating IP addresses
@@ -77075,10 +77164,10 @@ components:
           additionalProperties:
             type: integer
           description: Function deploy status.
-          example: &id158
+          example: &id159
             deployed: 1
           examples:
-          - *id158
+          - *id159
           title: Deploy Status
           type: object
         description:
@@ -77402,12 +77491,12 @@ components:
           - ACTIVE
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id159
+          example: &id160
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id159
+          - *id160
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -77510,11 +77599,11 @@ components:
           type: string
         deployment_names:
           description: List of inference deployment names to which this API Key has been attached.
-          example: &id160
+          example: &id161
           - inference-1
           - inference-2
           examples:
-          - *id160
+          - *id161
           items:
             type: string
           title: Deployment Names
@@ -77586,7 +77675,7 @@ components:
           title: Profile Template Description
         protocols:
           description: List of network protocols and ports configured for protection
-          example: &id161
+          example: &id162
           - port: '80'
             protocols:
             - TCP
@@ -77595,7 +77684,7 @@ components:
             protocols:
             - UDP
           examples:
-          - *id161
+          - *id162
           items:
             $ref: '#/components/schemas/ProtocolsOnPortSerializer'
           title: Protocols
@@ -78857,11 +78946,11 @@ components:
       properties:
         allowed_address_pairs:
           description: A set of zero or more allowed port address pair and/or subnet masks. Replaces the full set of allowed address pairs. Send `[]` to clear; omit the field to leave existing pairs unchanged.
-          example: &id162
+          example: &id163
           - ip_address: 192.168.123.20
           - ip_address: 192.168.0.0/17
           examples:
-          - *id162
+          - *id163
           items:
             $ref: '#/components/schemas/AllowedAddressPairRequestSerializer'
           maxItems: 10
@@ -78880,10 +78969,10 @@ components:
           type: boolean
         security_group_ids:
           description: List of security group IDs. Replaces the full set of security groups attached to the port. Send `[]` to detach all groups; omit the field to leave existing groups unchanged.
-          example: &id163
+          example: &id164
           - 351b0dd7-ca09-431c-be53-935db3785067
           examples:
-          - *id163
+          - *id164
           items:
             format: uuid4
             type: string
@@ -79005,10 +79094,10 @@ components:
           description: Service that operates this placement group. A managed group is read-only and you cannot delete it. Null when you operate the group.
         member_ids:
           description: UUIDs of the instances that are members of this placement group, sorted ascending.
-          example: &id164
+          example: &id165
           - 6c6aa80f-7836-4dc2-a2ae-125e248be476
           examples:
-          - *id164
+          - *id165
           items:
             format: uuid4
             type: string
@@ -79232,10 +79321,10 @@ components:
           type: integer
         security_group_ids:
           description: List of security group IDs applied to the port. Sorted lexicographically for stable client refreshes.
-          example: &id165
+          example: &id166
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id165
+          - *id166
           items:
             format: uuid4
             type: string
@@ -79245,22 +79334,22 @@ components:
           additionalProperties:
             type: string
           description: Read-only key-value tags on the port, set by the platform and not modifiable by the user
-          example: &id166
+          example: &id167
             image_name: ubuntu-22.04
             os_type: linux
           examples:
-          - *id166
+          - *id167
           title: System Tags
           type: object
         tags:
           additionalProperties:
             type: string
           description: Key-value tags on the port
-          example: &id167
+          example: &id168
             env: prod
             team: platform
           examples:
-          - *id167
+          - *id168
           title: Tags
           type: object
         updated_at:
@@ -80013,12 +80102,12 @@ components:
           type: string
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id168
+          example: &id169
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id168
+          - *id169
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -80163,11 +80252,11 @@ components:
       properties:
         flavor_names:
           description: Flavor names that share this SKU and price.
-          example: &id169
+          example: &id170
           - bm3-infrastructure-ai-h100-80-8
           - noib-ai-h100-80-8
           examples:
-          - *id169
+          - *id170
           items:
             type: string
           title: Flavor Names
@@ -80494,10 +80583,10 @@ components:
       properties:
         ranges:
           description: IP ranges list
-          example: &id170
+          example: &id171
           - 203.0.113.0/24
           examples:
-          - *id170
+          - *id171
           items:
             anyOf:
             - format: ipv4interface
@@ -80732,10 +80821,10 @@ components:
       title: ImageOsTypeEnum
       type: string
     ImagePricingRequestSerializer:
-      example: &id171
+      example: &id172
         size: 1000
       examples:
-      - *id171
+      - *id172
       properties:
         size:
           description: Image size in Gb
@@ -80964,12 +81053,12 @@ components:
           type: string
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id172
+          example: &id173
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id172
+          - *id173
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -81089,10 +81178,10 @@ components:
           additionalProperties:
             type: string
           description: Tags associated with the volume. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF.
-          example: &id173
+          example: &id174
             key1: value1
           examples:
-          - *id173
+          - *id174
           title: Tags
           type: object
         type:
@@ -81325,12 +81414,12 @@ components:
           type: string
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id174
+          example: &id175
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id174
+          - *id175
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -81418,12 +81507,12 @@ components:
           type: object
         regions:
           description: List of region IDs where the application will be deployed
-          example: &id175
+          example: &id176
           - 1
           - 2
           - 7
           examples:
-          - *id175
+          - *id176
           items:
             type: integer
           minItems: 1
@@ -81705,11 +81794,11 @@ components:
       properties:
         api_keys:
           description: List of API keys for the inference instance. Multiple keys can be attached to one deployment.If `auth_enabled` and `api_keys` are both specified, a ValidationError will be raised.
-          example: &id176
+          example: &id177
           - key1
           - key2
           examples:
-          - *id176
+          - *id177
           items:
             type: string
           title: Api Keys
@@ -81738,7 +81827,7 @@ components:
           title: Command
         containers:
           description: List of containers for the inference instance.
-          example: &id177
+          example: &id178
           - region_id: 1
             scale:
               cooldown_period: 60
@@ -81750,7 +81839,7 @@ components:
                 memory:
                   threshold: 70
           examples:
-          - *id177
+          - *id178
           items:
             $ref: '#/components/schemas/ContainerInSerializerV3'
           minItems: 1
@@ -81779,11 +81868,11 @@ components:
             type: string
           default: {}
           description: Environment variables for the inference instance.
-          example: &id178
+          example: &id179
             DEBUG_MODE: 'False'
             KEY: '12345'
           examples:
-          - *id178
+          - *id179
           title: Envs
           type: object
         flavor_name:
@@ -82120,7 +82209,7 @@ components:
           title: Command
         containers:
           description: List of containers for the inference instance
-          example: &id179
+          example: &id180
           - deploy_status:
               ready: 1
               total: 3
@@ -82135,7 +82224,7 @@ components:
                 memory:
                   threshold: 70
           examples:
-          - *id179
+          - *id180
           items:
             $ref: '#/components/schemas/ContainerOutSerializerV3'
           title: Containers
@@ -82827,10 +82916,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id180
+          example: &id181
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id180
+          - *id181
           items:
             type: string
           title: Tasks
@@ -83373,12 +83462,12 @@ components:
           - ACTIVE
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id181
+          example: &id182
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id181
+          - *id182
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -83476,13 +83565,13 @@ components:
           title: Interface Name
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id182
+          example: &id183
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id182
+          - *id183
           items:
             $ref: '#/components/schemas/PortIpSubnetIdSerializer'
           title: Ip Assignments
@@ -83556,13 +83645,13 @@ components:
           title: Interface Name
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id183
+          example: &id184
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id183
+          - *id184
           items:
             $ref: '#/components/schemas/PortIpSubnetIdSerializer'
           title: Ip Assignments
@@ -83652,13 +83741,13 @@ components:
           title: Interface Name
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id184
+          example: &id185
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id184
+          - *id185
           items:
             $ref: '#/components/schemas/PortIpSubnetIdSerializer'
           title: Ip Assignments
@@ -83879,7 +83968,7 @@ components:
           type: string
         ports_security_group_names:
           description: Port security groups mapping
-          example: &id185
+          example: &id186
           - port_id: null
             security_group_names:
             - some_name
@@ -83888,7 +83977,7 @@ components:
             - name1
             - name2
           examples:
-          - *id185
+          - *id186
           items:
             $ref: '#/components/schemas/PortSecurityGroupNamesSerializer'
           title: Ports Security Group Names
@@ -84000,7 +84089,7 @@ components:
       type: object
     InstancePricingPreviewV2RequestSerializer:
       description: Pricing details for creating instances with version 2 interfaces.
-      example: &id186
+      example: &id187
         flavor: g1-standard-1-2
         interfaces:
         - floating_ip:
@@ -84032,7 +84121,7 @@ components:
         - snapshot_id: 7cca40d7-a843-4e9f-ae08-62b9a394b1ab
           source: snapshot
       examples:
-      - *id186
+      - *id187
       properties:
         flavor:
           description: The flavor of the instance.
@@ -84049,10 +84138,10 @@ components:
           type: array
         name_templates:
           description: A list of instance name templates. Either this or `names` must be specified.
-          example: &id187
+          example: &id188
           - my-instance-{ip_octets}
           examples:
-          - *id187
+          - *id188
           items:
             anyOf:
             - type: string
@@ -84061,17 +84150,17 @@ components:
           type: array
         names:
           description: A list of instance names. Either this or `name_templates` must be specified.
-          example: &id188
+          example: &id189
           - my-instance-1
           examples:
-          - *id188
+          - *id189
           items:
             type: string
           title: Names
           type: array
         volumes:
           description: A list of volumes to be created or used.
-          example: &id189
+          example: &id190
           - image_id: b5b4d65d-945f-4b98-ab6f-332319c724ef
             size: 10
             source: image
@@ -84080,7 +84169,7 @@ components:
             source: new-volume
             type_name: standard
           examples:
-          - *id189
+          - *id190
           items:
             $ref: '#/components/schemas/InstanceVolumePricingRequestSerializer'
           title: Volumes
@@ -84108,11 +84197,11 @@ components:
           title: Currency Code
         discount_details:
           description: Discount details per resource.
-          example: &id190
+          example: &id191
             discount: '0.5'
             resource: ssd_hiiops
           examples:
-          - *id190
+          - *id191
           items:
             $ref: '#/components/schemas/ResourceDiscountSerializer'
           title: Discount Details
@@ -84396,12 +84485,12 @@ components:
           - ACTIVE
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id191
+          example: &id192
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id191
+          - *id192
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -84518,12 +84607,12 @@ components:
       type: string
     InstanceVolumePricingRequestSerializer:
       description: Schema lists only the fields required to calculate price
-      example: &id192
+      example: &id193
         size: 1000
         source: new-volume
         type_name: standard
       examples:
-      - *id192
+      - *id193
       properties:
         size:
           anyOf:
@@ -84578,14 +84667,14 @@ components:
       type: object
     InstanceVolumesPricingSerializer:
       description: Pricing schema with detailed prices per volume type.
-      example: &id193
+      example: &id194
         cold: 78
         ssd_hiiops: 20
         ssd_lowlatency: 10
         standard: 10
         ultra: 78
       examples:
-      - *id193
+      - *id194
       properties:
         cold:
           anyOf:
@@ -84823,7 +84912,7 @@ components:
       type: object
     ItemPriceResponseSerializer:
       description: Response with prices per hour and per month
-      example: &id194
+      example: &id195
         currency_code: USD
         discount_percent: 0.16
         price_per_hour: 1
@@ -84832,7 +84921,7 @@ components:
         price_without_discount_per_month: 604.8
         tax_percent: 17
       examples:
-      - *id194
+      - *id195
       properties:
         currency_code:
           anyOf:
@@ -85188,12 +85277,12 @@ components:
           - null
         pools:
           description: K8s pools to create
-          example: &id195
+          example: &id196
           - flavor_id: bm2-hf-medium
             min_node_count: 1
             name: test
           examples:
-          - *id195
+          - *id196
           items:
             $ref: '#/components/schemas/K8sClusterCheckLimitsPoolV2Serializer'
           title: Pools
@@ -85648,13 +85737,13 @@ components:
         fields:
           default: []
           description: DDoS profile parameters
-          example: &id196
+          example: &id197
           - base_field: 10
             field_value:
             - 45046
             - 45047
           examples:
-          - *id196
+          - *id197
           items:
             $ref: '#/components/schemas/K8sClusterDdosProfileFieldV2Serializer'
           title: Fields
@@ -85738,13 +85827,13 @@ components:
         fields:
           default: []
           description: DDoS profile parameters
-          example: &id197
+          example: &id198
           - base_field: 10
             field_value:
             - 45046
             - 45047
           examples:
-          - *id197
+          - *id198
           items:
             $ref: '#/components/schemas/K8sClusterDdosProfileFieldV2Serializer'
           title: Fields
@@ -86213,10 +86302,10 @@ components:
           type: string
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes
-          example: &id198
+          example: &id199
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id198
+          - *id199
           items:
             format: uuid4
             type: string
@@ -86246,13 +86335,13 @@ components:
       title: K8sClusterPoolCreateV2Serializer
       type: object
     K8sClusterPoolPricingRequestV2Serializer:
-      example: &id199
+      example: &id200
         boot_volume_size: 10
         boot_volume_type: ssd_hiiops
         flavor_id: g0-standard-1-2
         node_count: 1
       examples:
-      - *id199
+      - *id200
       properties:
         boot_volume_size:
           anyOf:
@@ -86356,10 +86445,10 @@ components:
           title: Node Count
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes. Omit the field to leave unchanged; pass an empty list to clear.
-          example: &id200
+          example: &id201
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id200
+          - *id201
           items:
             format: uuid4
             type: string
@@ -86433,10 +86522,10 @@ components:
           additionalProperties:
             type: string
           description: Crio configuration for pool nodes
-          example: &id201
+          example: &id202
             default-ulimits: nofile=1024:2048
           examples:
-          - *id201
+          - *id202
           title: Crio Config
           type: object
         flavor_id:
@@ -86464,20 +86553,20 @@ components:
           additionalProperties:
             type: string
           description: Kubelet configuration for pool nodes
-          example: &id202
+          example: &id203
             podMaxPids: '4096'
           examples:
-          - *id202
+          - *id203
           title: Kubelet Config
           type: object
         labels:
           additionalProperties:
             type: string
           description: Labels applied to the cluster pool
-          example: &id203
+          example: &id204
             my-label: foo
           examples:
-          - *id203
+          - *id204
           title: Labels
           type: object
         max_node_count:
@@ -86510,10 +86599,10 @@ components:
           type: integer
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes
-          example: &id204
+          example: &id205
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id204
+          - *id205
           items:
             type: string
           title: Security Group Ids
@@ -86550,10 +86639,10 @@ components:
           additionalProperties:
             type: string
           description: Taints applied to the cluster pool
-          example: &id205
+          example: &id206
             my-taint: bar:NoSchedule
           examples:
-          - *id205
+          - *id206
           title: Taints
           type: object
       required:
@@ -86580,12 +86669,12 @@ components:
       title: K8sClusterPoolV2Serializer
       type: object
     K8sClusterPricingRequestV2Serializer:
-      example: &id206
+      example: &id207
         pools:
         - flavor_id: g0-standard-1-2
           node_count: 1
       examples:
-      - *id206
+      - *id207
       properties:
         pools:
           description: Cluster pools
@@ -87131,11 +87220,11 @@ components:
           type: string
         ssh_key_ids:
           description: IDs of SSH keys to authorize for SSH connection to Slurm login nodes.
-          example: &id207
+          example: &id208
           - 25735292-bd97-44b0-a1af-d7eab876261d
           - efc01f3a-35b9-4385-89f9-e38439093ee7
           examples:
-          - *id207
+          - *id208
           items:
             format: uuid4
             type: string
@@ -87423,10 +87512,10 @@ components:
             Cluster autoscaler configuration.
 
               It contains overrides to the default cluster-autoscaler parameters provided by the platform.
-          example: &id208
+          example: &id209
             scale-down-unneeded-time: 5m
           examples:
-          - *id208
+          - *id209
           title: Autoscaler Config
           type: object
         cni:
@@ -88236,10 +88325,10 @@ components:
           type: array
         tags:
           description: A list of simple strings assigned to the resource.
-          example: &id209
+          example: &id210
           - test_tag
           examples:
-          - *id209
+          - *id210
           items:
             type: string
           title: Tags
@@ -88394,10 +88483,10 @@ components:
           type: integer
         tags:
           description: A list of simple strings assigned to the l7 rule
-          example: &id210
+          example: &id211
           - test_tag
           examples:
-          - *id210
+          - *id211
           items:
             type: string
           title: Tags
@@ -88985,10 +89074,10 @@ components:
           additionalProperties:
             type: string
           description: Headers that the load balancer adds to the HTTP requests. The key is the header name. The value is `true` when the load balancer adds the header and `false` when it does not. Only for the HTTP and `TERMINATED_HTTPS` protocols.
-          example: &id211
+          example: &id212
             X-Forwarded-For: 'true'
           examples:
-          - *id211
+          - *id212
           title: Insert Headers
           type: object
         insert_x_forwarded:
@@ -89113,11 +89202,11 @@ components:
           title: Timeout Member Data
         user_list:
           description: Load balancer listener users list
-          example: &id212
+          example: &id213
           - encrypted_password: $5$isRr.HJ1IrQP38.m$oViu3DJOpUG2ZsjCBtbITV3mqpxxbZfyWJojLPNSPO5
             username: admin
           examples:
-          - *id212
+          - *id213
           items:
             $ref: '#/components/schemas/UserListItemSerializer'
           title: User List
@@ -89233,20 +89322,20 @@ components:
           - ROUND_ROBIN
         listeners:
           description: Listeners IDs
-          example: &id213
+          example: &id214
           - id: c63341da-ea44-4027-bbf6-1f1939c783da
           examples:
-          - *id213
+          - *id214
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Listeners
           type: array
         loadbalancers:
           description: Load balancers IDs
-          example: &id214
+          example: &id215
           - id: 79943b39-5e67-47e1-8878-85044b39667a
           examples:
-          - *id214
+          - *id215
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Loadbalancers
@@ -89473,20 +89562,20 @@ components:
           - ROUND_ROBIN
         listeners:
           description: Listeners IDs
-          example: &id215
+          example: &id216
           - id: c63341da-ea44-4027-bbf6-1f1939c783da
           examples:
-          - *id215
+          - *id216
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Listeners
           type: array
         loadbalancers:
           description: Load balancers IDs
-          example: &id216
+          example: &id217
           - id: 79943b39-5e67-47e1-8878-85044b39667a
           examples:
-          - *id216
+          - *id217
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Loadbalancers
@@ -89644,17 +89733,17 @@ components:
         Legacy variant of CreateTagsSerializer: keys allow up to 255 characters and values up to
         1024 characters, with no character restrictions, matching the pre-migration validation rules
         for the deprecated v1 instance metadata endpoints.
-      example: &id217
+      example: &id218
         my-tag: my-tag-value
       examples:
-      - *id217
+      - *id218
       propertyNames:
         maxLength: 255
       title: LegacyCreateTagsSerializer
       type: object
     LegacyGPUClusterPricingPreviewRequestSerializer:
       description: Pricing schema for AI cluster creation with detailed prices per category
-      example: &id218
+      example: &id219
         flavor: bm1-ai-small-v1pod-4
         instances_count: 1
         interfaces:
@@ -89674,7 +89763,7 @@ components:
         - snapshot_id: 7cca40d7-a843-4e9f-ae08-62b9a394b1ab
           source: snapshot
       examples:
-      - *id218
+      - *id219
       properties:
         flavor:
           description: AI cluster flavor
@@ -89709,7 +89798,7 @@ components:
       type: object
     LifeCyclePolicyV2ResponseSerializer:
       description: Billing response preview schema for server instance.
-      example: &id219
+      example: &id220
         currency_code: USD
         discount: 0
         per_hour:
@@ -89740,7 +89829,7 @@ components:
         total_price_per_hour: 1.02
         total_price_per_month: 734.4
       examples:
-      - *id219
+      - *id220
       properties:
         currency_code:
           description: Currency code (3-letter code per ISO 4217).
@@ -89912,7 +90001,7 @@ components:
           type: integer
         schedules:
           description: List of schedules within the policy.
-          example: &id220
+          example: &id221
           - day_of_week: '*'
             hour: 0, 10, 20
             id: 1488e2ce-f906-47fb-ba32-c25a3f63df4f
@@ -89924,7 +90013,7 @@ components:
             type: cron
             user_id: 12
           examples:
-          - *id220
+          - *id221
           items:
             $ref: '#/components/schemas/ScheduleSerializer'
           title: Schedules
@@ -89943,11 +90032,11 @@ components:
           type: integer
         volumes:
           description: Data of volumes that should be reserved. Displayed only when the query parameter is specified.
-          example: &id221
+          example: &id222
           - volume_id: 3ed9e2ce-f906-47fb-ba32-c25a3f63df4f
             volume_name: test schedule
           examples:
-          - *id221
+          - *id222
           items:
             $ref: '#/components/schemas/VolumeDataForLifecyclePolicySerializer'
           title: Volumes
@@ -90396,10 +90485,10 @@ components:
       title: LoadBalancerPatchSerializerV2
       type: object
     LoadBalancerPricingPreviewRequestSerializer:
-      example: &id222
+      example: &id223
         flavor: lb1-1-2
       examples:
-      - *id222
+      - *id223
       properties:
         flavor:
           description: Load balancer flavor name
@@ -90414,7 +90503,7 @@ components:
       type: object
     LoadBalancerPricingPreviewResponseSerializer:
       description: Billing response preview schema for loadbalancer
-      example: &id223
+      example: &id224
         currency_code: USD
         discount_percent: 0.16
         per_hour:
@@ -90431,7 +90520,7 @@ components:
         total_price_per_hour: 1.02
         total_price_per_month: 734.4
       examples:
-      - *id223
+      - *id224
       properties:
         currency_code:
           anyOf:
@@ -90503,13 +90592,13 @@ components:
       type: object
     LoadBalancerPricingPreviewV2RequestSerializer:
       description: Price preview loadbalancer schema
-      example: &id224
+      example: &id225
         flavor: lb1-1-2
         floating_ip:
           existing_floating_id: c64e5db1-5f1f-43ec-a8d9-5090df85b82d
           source: existing
       examples:
-      - *id224
+      - *id225
       properties:
         flavor:
           description: Load balancer flavor name
@@ -90551,7 +90640,7 @@ components:
           - type: string
           - type: 'null'
           default: null
-          description: Existing Reserved Fixed IP port ID for load balancer. Mutually exclusive with `vip_network_id`
+          description: The ID of an existing port of the project for the load balancer VIP. The port must not be attached to a device and must have no security groups. The listener settings control the access to the load balancer. Do not use it together with `vip_network_id`.
           examples:
           - 57be69f6-6f6a-4f03-a4ad-8eb86c69ec0a
           title: Vip Port Id
@@ -90634,12 +90723,12 @@ components:
           - PENDING_DELETE
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id225
+          example: &id226
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id225
+          - *id226
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -91096,12 +91185,12 @@ components:
             total_connections: 21095970
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id226
+          example: &id227
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id226
+          - *id227
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -91379,7 +91468,7 @@ components:
       properties:
         logs:
           description: Function logs.
-          example: &id227
+          example: &id228
           - Message: ' 2022/03/02 15:04:03 192.168.171.79:41386 "GET / HTTP/1.1" 200 python-requests/2.25.1'
             Pod: function-78-5f5ddf5454-n6s94
             Time: '2022-03-02T15:04:03.208677349Z'
@@ -91387,7 +91476,7 @@ components:
             Pod: function-78-5f5ddf5454-n6s94
             Time: '2022-03-02T15:04:05.208677349Z'
           examples:
-          - *id227
+          - *id228
           items:
             additionalProperties:
               type: string
@@ -91557,13 +91646,13 @@ components:
       properties:
         fields:
           description: List of field configurations that customize the protection parameters for this profile
-          example: &id228
+          example: &id229
           - base_field: 10
             field_value:
             - 45046
             - 45047
           examples:
-          - *id228
+          - *id229
           items:
             $ref: '#/components/schemas/CreateClientProfileFieldSerializer'
           title: Fields
@@ -91720,10 +91809,10 @@ components:
           title: Envs
         functions:
           description: Namespace functions.
-          example: &id229
+          example: &id230
           - name: function-name
           examples:
-          - *id229
+          - *id230
           items:
             $ref: '#/components/schemas/FunctionSerializer'
           title: Functions
@@ -91732,10 +91821,10 @@ components:
           additionalProperties:
             type: integer
           description: Deploy status of namespace functions.
-          example: &id230
+          example: &id231
             deployed: 1
           examples:
-          - *id230
+          - *id231
           title: Functions Deploy Status
           type: object
         name:
@@ -91877,12 +91966,12 @@ components:
           title: Subnets
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id231
+          example: &id232
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id231
+          - *id232
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -92058,11 +92147,11 @@ components:
           type: boolean
         subnets:
           description: List of subnetworks
-          example: &id232
+          example: &id233
           - f00624ab-41bc-4d54-a723-1673ce32d997
           - 41e0f698-4d39-483b-b77a-18eb070e4c09
           examples:
-          - *id232
+          - *id233
           items:
             format: uuid4
             type: string
@@ -92070,12 +92159,12 @@ components:
           type: array
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id233
+          example: &id234
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id233
+          - *id234
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -92249,7 +92338,7 @@ components:
           type: boolean
         subnets:
           description: List of subnets associated with the network
-          example: &id234
+          example: &id235
           - available_ips: 65432
             cidr: 10.0.0.0/16
             created_at: 2019-07-18T12:07:00+0000
@@ -92287,19 +92376,19 @@ components:
             total_ips: 256
             updated_at: 2019-07-22T15:15:05+0000
           examples:
-          - *id234
+          - *id235
           items:
             $ref: '#/components/schemas/SubnetSerializer'
           title: Subnets
           type: array
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id235
+          example: &id236
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id235
+          - *id236
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -92380,7 +92469,7 @@ components:
       title: New floating IP
       type: object
     NewInterfaceAnySubnetFipSerializerPydantic:
-      example: &id236
+      example: &id237
         floating_ip:
           existing_floating_id: 57be69f6-6f6a-4f03-a4ad-8eb86c69ec0a
           source: existing
@@ -92389,7 +92478,7 @@ components:
         network_id: 59905c8e-2619-420a-b046-536096473370
         type: any_subnet
       examples:
-      - *id236
+      - *id237
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -92441,12 +92530,12 @@ components:
       type: object
     NewInterfaceExternalSerializerPydantic:
       description: Instance will be attached to default external network
-      example: &id237
+      example: &id238
         interface_name: eth0
         ip_family: ipv4
         type: external
       examples:
-      - *id237
+      - *id238
       properties:
         interface_name:
           description: Interface name. Defaults to `null` and is returned as `null` in the API response if not set.
@@ -92495,14 +92584,14 @@ components:
       title: NewInterfaceFloatingIpPydanticSerializer
       type: object
     NewInterfaceReservedFixedIpFipSerializerPydantic:
-      example: &id238
+      example: &id239
         floating_ip:
           source: new
         interface_name: my-interface
         port_id: 59905c8e-2619-420a-b046-536096473370
         type: reserved_fixed_ip
       examples:
-      - *id238
+      - *id239
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -92545,7 +92634,7 @@ components:
         The instance will get an IP address from the selected network.
         If you choose to add a floating IP, the instance will be reachable from the internet.
         Otherwise, it will only have a private IP within the network.
-      example: &id239
+      example: &id240
         floating_ip:
           existing_floating_id: 57be69f6-6f6a-4f03-a4ad-8eb86c69ec0a
           source: existing
@@ -92553,7 +92642,7 @@ components:
         subnet_id: e3c6ee77-48cb-416b-b204-11b492cc776e3
         type: subnet
       examples:
-      - *id239
+      - *id240
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -92797,10 +92886,10 @@ components:
           additionalProperties:
             type: string
           description: Tags associated with the volume. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF.
-          example: &id240
+          example: &id241
             key1: value1
           examples:
-          - *id240
+          - *id241
           title: Tags
           type: object
         type:
@@ -93044,11 +93133,11 @@ components:
       properties:
         command:
           description: Command to be executed inside the running container.
-          example: &id241
+          example: &id242
           - ls
           - -l
           examples:
-          - *id241
+          - *id242
           items:
             type: string
           title: Command
@@ -93061,10 +93150,10 @@ components:
           additionalProperties:
             type: string
           description: HTTP headers to be sent with the request.
-          example: &id242
+          example: &id243
             Authorization: Bearer token 123
           examples:
-          - *id242
+          - *id243
           title: Headers
           type: object
         host:
@@ -93895,11 +93984,11 @@ components:
       properties:
         allowed_address_pairs:
           description: A set of zero or more allowed port address pair and/or subnet masks. Replaces the full set of allowed address pairs. Send `[]` to clear; omit the field to leave existing pairs unchanged.
-          example: &id243
+          example: &id244
           - ip_address: 192.168.123.20
           - ip_address: 192.168.0.0/17
           examples:
-          - *id243
+          - *id244
           items:
             $ref: '#/components/schemas/PatchAllowedAddressPairsSerializer'
           maxItems: 10
@@ -93918,10 +94007,10 @@ components:
           type: boolean
         security_group_ids:
           description: List of security group IDs. Replaces the full set of security groups attached to the port. Send `[]` to detach all groups; omit the field to leave existing groups unchanged.
-          example: &id244
+          example: &id245
           - 351b0dd7-ca09-431c-be53-935db3785067
           examples:
-          - *id244
+          - *id245
           items:
             format: uuid4
             type: string
@@ -94053,11 +94142,11 @@ components:
           type: string
         routes:
           description: List of custom routes.
-          example: &id245
+          example: &id246
           - destination: 10.0.3.0/24
             nexthop: 10.0.0.13
           examples:
-          - *id245
+          - *id246
           items:
             $ref: '#/components/schemas/RouteInSerializer'
           title: Routes
@@ -94334,10 +94423,10 @@ components:
           type: string
         role_attributes:
           description: User's attributes
-          example: &id246
+          example: &id247
           - INHERIT
           examples:
-          - *id246
+          - *id247
           items:
             enum:
             - BYPASSRLS
@@ -94374,10 +94463,10 @@ components:
           type: string
         role_attributes:
           description: User's attributes
-          example: &id247
+          example: &id248
           - INHERIT
           examples:
-          - *id247
+          - *id248
           items:
             enum:
             - BYPASSRLS
@@ -94446,10 +94535,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id248
+          example: &id249
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id248
+          - *id249
           items:
             type: string
           title: Tasks
@@ -94800,10 +94889,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id249
+          example: &id250
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id249
+          - *id250
           items:
             type: string
           title: Tasks
@@ -94883,10 +94972,10 @@ components:
           type: boolean
         security_group_ids:
           description: List of security group IDs applied to the port. Sorted lexicographically for stable client refreshes.
-          example: &id250
+          example: &id251
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id250
+          - *id251
           items:
             format: uuid4
             type: string
@@ -94896,22 +94985,22 @@ components:
           additionalProperties:
             type: string
           description: Read-only key-value tags on the port, set by the platform and not modifiable by the user
-          example: &id251
+          example: &id252
             image_name: ubuntu-22.04
             os_type: linux
           examples:
-          - *id251
+          - *id252
           title: System Tags
           type: object
         tags:
           additionalProperties:
             type: string
           description: Key-value tags on the port
-          example: &id252
+          example: &id253
             env: prod
             team: platform
           examples:
-          - *id252
+          - *id253
           title: Tags
           type: object
         updated_at:
@@ -94943,11 +95032,11 @@ components:
       properties:
         port_ids:
           description: List of port IDs that will share one VIP
-          example: &id253
+          example: &id254
           - 351b0dd7-ca09-431c-be53-935db3785067
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id253
+          - *id254
           items:
             format: uuid4
             type: string
@@ -95079,10 +95168,10 @@ components:
       properties:
         ip_assignments:
           description: IP addresses to assign. All subnets must belong to the same network. Repeat a subnet to get several addresses from it. Omit the field to get one address from an IPv4 subnet.
-          example: &id254
+          example: &id255
           - subnet_id: b39792c3-3160-4356-912e-ba396c95cdcf
           examples:
-          - *id254
+          - *id255
           items:
             $ref: '#/components/schemas/IpAssignmentRequestSerializer'
           maxItems: 64
@@ -95187,11 +95276,11 @@ components:
           title: Port Id
         security_group_names:
           description: List of security group names
-          example: &id255
+          example: &id256
           - name1
           - name2
           examples:
-          - *id255
+          - *id256
           items:
             pattern: ^[a-zA-Z0-9][a-zA-Z 0-9._\-]{1,61}[a-zA-Z0-9._]$
             type: string
@@ -95206,13 +95295,13 @@ components:
       properties:
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id256
+          example: &id257
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id256
+          - *id257
           items:
             $ref: '#/components/schemas/PortIpSubnetIdSerializer'
           title: Ip Assignments
@@ -95535,10 +95624,10 @@ components:
           type: array
         volume_ids:
           description: List of volume IDs.
-          example: &id257
+          example: &id258
           - 3ed9e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id257
+          - *id258
           items:
             format: uuid4
             type: string
@@ -96074,11 +96163,11 @@ components:
           type: string
         protocols:
           description: List of network protocols enabled on the specified port
-          example: &id258
+          example: &id259
           - TCP
           - HTTP
           examples:
-          - *id258
+          - *id259
           items:
             type: string
           title: Protocols
@@ -96102,10 +96191,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id259
+          example: &id260
           - 92.33.34.127
           examples:
-          - *id259
+          - *id260
           items:
             format: ipvanyinterface
             type: string
@@ -96128,10 +96217,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id260
+          example: &id261
           - 92.33.34.127
           examples:
-          - *id260
+          - *id261
           items:
             format: ipvanyinterface
             type: string
@@ -96313,13 +96402,13 @@ components:
       type: object
     PutLbPoolMembersSerializer:
       description: New sequence of load balancer pool members. If members are the same (by address + port), they will be kept as is without recreation and downtime.
-      example: &id261
+      example: &id262
       - address: 192.168.1.101
         instance_id: a7e7e8d6-0bf7-4ac9-8170-831b47ee2ba9
         protocol_port: 8000
         weight: 2
       examples:
-      - *id261
+      - *id262
       items:
         $ref: '#/components/schemas/CreateLbPoolMemberSerializer'
       title: PutLbPoolMembersSerializer
@@ -96523,11 +96612,11 @@ components:
       properties:
         capacity:
           description: List of capacities by flavor.
-          example: &id262
+          example: &id263
           - capacity: 42
             flavor_name: inference-16vcpu-232gib-1xh100-80gb
           examples:
-          - *id262
+          - *id263
           items:
             $ref: '#/components/schemas/CapacityDetailsSerializer'
           title: Capacity
@@ -98279,12 +98368,12 @@ components:
           additionalProperties:
             $ref: '#/components/schemas/RegionComponentStatus'
           description: Mapping of component names to their status in the region
-          example: &id263
+          example: &id264
             model:
               error: ''
               status: Active
           examples:
-          - *id263
+          - *id264
           title: Components
           type: object
         region_id:
@@ -99962,7 +100051,7 @@ components:
           type: integer
         tags:
           description: Artifact tags
-          example: &id264
+          example: &id265
           - artifact_id: 1
             id: 1
             name: v0.0.1
@@ -99976,7 +100065,7 @@ components:
             pushed_at: '2024-06-18T09:36:53.335000Z'
             repository_id: 5
           examples:
-          - *id264
+          - *id265
           items:
             $ref: '#/components/schemas/RegistryTagSerializer'
           title: Tags
@@ -99996,12 +100085,12 @@ components:
       properties:
         users:
           description: Set of users
-          example: &id265
+          example: &id266
           - duration: -1
             name: user1
             read_only: false
           examples:
-          - *id265
+          - *id266
           items:
             $ref: '#/components/schemas/RegistryUserCreateSerializer'
           title: Users
@@ -100645,10 +100734,10 @@ components:
       properties:
         schedule_ids:
           description: List of schedule IDs.
-          example: &id266
+          example: &id267
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id266
+          - *id267
           items:
             type: string
           title: Schedule Ids
@@ -100709,7 +100798,7 @@ components:
       type: string
     ReservationCostReportTotalsRequestSerializer:
       additionalProperties: false
-      example: &id267
+      example: &id268
         regions:
         - 4
         - 5
@@ -100734,16 +100823,16 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id267
+      - *id268
       properties:
         regions:
           description: List of region IDs.
-          example: &id268
+          example: &id269
           - 1
           - 2
           - 3
           examples:
-          - *id268
+          - *id269
           items:
             type: integer
           title: Regions
@@ -100854,11 +100943,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id269
+          example: &id270
           - egress_traffic
           - instance
           examples:
-          - *id269
+          - *id270
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -101026,26 +101115,26 @@ components:
       properties:
         allowed_address_pairs:
           description: Group of subnet masks and/or IP addresses that share the current IP as VIP
-          example: &id270
+          example: &id271
           - ip_address: 192.168.123.20
             mac_address: 00:16:3e:f2:87:16
           - ip_address: 192.168.0.2
             mac_address: 00:16:3e:f2:87:89
           examples:
-          - *id270
+          - *id271
           items:
             $ref: '#/components/schemas/AllowedAddressPairsSerializer'
           title: Allowed Address Pairs
           type: array
         attachments:
           description: Reserved fixed IP attachment entities
-          example: &id271
+          example: &id272
           - resource_id: e3c6ee77-48cb-416b-b204-11b492cc776e3
             resource_type: instance
           - resource_id: e73a4dbd-da04-4b6e-8ef9-07e8742001b7
             resource_type: ai_cluster
           examples:
-          - *id271
+          - *id272
           items:
             $ref: '#/components/schemas/AttachmentSerializer'
           title: Attachments
@@ -107664,7 +107753,7 @@ components:
       type: object
     ResourcesPricingResponseV2Serializer:
       description: Pricing scheme for various resources
-      example: &id272
+      example: &id273
         instances:
         - currency_code: USD
           discount_percent: 0.16
@@ -107698,7 +107787,7 @@ components:
           price_without_discount_per_month: 604.8
           tax_percent: 17
       examples:
-      - *id272
+      - *id273
       properties:
         instances:
           items:
@@ -107971,25 +108060,23 @@ components:
       title: RouterExternalGatewayCreateSerializer
       type: object
     RouterExternalGatewayPatchSerializer:
+      description: 'A merge patch of the gateway: an omitted field keeps the current value of the router.'
       properties:
         enable_snat:
-          default: true
-          description: Is SNAT enabled. Defaults to true.
+          description: Is SNAT enabled. If omitted, the router keeps its current value. A new external gateway gets true.
           example: true
           examples:
           - true
           title: Enable Snat
           type: boolean
         network_id:
-          description: ID of the external network to connect the router to.
+          description: ID of the external network to connect the router to. If omitted, the router keeps its current external network. If the router has no external gateway, the platform selects one.
           example: 3d1e9779-b8ad-4c8e-a1a4-0a03671f07f7
           examples:
           - 3d1e9779-b8ad-4c8e-a1a4-0a03671f07f7
           format: uuid4
           title: Network Id
           type: string
-      required:
-      - network_id
       title: RouterExternalGatewayPatchSerializer
       type: object
     RouterExternalManualGwSerializer:
@@ -108032,10 +108119,10 @@ components:
           - public
         ip_addresses:
           description: IP addresses of the port
-          example: &id273
+          example: &id274
           - 10.0.0.1
           examples:
-          - *id273
+          - *id274
           items:
             format: ipvanyaddress
             type: string
@@ -108276,14 +108363,14 @@ components:
               type: string
             type: array
           description: FaaS runtimes.
-          example: &id274
+          example: &id275
             go:
             - go1.16.6
             python:
             - python2.7.18
             - python3.7.12
           examples:
-          - *id274
+          - *id275
           title: Runtimes
           type: object
       required:
@@ -108508,10 +108595,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id275
+          example: &id276
           - bm3-ai-1xlarge-h100-80-8
           examples:
-          - *id275
+          - *id276
           items:
             type: string
           title: Values
@@ -108544,10 +108631,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id276
+          example: &id277
           - g3-ai-32-192-1500-l40s-48-1
           examples:
-          - *id276
+          - *id277
           items:
             type: string
           title: Values
@@ -108582,10 +108669,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id277
+          example: &id278
           - '10'
           examples:
-          - *id277
+          - *id278
           items:
             type: string
           title: Values
@@ -108610,10 +108697,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id278
+          example: &id279
           - bm2-hf-medium
           examples:
-          - *id278
+          - *id279
           items:
             type: string
           title: Values
@@ -108638,10 +108725,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id279
+          example: &id280
           - g2s-shared-1-2-25
           examples:
-          - *id279
+          - *id280
           items:
             type: string
           title: Values
@@ -108673,10 +108760,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id280
+          example: &id281
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id280
+          - *id281
           items:
             type: string
           title: Values
@@ -108701,10 +108788,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id281
+          example: &id282
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id281
+          - *id282
           items:
             type: string
           title: Values
@@ -108736,10 +108823,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id282
+          example: &id283
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id282
+          - *id283
           items:
             type: string
           title: Values
@@ -108764,10 +108851,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id283
+          example: &id284
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id283
+          - *id284
           items:
             type: string
           title: Values
@@ -108792,10 +108879,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id284
+          example: &id285
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id284
+          - *id285
           items:
             type: string
           title: Values
@@ -108820,10 +108907,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id285
+          example: &id286
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id285
+          - *id286
           items:
             type: string
           title: Values
@@ -108865,10 +108952,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id286
+          example: &id287
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id286
+          - *id287
           items:
             type: string
           title: Values
@@ -108903,10 +108990,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id287
+          example: &id288
           - 10.100.178.92
           examples:
-          - *id287
+          - *id288
           items:
             type: string
           title: Values
@@ -108940,10 +109027,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id288
+          example: &id289
           - '10'
           examples:
-          - *id288
+          - *id289
           items:
             type: string
           title: Values
@@ -108976,10 +109063,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id289
+          example: &id290
           - 10.100.178.92
           examples:
-          - *id289
+          - *id290
           items:
             type: string
           title: Values
@@ -109011,10 +109098,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id290
+          example: &id291
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id290
+          - *id291
           items:
             type: string
           title: Values
@@ -109046,10 +109133,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id291
+          example: &id292
           - '10'
           examples:
-          - *id291
+          - *id292
           items:
             type: string
           title: Values
@@ -109081,10 +109168,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id292
+          example: &id293
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id292
+          - *id293
           items:
             type: string
           title: Values
@@ -109117,10 +109204,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id293
+          example: &id294
           - '10'
           examples:
-          - *id293
+          - *id294
           items:
             type: string
           title: Values
@@ -109153,10 +109240,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id294
+          example: &id295
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id294
+          - *id295
           items:
             type: string
           title: Values
@@ -109189,10 +109276,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id295
+          example: &id296
           - g1-standard-1-2
           examples:
-          - *id295
+          - *id296
           items:
             type: string
           title: Values
@@ -109225,10 +109312,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id296
+          example: &id297
           - lb1-1-2
           examples:
-          - *id296
+          - *id297
           items:
             type: string
           title: Values
@@ -109261,10 +109348,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id297
+          example: &id298
           - '10'
           examples:
-          - *id297
+          - *id298
           items:
             type: string
           title: Values
@@ -109299,10 +109386,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id298
+          example: &id299
           - '10'
           examples:
-          - *id298
+          - *id299
           items:
             type: string
           title: Values
@@ -109337,10 +109424,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id299
+          example: &id300
           - '10'
           examples:
-          - *id299
+          - *id300
           items:
             type: string
           title: Values
@@ -109747,12 +109834,12 @@ components:
           type: array
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id300
+          example: &id301
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id300
+          - *id301
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -109862,13 +109949,13 @@ components:
       properties:
         instances:
           description: The list of instances in this placement group.
-          example: &id301
+          example: &id302
           - instance_id: 6d14f194-6c1e-49b3-9fc7-50dc8401eb74
             instance_name: my-instance-1
           - instance_id: 142988bb-291e-4862-bffb-b1cf20036c27
             instance_name: my-instance-2
           examples:
-          - *id301
+          - *id302
           items:
             $ref: '#/components/schemas/InstanceBriefSerializer'
           title: Instances
@@ -110036,12 +110123,12 @@ components:
       properties:
         client_ids:
           description: List of client IDs to access
-          example: &id302
+          example: &id303
           - 1
           - 22
           - 333
           examples:
-          - *id302
+          - *id303
           items:
             type: integer
           title: Client Ids
@@ -110225,10 +110312,10 @@ components:
       title: SnapshotCollectionSerializer
       type: object
     SnapshotPricingRequestSerializer:
-      example: &id303
+      example: &id304
         volume_id: c23fb11d-4748-489e-a659-e888e121e825
       examples:
-      - *id303
+      - *id304
       properties:
         volume_id:
           description: Volume ID
@@ -110317,12 +110404,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id304
+          example: &id305
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id304
+          - *id305
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110734,12 +110821,12 @@ components:
           type: string
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id305
+          example: &id306
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id305
+          - *id306
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110816,10 +110903,10 @@ components:
           type: boolean
         security_groups:
           description: Security group UUIDs applied to this interface. If omitted (or empty), the top-level `security_groups` value applies; if both are omitted, the project's default security group is applied.
-          example: &id306
+          example: &id307
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id306
+          - *id307
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -110958,11 +111045,11 @@ components:
           title: Creator Task Id
         dns_nameservers:
           description: List IP addresses of a DNS resolver reachable from the network
-          example: &id307
+          example: &id308
           - 8.8.8.8
           - 8.8.4.4
           examples:
-          - *id307
+          - *id308
           items:
             format: ipvanyaddress
             type: string
@@ -111003,9 +111090,9 @@ components:
           type: boolean
         host_routes:
           description: List of custom static routes to advertise via DHCP.
-          example: &id308 []
+          example: &id309 []
           examples:
-          - *id308
+          - *id309
           items:
             $ref: '#/components/schemas/RouteOutSerializer'
           title: Host Routes
@@ -111062,12 +111149,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id309
+          example: &id310
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id309
+          - *id310
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -111273,7 +111360,7 @@ components:
           description: Specifies whether conditions are combined using OR (default) or AND logic.
         conditions:
           description: A list of tag filtering conditions defining how tags should match.
-          example: &id310
+          example: &id311
           - key: os_version
             strict: true
             value: '9'
@@ -111284,7 +111371,7 @@ components:
             strict: true
             value: centos
           examples:
-          - *id310
+          - *id311
           items:
             $ref: '#/components/schemas/TagsFilterConditionSerializer'
           maxItems: 10
@@ -111340,10 +111427,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id311
+          example: &id312
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id311
+          - *id312
           items:
             type: string
           title: Tasks
@@ -115518,10 +115605,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id312
+          example: &id313
           - test_tag
           examples:
-          - *id312
+          - *id313
           items:
             type: string
           title: Tags
@@ -115566,10 +115653,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id313
+          example: &id314
           - test_tag
           examples:
-          - *id313
+          - *id314
           items:
             type: string
           title: Tags
@@ -115632,10 +115719,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id314
+          example: &id315
           - test_tag
           examples:
-          - *id314
+          - *id315
           items:
             type: string
           title: Tags
@@ -115673,10 +115760,10 @@ components:
           type: integer
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id315
+          example: &id316
           - test_tag
           examples:
-          - *id315
+          - *id316
           items:
             type: string
           title: Tags
@@ -115724,11 +115811,11 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the l7 rule. Cannot contain characters above U+FFFF.
-          example: &id316
+          example: &id317
           - test_tag_1
           - test_tag_2
           examples:
-          - *id316
+          - *id317
           items:
             type: string
           title: Tags
@@ -116195,7 +116282,7 @@ components:
       type: object
     UsageReportRequestSerializer:
       additionalProperties: false
-      example: &id317
+      example: &id318
         limit: 50
         offset: 0
         order_by:
@@ -116229,7 +116316,7 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id317
+      - *id318
       properties:
         enable_last_day:
           default: false
@@ -116261,11 +116348,11 @@ components:
           default:
           - project.asc
           description: List of sorting criteria in 'field.direction' format.
-          example: &id318
+          example: &id319
           - project.asc
           - region.desc
           examples:
-          - *id318
+          - *id319
           items:
             $ref: '#/components/schemas/CostReportOrderByChoices'
           title: Order By
@@ -116287,12 +116374,12 @@ components:
           title: Projects
         regions:
           description: List of region IDs.
-          example: &id319
+          example: &id320
           - 1
           - 2
           - 3
           examples:
-          - *id319
+          - *id320
           items:
             type: integer
           title: Regions
@@ -116398,11 +116485,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id320
+          example: &id321
           - egress_traffic
           - instance
           examples:
-          - *id320
+          - *id321
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -116543,10 +116630,10 @@ components:
       title: UsageReportResponseSerializer
       type: object
     UsageReportSortingRequestSerializer:
-      example: &id321
+      example: &id322
       - region: asc
       examples:
-      - *id321
+      - *id322
       properties:
         billing_value:
           $ref: '#/components/schemas/SortingDirections'
@@ -117478,11 +117565,11 @@ components:
           type: integer
         servers_ids:
           description: List of cluster nodes
-          example: &id322
+          example: &id323
           - b4522653-fbcd-44a0-a949-541570a52281
           - e56192de-ed28-452a-b775-eeeacc795e3b
           examples:
-          - *id322
+          - *id323
           items:
             format: uuid4
             type: string
@@ -117497,12 +117584,12 @@ components:
           - active
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id323
+          example: &id324
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id323
+          - *id324
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -117625,11 +117712,11 @@ components:
           title: Currency Code
         discount_details:
           description: Discount details per resource.
-          example: &id324
+          example: &id325
             discount: '0.5'
             resource: ssd_hiiops
           examples:
-          - *id324
+          - *id325
           items:
             $ref: '#/components/schemas/ResourceDiscountSerializer'
           title: Discount Details
@@ -117789,13 +117876,13 @@ components:
           type: array
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id325
+          example: &id326
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id325
+          - *id326
           items:
             $ref: '#/components/schemas/PortIpAssignmentSerializer'
           title: Ip Assignments
@@ -118068,14 +118155,14 @@ components:
       type: object
     VirtualInstanceCreateBodySerializer:
       additionalProperties: false
-      example: &id326
+      example: &id327
         boot_volume_id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
         flavor_name: g2-standard-32-64
         interfaces:
         - port_id: bbbbbbbb-cccc-dddd-eeee-ffffffffffff
         region_id: 7
       examples:
-      - *id326
+      - *id327
       properties:
         boot_volume_id:
           description: Pre-created boot volume UUID.
@@ -118246,10 +118333,10 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Use per-interface `security_groups` inside `interfaces[]` instead. Cannot be combined with per-interface `security_groups`. If omitted everywhere, the project's default security group is applied.
-          example: &id327
+          example: &id328
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id327
+          - *id328
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -118304,11 +118391,11 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Deduplicated union of security groups across all interfaces; the actual assignment may differ per interface. Use `interfaces[].security_groups` for the authoritative per-interface list.
-          example: &id328
+          example: &id329
           - id: ae74714c-c380-48b4-87f8-758d656cdad6
             name: default
           examples:
-          - *id328
+          - *id329
           items:
             $ref: '#/components/schemas/GroupSecurityGroupSerializer'
           title: Security Groups
@@ -118473,10 +118560,10 @@ components:
       properties:
         volume_ids:
           description: List of volume IDs.
-          example: &id329
+          example: &id330
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id329
+          - *id330
           items:
             type: string
           title: Volume Ids
@@ -118524,12 +118611,12 @@ components:
       title: VolumeLimiterStatsSerializer
       type: object
     VolumeOrSnapshotPricingRequestSerializer:
-      example: &id330
+      example: &id331
         size: 1000
         source: new-volume
         type_name: standard
       examples:
-      - *id330
+      - *id331
       properties:
         size:
           anyOf:
@@ -118605,12 +118692,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id331
+          example: &id332
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id331
+          - *id332
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -118721,12 +118808,12 @@ components:
       properties:
         volumes:
           description: Prices of volumes per type over the specified period of time.
-          example: &id332
+          example: &id333
             discount: 0.1
             price: 78
             type: cold
           examples:
-          - *id332
+          - *id333
           items:
             anyOf:
             - $ref: '#/components/schemas/VolumePriceWithDiscountSerializer'
@@ -118849,12 +118936,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id333
+          example: &id334
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id333
+          - *id334
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -119347,7 +119434,7 @@ components:
         Content-Language:
           $ref: '#/components/headers/ContentLanguage'
     ProblemServiceUnavailable:
-      description: The service is down for a known reason, such as planned maintenance. `type` is `service-unavailable`. A 503 without the `application/problem+json` media type, and every 502 and 504, comes from the gateway and has no problem body.
+      description: The service cannot answer now. `type` is `service-unavailable`. The cause is a known downtime, such as planned maintenance, or a service behind the API that does not answer. Send the same request again later. A 503 without the `application/problem+json` media type, and every 502 and 504, comes from the gateway and has no problem body.
       content:
         application/problem+json:
           schema:
@@ -119358,7 +119445,7 @@ components:
         Content-Language:
           $ref: '#/components/headers/ContentLanguage'
     ProblemServiceUnavailableWithLegacyKeys:
-      description: The service is down for a known reason, such as planned maintenance. `type` is `service-unavailable`. A 503 without the `application/problem+json` media type, and every 502 and 504, comes from the gateway and has no problem body.
+      description: The service cannot answer now. `type` is `service-unavailable`. The cause is a known downtime, such as planned maintenance, or a service behind the API that does not answer. Send the same request again later. A 503 without the `application/problem+json` media type, and every 502 and 504, comes from the gateway and has no problem body.
       content:
         application/problem+json:
           schema:
