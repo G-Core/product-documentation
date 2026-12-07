@@ -234,7 +234,9 @@ export SSH_KEY_ID="{YOUR_SSH_KEY_ID}"
     flavor_name = os.environ["FLAVOR_NAME"]
 
     # A port with only the region gets one public IPv4 address.
+    # That port has the default security group. Clear it before create.
     # A server without a DPU rejects a port that still has security groups.
+    # Omit name. A name you choose is rejected.
     port = client.cloud.ports.create_and_poll(region_id=region_id)
     client.cloud.ports.update_and_poll(port_id=port.id, security_group_ids=[])
 
@@ -341,70 +343,7 @@ export SSH_KEY_ID="{YOUR_SSH_KEY_ID}"
 
 <Accordion title="Show all steps">
 
-### Step 1. List available flavors
-
-<p>The same [flavor&nbsp;list](/api-reference/cloud/bare-metal/list-bare-metal-flavors) is above. Use this copy when you need <code>hardware_description</code> while debugging a rejected create.</p>
-
-<Tabs>
-  <Tab title="Python SDK">
-    ```python
-    flavors = client.cloud.baremetal.flavors.list(
-        region_ids=[int(os.environ["GCORE_CLOUD_REGION_ID"])],
-        os_types=["linux"],
-    )
-    for item in flavors.results:
-        print(item.name, item.capacity, item.hardware_description)
-    ```
-  </Tab>
-  <Tab title="Go SDK">
-    ```go
-    regionID, err := strconv.ParseInt(os.Getenv("GCORE_CLOUD_REGION_ID"), 10, 64)
-    if err != nil {
-        log.Fatal(err)
-    }
-    flavors, err := client.Cloud.Baremetal.Flavors.List(ctx, cloud.BaremetalFlavorListParams{
-        RegionIDs: []int64{regionID},
-        OsTypes:   []string{"linux"},
-    })
-    for _, item := range flavors.Results {
-        fmt.Println(item.Name, item.Capacity)
-    }
-    ```
-  </Tab>
-  <Tab title="curl">
-    ```bash
-    curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/baremetal/flavors?region_ids=$GCORE_CLOUD_REGION_ID" \
-      -H "Authorization: APIKey $GCORE_API_KEY"
-    ```
-
-    Response:
-
-    ```json
-    {
-      "count": 8,
-      "results": [
-        {
-          "name": "bm2a-storage-2x7643-1024-10x15tb-2x100nic",
-          "cpu_threads": 192,
-          "ram_mib": 1048576,
-          "region_id": 148,
-          "hardware_description": {
-            "cpu": "2x AMD EPYC 7643 48C/96T 2.30 GHz",
-            "ram": "1024 GB",
-            "disk": "10x 15TB SSD",
-            "network": "2x 100GbE"
-          },
-          "capacity": 1
-        }
-      ]
-    }
-    ```
-  </Tab>
-</Tabs>
-
-<p>Copy a <code>name</code> with capacity above 0 into <code>FLAVOR_NAME</code> before the Quickstart. Do not copy a name whose capacity is 0.</p>
-
-### Step 2. List bare metal images
+### Step 1. List bare metal images
 
 <p>The [image&nbsp;list](/api-reference/cloud/images/list-bare-metal-images) is the list to run when the server should boot an image other than the Ubuntu x64 image in the Quickstart. A virtual machine image is rejected. Copy the <code>id</code> of an image whose name ends with <code>-ironic</code>.</p>
 
@@ -460,9 +399,9 @@ export IMAGE_ID="{YOUR_IMAGE_ID}"
 Replace `{YOUR_IMAGE_ID}` with the `id` of the chosen image from the response above. BM image IDs are region-specific and differ from standard VM images.
 </Info>
 
-### Step 3. Create a public port
+### Step 2. Create a public port
 
-<p>Create the port before the server. A port with only <code>region_id</code> gets one public IPv4 address. A server without a DPU rejects a port that still has security groups, so clear them before create.</p>
+<p>Create the port before the server. A body with only <code>region_id</code> puts one public IPv4 address on the port, and that address needs a free external IP in the region. The new port has the default security group. Clear the groups, then create the server. A server without a DPU rejects a port that still has a security group.</p>
 
 <Tabs>
   <Tab title="Python SDK">
@@ -510,7 +449,7 @@ Replace `{YOUR_IMAGE_ID}` with the `id` of the chosen image from the response ab
   </Tab>
 </Tabs>
 
-### Step 4. Create the server
+### Step 3. Create the server
 
 <p>The [create](/api-reference/cloud/bare-metal/create-bare-metal-server) call submits a provisioning request and returns task IDs. The Python and Go SDKs wait for every task of the create, read the server once, and return it. With curl, copy the task id from <code>tasks</code> and poll that task.</p>
 
@@ -520,12 +459,12 @@ An SSH key must already exist in the project. Add one following the [SSH&nbsp;gu
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `flavor_name` | Yes | Flavor name from Step 1. |
-| `image_id` | Yes | Bare metal image ID from Step 2. A virtual machine image is not accepted. |
+| `flavor_name` | Yes | Flavor name copied into <code>FLAVOR_NAME</code>. |
+| `image_id` | Yes | Bare metal image ID from Step 1. A virtual machine image is not accepted. |
 | `region_id` | Yes | Region of the server. The ports must be in the same region. |
 | `interfaces[].port_id` | Yes | ID of a port created before the server. A server without a DPU rejects a port that still has security groups. |
 | `ssh_key_id` | No | ID of an existing SSH key. A Linux image uses this key for the default user. |
-| `name` | No | When `name` is omitted, Gcore assigns the name. |
+| `name` | No | Omit <code>name</code>. Gcore assigns it. A name you choose is rejected. |
 | `password` | No | For Windows images: sets the Admin user password. For Linux: sets the default user password when no SSH key is used. |
 | `user_data` | No | Base64-encoded [cloud-init](https://cloudinit.readthedocs.io/en/latest/) script applied on first boot. Ignored when `password` is set. |
 
@@ -563,7 +502,6 @@ An SSH key must already exist in the project. Add one following the [SSH&nbsp;gu
         \"region_id\": $GCORE_CLOUD_REGION_ID,
         \"flavor_name\": \"$FLAVOR_NAME\",
         \"image_id\": \"$IMAGE_ID\",
-        \"name\": \"my-bm-server\",
         \"ssh_key_id\": \"$SSH_KEY_ID\",
         \"interfaces\": [{\"port_id\": \"$PORT_ID\"}]
       }"
@@ -586,7 +524,7 @@ An SSH key must already exist in the project. Add one following the [SSH&nbsp;gu
   </Tab>
 </Tabs>
 
-### Step 5. Get server details
+### Step 4. Get server details
 
 <p>Retrieve the server to confirm `status` is `active` and find the assigned [IP&nbsp;address](/api-reference/cloud/bare-metal/get-bare-metal-server).</p>
 
@@ -652,7 +590,7 @@ ssh -i ~/.ssh/my-key ubuntu@203.0.113.10
 
 ## Create a server with a private network interface
 
-<p>Use this when the server needs a second interface on your own network. The Quickstart creates only the public port. Create that public port the same way, then create a second port with <code>network_id</code> and copy the two ids into <code>PUBLIC_PORT_ID</code> and <code>PRIVATE_PORT_ID</code>. Clear security groups on both. A Bare Metal server rejects a <code>vxlan</code> network, so the network must be a Bare Metal network. Enable **Bare Metal Network** when you create it.</p>
+<p>Use this when the server needs a second interface on your own network. The Quickstart creates only the public port. Create that public port the same way, then create a second port with <code>network_id</code> and copy the two ids into <code>PUBLIC_PORT_ID</code> and <code>PRIVATE_PORT_ID</code>. Clear security groups on both. A Bare Metal server rejects a <code>vxlan</code> network. Create the network with <code>type</code> set to <code>vlan</code>. A network created without <code>type</code> is <code>vxlan</code>, and the server create rejects its port. In the Customer Portal, leave **Bare Metal Network** on.</p>
 
 ```bash
 export NETWORK_ID="{YOUR_NETWORK_ID}"
@@ -757,7 +695,6 @@ export PRIVATE_PORT_ID="{YOUR_PRIVATE_PORT_ID}"
         \"region_id\": $GCORE_CLOUD_REGION_ID,
         \"flavor_name\": \"$FLAVOR_NAME\",
         \"image_id\": \"$IMAGE_ID\",
-        \"name\": \"my-bm-server\",
         \"ssh_key_id\": \"$SSH_KEY_ID\",
         \"interfaces\": [
           {\"port_id\": \"$PUBLIC_PORT_ID\"},
@@ -812,7 +749,6 @@ export PRIVATE_PORT_ID="{YOUR_PRIVATE_PORT_ID}"
         \"region_id\": $GCORE_CLOUD_REGION_ID,
         \"flavor_name\": \"$FLAVOR_NAME\",
         \"image_id\": \"$IMAGE_ID\",
-        \"name\": \"my-bm-server\",
         \"ssh_key_id\": \"$SSH_KEY_ID\",
         \"interfaces\": [
           {\"port_id\": \"$PUBLIC_PORT_ID\", \"port_group\": 0},
@@ -830,7 +766,7 @@ export PRIVATE_PORT_ID="{YOUR_PRIVATE_PORT_ID}"
 <p>These constraints apply to all Bare Metal servers regardless of the provisioning method.</p>
 
 - External block volumes cannot be attached. All storage is the local NVMe included with the server.
-- Local storage configuration (RAID, disk layout) cannot be changed after provisioning.
+- The create request has no field for RAID or disk layout. The layout comes with the image and cannot be changed after provisioning.
 - No more than six network interfaces can be attached at creation time.
 - Private network interfaces added after deployment must be configured manually inside the OS — they are not managed by the Gcore control plane.
 - The interface order set at creation determines routing priority and cannot be changed after provisioning.
@@ -842,7 +778,7 @@ export PRIVATE_PORT_ID="{YOUR_PRIVATE_PORT_ID}"
 
 ## Create a Bare Metal server
 
-<p>Set <code>project_id</code>, <code>region_id</code>, <code>flavor_id</code>, and <code>image_id</code> for the region where the server will run. <code>flavor_id</code> and <code>image_id</code> belong to that region. Read them from the create form in the Customer Portal. This provider has no data source that lists Bare Metal flavors or images. The configuration below creates one server with a public IPv4 interface and the SSH key <code>my-keypair</code>. Run <code>terraform apply</code>, then read the assigned addresses from the <code>addresses</code> output and use a public address to connect.</p>
+<p>Set <code>project_id</code>, <code>region_id</code>, <code>flavor_id</code>, and <code>image_id</code> for the region where the server will run. <code>flavor_id</code> and <code>image_id</code> belong to that region. Read them from the create form in the Customer Portal. This provider has no data source that lists Bare Metal flavors or images. Leave <code>name</code> unset. A name you choose is rejected, and Gcore assigns the name. The configuration below creates one server with a public IPv4 interface and the SSH key <code>my-keypair</code>. Run <code>terraform apply</code>, then read the assigned addresses from the <code>addresses</code> output and use a public address to connect.</p>
 
 ```hcl
 variable "project_id" {
@@ -865,7 +801,6 @@ resource "gcore_cloud_baremetal_server" "example" {
   project_id   = var.project_id
   region_id    = var.region_id
   flavor       = var.flavor_id   # region-specific; find with the Customer Portal or flavors API
-  name         = "my-bare-metal"
   image_id     = var.image_id    # region-specific; find with the Customer Portal or images API
   ssh_key_name = "my-keypair"
 
@@ -904,7 +839,6 @@ resource "gcore_cloud_baremetal_server" "example" {
   project_id   = var.project_id
   region_id    = var.region_id
   flavor       = var.flavor_id
-  name         = "my-bare-metal"
   image_id     = var.image_id
   ssh_key_name = "my-keypair"
 
