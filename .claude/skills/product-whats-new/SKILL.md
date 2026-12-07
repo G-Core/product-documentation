@@ -1,9 +1,17 @@
 ---
 name: product-whats-new
-description: Evaluate every completed Gcore product-documentation ticket or article change for customer-visible product news, record Include and Needs verification decisions, and maintain one What's new page immediately after each product landing page. Use after documentation edits, ticket reviews, PR reviews, release updates, or when preparing product What's new pages in Claude Code.
+description: Decide once whether a finished documentation change belongs in the weekly report. Write the decision in _private/whats-new-precedents.md. If the ticket or PR is already named there, stop and do not analyze again. Commit or push a What's new file only for Include, and only when the user asks to publish the weekly report.
 ---
 
 # Product What's New — Claude Code
+
+## One decision, then stop
+
+The decision is made once, in the same step as the article edit. Write the ticket or PR into `_private/whats-new-precedents.md` before the task summary.
+
+If that ticket or PR is already named in the file, that row is the decision. Stop. Do not read the diff, the public What's new page, or `.whats-new/` again.
+
+`Include` is the weekly report. A file in the repository is created, edited, committed, or pushed only for `Include`, and only when the user asks to publish that report. `Skip` stays in the local file. It is not a page edit and it is not a commit.
 
 ## Purpose
 
@@ -11,9 +19,9 @@ Separate **product news** from **documentation edits**. A changed article is evi
 
 ## Modes
 
-- **Triage** (default): evaluate one completed ticket, article edit, or PR; persist an auditable decision. Do not modify public What's new pages in this mode.
-- **Publish** (explicit request): reconcile approved candidates against existing product What's new, update relevant product page(s), and mark records published.
-- **Audit** (explicit request): scan a specified set of completed tickets/diffs for candidates missed by triage; deduplicate against the register and existing What's new.
+- **Triage** (default): one ticket, once. Write the row in `_private/whats-new-precedents.md`. Do not edit or push a What's new file.
+- **Publish** (explicit request): publish the `Include` rows already in that file. Do not triage them again. Do not publish a `Skip`.
+- **Audit** (explicit request only): the user names the tickets. Do not start an audit after an ordinary edit.
 
 **Automatic invocation is not guaranteed by SKILL.md alone.** To ensure triage after every article, add the one-line integration instruction from `references/integration.md` to the parent documentation workflow or project `CLAUDE.md`. Never run a broad audit automatically after each small edit.
 
@@ -27,7 +35,9 @@ A check on the preprod Customer Portal is a check of the product. Behavior that 
 
 ## Decision procedure (run for every completed doc task)
 
-Before step 1, read `_private/whats-new-precedents.md`. Match the diff to a Situation. The more specific row wins. A matching row is the Include or Skip decision. Do not re-argue it. Append one row only when the distinguishing fact is new. The file is local. Do not copy it into the public repository. If the file is missing, say so and do not invent a substitute.
+Before step 1, read `_private/whats-new-precedents.md`. If the ticket or the PR is already named in an Example cell, that row is the decision. Stop. Do not read the diff again, do not run the steps below, and do not open the public What's new page.
+
+If it is not named yet, match the diff to a Situation. The more specific row wins. A matching row is the Include or Skip decision. Do not re-argue it. In that same step, add the ticket or PR to the Example cell. Append one row only when the distinguishing fact is new. The file is local. Do not copy it into the public repository. If the file is missing, say so and do not invent a substitute.
 
 1. **Identify the underlying change.** Is this a new product capability, material improvement, changed behavior/default/limit, deprecation, breaking change, availability/region/pricing change, or impactful customer-facing fix? Or merely new wording, screenshots, translation, navigation, formatting, examples, regression correction, or clarification of existing behavior?
 2. **Determine customer impact.** Can a user do something new, must they act differently, does an integration change, or is there a meaningful effect on reliability, compatibility, security, pricing, limits, or availability? State who is affected and what changed, not just a feature name.
@@ -36,19 +46,21 @@ Before step 1, read `_private/whats-new-precedents.md`. Match the diff to a Situ
    **A portal check is release evidence.** If this work used the behavior on the preprod or production Customer Portal and it worked, customers have that behavior. Preprod is not a weaker check. Record that check as the availability evidence. Then choose `Include` or `Skip` from what the customer gained. Do not mark `Needs verification`.
 
    Do not wait for a Jira status, a workflow button, a resolution date, or a comment that some other bug is still open. A ticket left In Progress does not remove a capability that already worked on preprod or production. `Needs verification` means the change was not seen working on preprod or on production, and nothing else shows that customers can use it. Do not use `Needs verification` to demand the same check again on production.
-4. **Check duplicates.** Search the existing product What's new page and candidate register for the same underlying release. Several tickets/pages may describe **one** product event; link all relevant docs to one candidate.
+4. **Check duplicates only for Include.** Several tickets may describe one product event. Search the public What's new page only after the decision is Include, and only to see whether that event is already published. A Skip does not open that page.
 5. **Decide:**
-   - `Include`: verified, customer-relevant product change, not already published. A small but impactful change can qualify.
-   - `Skip`: documentation-only work, inconsequential product change, or already covered. Record nothing and say nothing.
+   - `Include`: verified, customer-relevant product change, not already published. This is the only decision that belongs in the weekly report. A small but impactful change can qualify.
+   - `Skip`: documentation-only work, inconsequential product change, or already covered. The decision is the row in `_private/whats-new-precedents.md`. Say nothing in the task summary.
    - `Needs verification`: plausible customer-relevant product change that nobody has seen working, on preprod or on production, and no other evidence shows customers can use it. Record what to verify; do not publish. Do not use this status after a successful preprod or production check.
 
 Do not assign scores, force quotas, or publish merely to maintain a cadence. Do not treat all bug fixes as news or reject all fixes: evaluate impact.
 
 ## Persistent decision register
 
-Use `.whats-new/candidates/` in the repository root (create only if the workflow permits repository changes). Store **one Markdown record per underlying product event**, not one per article; use stable readable filenames, e.g. `streaming-multi-codec-vod.md`. On repeat evaluations update the existing record rather than creating a duplicate. See `references/record-template.md`.
+Every decision is written once, into `_private/whats-new-precedents.md`, at the moment it is made. Do not analyze that ticket again later.
 
-Do not log `Skip` decisions. Avoid logging secrets, customer data, internal-only pricing, or unapproved release details. If the repository must not contain internal metadata, use an approved external tracker instead; do not silently create public-facing records. If persistent storage is unavailable, output the decision and explicitly state that it was not saved.
+A file under `.whats-new/` or a public What's new page is created, edited, committed, or pushed only for `Include`. That is the weekly report. `Skip` stays in the local file and is not pushed. See `references/record-template.md` for an Include record: one file per product event, not per article.
+
+Do not log secrets, customer data, internal-only pricing, or unapproved release details.
 
 For `Include` or `Needs verification`, report at most one compact line in the normal task summary, e.g. `What's new: Needs verification — release date for multi-codec VOD unknown`, or `What's new: Include — new customer-facing capability (recorded)`. For `Skip`, report nothing.
 
@@ -72,9 +84,11 @@ Group entries in reverse chronological order, normally by month. Prefer meaningf
 
 ## Publish procedure
 
-1. Load approved `Include` candidates, relevant docs, and existing product What's new.
-2. Confirm release evidence, availability date, customer impact, and exact target links; recheck candidate status at publish time.
-3. Merge multiple candidates describing one release, and check for already published equivalent entries.
+Publish only when the user asks to publish the weekly report. Read `_private/whats-new-precedents.md` and take the rows already marked `Include`. Do not decide those rows again.
+
+1. Load those `Include` rows and the product What's new page.
+2. Use the release evidence already written in the row. Do not open the ticket to re-check it.
+3. Merge rows that name the same product event. Skip a row that is already on the page.
 4. Edit only the relevant product page(s) and navigation if needed; keep the overview page untouched unless explicitly requested.
 5. Validate MDX/frontmatter/navigation, internal links, chronological ordering, factual scope, and absence of duplicates. Run existing repository checks when available.
 6. Mark candidates `Published`, recording published page and entry heading. Never mark published before the file is successfully updated.

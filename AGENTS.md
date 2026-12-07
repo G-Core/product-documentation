@@ -92,7 +92,7 @@ Identify the task, then read exactly one skill file. Read nothing else until the
 
 ## What's new triage
 
-After completing each documentation ticket, article update, or documentation PR review, invoke the `product-whats-new` skill in **Triage** mode using the ticket context and before/after diff. If it is product news, record `Include` or `Needs verification` in the approved persistent register and report the one-line decision in the task summary. If it is not, record nothing and say nothing. If the behavior was used on the preprod or production Customer Portal and it worked, that is the product behavior: decide `Include` or skip, and do not mark `Needs verification` because the check was on preprod or because a Jira status is still open. Do not edit public What's new pages unless explicitly asked to publish.
+After completing each documentation ticket, article update, or documentation PR review, invoke the `product-whats-new` skill in **Triage** mode once. Write the decision into `_private/whats-new-precedents.md` in that same step. If the ticket or PR is already named there, use that row and stop. Do not analyze the diff again. `Include` is the only decision that may be committed or pushed: it is the weekly report. `Skip` stays in the local file. Do not create `.whats-new/candidates`, do not edit a public What's new page, and do not push either of those unless the decision is `Include` and the user asked to publish. If the behavior was used on the preprod or production Customer Portal and it worked, that is the product behavior: decide `Include` or `Skip`, and do not mark `Needs verification` because the check was on preprod or because a Jira status is still open.
 
 ## Common mistakes
 

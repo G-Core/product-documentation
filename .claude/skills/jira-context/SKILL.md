@@ -74,6 +74,8 @@ The file is UTF-8 JSON: `doc_key`, `dev_key`, `verdict`, `situation`, `reason`, 
 
 4. When the decision is `CANCEL`, cancel the ticket in Jira and post the decision there. Do not wait for the user to ask. `PROCEED`, `BLOCKED`, and `NOT_PORTAL` do not change the Jira status.
 
+   A failed live check is not `CANCEL`. If the script, the API call, or the resource did not do what you expected, stop. Read the status and the error. Do not power the resource off, do not delete it, and do not move the ticket to Cancelled. A script that exits early is not proof the resource is broken. Those actions wait until the failure is understood and the user says to do them.
+
    If the ticket is already Cancelled, do nothing. Do not post a second comment.
 
    Comment first, with `jira_comment_add_tool`. The body is the cancel block and nothing else:
