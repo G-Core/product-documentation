@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Cloud API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: da92ac16fd0c
+  version: 42b08cd97c82
 servers:
 - url: https://api.gcore.com
 paths:
@@ -44568,6 +44568,53 @@ paths:
           	}
           	fmt.Printf("%+v\n", portPrice.Currency)
           }
+  /cloud/v1/projects/{project_id}/pricing/volumes:
+    post:
+      operationId: VolumePricePreviewView.post
+      summary: Preview volume price
+      description: |-
+        Get the price of a volume before you create it. Send the same body that you send to create a volume.
+        The API reads only the fields that change the price.
+      parameters:
+      - in: path
+        name: project_id
+        required: true
+        description: Project ID.
+        schema:
+          description: Project ID.
+          example: 1
+          examples:
+          - 1
+          title: Project Id
+          type: integer
+      responses:
+        '200':
+          description: Volume price
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumePriceSerializer'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '401':
+          $ref: '#/components/responses/ProblemUnauthorized'
+        '403':
+          $ref: '#/components/responses/ProblemForbidden'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '409':
+          $ref: '#/components/responses/ProblemConflict'
+        '500':
+          $ref: '#/components/responses/ProblemInternalServerError'
+        '503':
+          $ref: '#/components/responses/ProblemServiceUnavailable'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VolumePriceRequestSerializer'
+      tags:
+      - Pricing
   /cloud/public/v1/pricing/gpu:
     get:
       operationId: PublicGpuPricingViewSet.get
@@ -57411,7 +57458,10 @@ paths:
     post:
       operationId: VolumePricingHandler.post
       summary: Preview volume price
-      description: Preview the billing price of a volume's type and size.
+      description: |-
+        Use [POST /v1/projects/{`project_id`}/pricing/volumes](/api-reference/cloud/pricing/preview-volume-price) instead. This route continues to work. Later, we will deprecate it and then remove it. We will tell you in advance.
+
+        Preview the billing price of a volume's type and size.
       parameters:
       - in: path
         name: project_id
@@ -110507,6 +110557,16 @@ components:
       - required
       title: SshKeyEnum
       type: string
+    StandaloneVolumeTypeEnum:
+      description: The types of a volume that exists on its own. A local SSD exists only inside its basic VM.
+      enum:
+      - cold
+      - ssd_hiiops
+      - ssd_lowlatency
+      - standard
+      - ultra
+      title: StandaloneVolumeTypeEnum
+      type: string
     StandardShareSettingsOutputSerializer:
       properties:
         type_name:
@@ -118770,6 +118830,108 @@ components:
       - size
       title: VolumePriceLineSerializer
       type: object
+    VolumePriceRequestSerializer:
+      properties:
+        region_id:
+          description: Region ID to provision the volume in
+          example: 7
+          examples:
+          - 7
+          title: Region Id
+          type: integer
+        size:
+          description: Volume size in GiB. Required when `source` is omitted or `image`. Inherited from the source if omitted for `snapshot`/`volume` sources. For a `snapshot` or `volume` source, size must be at least the source size.
+          example: 50
+          examples:
+          - 50
+          minimum: 1
+          title: Size
+          type: integer
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/VolumeSourceSerializer'
+          - type: 'null'
+          default: null
+          description: 'What to create the volume from: `{type, id}`, the same object `GET` returns. Omit it (or send `null`) to create a blank volume. Only a source volume of type `standard` or `ssd_hiiops` can be cloned.'
+          examples:
+          - id: 726ecfcc-7fd0-4e30-a86e-7892524aa483
+            type: image
+        type:
+          $ref: '#/components/schemas/StandaloneVolumeTypeEnum'
+          description: Volume type. Defaults to `standard`. Inherited from the source for `snapshot`/`volume` sources when omitted.
+          examples:
+          - standard
+      required:
+      - region_id
+      title: VolumePriceRequestSerializer
+      type: object
+    VolumePriceSerializer:
+      properties:
+        currency:
+          description: Currency code.
+          example: USD
+          examples:
+          - USD
+          title: Currency
+          type: string
+        discount_percent:
+          description: Discount in percent. 0 when there is no discount.
+          example: 10
+          examples:
+          - 10
+          title: Discount Percent
+          type: number
+        hourly:
+          description: Price per hour after the discount.
+          example: 0.0412
+          examples:
+          - 0.0412
+          title: Hourly
+          type: number
+        monthly:
+          description: Price per month after the discount.
+          example: 29.66
+          examples:
+          - 29.66
+          title: Monthly
+          type: number
+        monthly_before_discount:
+          description: Price per month before the discount.
+          example: 32.95
+          examples:
+          - 32.95
+          title: Monthly Before Discount
+          type: number
+        size:
+          description: Volume size in GiB. The price uses the size in GB.
+          example: 20
+          examples:
+          - 20
+          title: Size
+          type: integer
+        tax_percent:
+          description: Tax in percent. The prices include it.
+          example: 20
+          examples:
+          - 20
+          title: Tax Percent
+          type: number
+        type:
+          $ref: '#/components/schemas/StandaloneVolumeTypeEnum'
+          description: Volume type.
+          examples:
+          - ssd_hiiops
+      required:
+      - hourly
+      - monthly
+      - monthly_before_discount
+      - discount_percent
+      - type
+      - size
+      - currency
+      - tax_percent
+      title: VolumePriceSerializer
+      type: object
     VolumePriceWithDiscountSerializer:
       properties:
         discount:
@@ -119016,6 +119178,24 @@ components:
       - snapshot
       title: VolumeSource
       type: string
+    VolumeSourceSerializer:
+      additionalProperties: false
+      properties:
+        id:
+          description: ID of the image, snapshot or volume the volume was created from.
+          format: uuid4
+          title: Id
+          type: string
+        type:
+          $ref: '#/components/schemas/VolumeSourceType'
+          description: Source kind.
+          examples:
+          - image
+      required:
+      - type
+      - id
+      title: VolumeSourceSerializer
+      type: object
     VolumeSourceType:
       enum:
       - image
