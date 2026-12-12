@@ -146,7 +146,7 @@ If tests show the old behavior on preprod (dev ticket is Done but change is invi
 
 ### Cleanup rule
 
-Delete a test resource only after the check that needed it has succeeded, and only when the user asked to remove it. If a call fails, the script errors, or the result is unclear, leave the resource. Read the status and the error. Do not power it off and do not delete it from `finally`. A script that exits early is not proof the resource is broken. Do not move the ticket to Cancelled because the check failed.
+Every resource created in the test **must be deleted in the same run**. Use `try/finally` if needed to guarantee cleanup even on failure.
 
 ### Run the script
 

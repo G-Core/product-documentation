@@ -417,10 +417,8 @@ screenshots taken in Phase 2, Phase 3, and Phase 5.
   (requires a special plan, a support ticket, or is physically unavailable in the
   portal UI). Absence of a test resource is never a valid reason.**
 
-  After the test is complete and every step that used the resource succeeded, delete the resources created during testing only when the user asked to remove them
+  After the test is complete, delete the resources created during testing
   (or leave them if they will be needed for subsequent articles in the same batch).
-  If a step failed or the result is unclear, leave the resource. Read the status and the error.
-  Do not power it off, do not delete it, and do not close the ticket as Cancelled because the check failed.
 
 - If a feature is genuinely unavailable in this region or account (gated by plan,
   requires support enablement, or does not appear in the portal) — note it as a

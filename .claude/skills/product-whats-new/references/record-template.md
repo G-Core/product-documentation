@@ -1,8 +1,6 @@
 # Candidate record format
 
-The decision itself is a row in `_private/whats-new-precedents.md`. Do not create a file in the repository for it.
-
-A file under `.whats-new/candidates/` exists only for an `Include` row, and only while the user has asked to publish the weekly report. `Skip` does not get a file.
+Use one file per underlying product event under `.whats-new/candidates/`. The file is internal workflow metadata, not a public release note.
 
 ```md
 ---
