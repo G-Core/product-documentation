@@ -65,7 +65,8 @@
       .then(function (raw) {
         var article = articleMarkdown(raw);
         if (!article || article.indexOf('cloudflare.com/ai-search') !== -1) throw new Error('strip');
-        var text = '> Related Gcore documentation: https://docs.gcore.com/llms.txt\n\n' +
+        var text = RULE + '\n' +
+          '> Related Gcore documentation: https://docs.gcore.com/llms.txt\n' +
           RULE + '\n\n' +
           article;
         return navigator.clipboard.writeText(text);
