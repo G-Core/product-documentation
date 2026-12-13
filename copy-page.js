@@ -4,10 +4,10 @@
   if (window.__gcoreCopyPage) return;
   window.__gcoreCopyPage = true;
 
-  var SITE = 'https://docs.gcore.com';
   var LABEL = 'Copy as Markdown';
   var COPIED = 'Copied!';
-  var TIP = 'Copies this page as Markdown, with the page URL and the link to the full article index.';
+  var TIP = 'Copies this page as Markdown, with a link to the documentation index.';
+  var RULE = '-----------------------------------------------------------------------------';
   var COPY_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.4"></rect><path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4A1.3 1.3 0 0 0 3.8 10.5H5.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>';
   var CHECK_ICON = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 
@@ -26,13 +26,6 @@
     if (/\.md$/.test(path)) return path;
     if (path.length > 1 && path.charAt(path.length - 1) === '/') path = path.slice(0, -1);
     return path + '.md';
-  }
-
-  function pageUrl() {
-    var path = window.location.pathname;
-    if (/\.md$/.test(path)) path = path.slice(0, -3);
-    if (path.length > 1 && path.charAt(path.length - 1) === '/') path = path.slice(0, -1);
-    return SITE + path;
   }
 
   function setState(button, state) {
@@ -72,13 +65,8 @@
       .then(function (raw) {
         var article = articleMarkdown(raw);
         if (!article || article.indexOf('cloudflare.com/ai-search') !== -1) throw new Error('strip');
-        var text = '---\n' +
-          'agent:\n' +
-          '  instructions: Other pages are listed in ' + SITE + '/llms-full.txt. Each line has the title, one sentence, and the URL.\n' +
-          '  endpoint: ' + pageUrl() + '\n' +
-          '  method: GET\n' +
-          '  documentation: ' + SITE + '/llms-full.txt\n' +
-          '---\n\n' +
+        var text = '> Related Gcore documentation: https://docs.gcore.com/llms.txt\n\n' +
+          RULE + '\n\n' +
           article;
         return navigator.clipboard.writeText(text);
       })
