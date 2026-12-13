@@ -4,10 +4,6 @@
   if (window.__gcoreCopyPage) return;
   window.__gcoreCopyPage = true;
 
-  var SITE = 'https://docs.gcore.com';
-  var LABEL = 'Copy as Markdown';
-  var TIP = 'Copies this page as Markdown, with the page URL and the link to the full article index.';
-
   function articleMarkdown(raw) {
     var text = String(raw).replace(/^\uFEFF/, '');
     var fence = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
@@ -27,34 +23,13 @@
     return path + '.md';
   }
 
-  function pageUrl() {
-    var path = window.location.pathname;
-    if (/\.md$/.test(path)) path = path.slice(0, -3);
-    if (path.length > 1 && path.charAt(path.length - 1) === '/') path = path.slice(0, -1);
-    return SITE + path;
-  }
-
   function labelOf(button) {
     return button.querySelector('[data-layout-item="toc-button-label"]') || button;
   }
 
-  function labelButton(button) {
-    var label = labelOf(button);
-    var text = label.textContent;
-    if (text !== 'Copied' && text !== 'Copy failed' && text !== LABEL) {
-      label.textContent = LABEL;
-    }
-    if (button.title !== TIP) button.title = TIP;
-  }
-
-  function labelButtons() {
-    var buttons = document.querySelectorAll('button[data-variant="copy"]');
-    for (var i = 0; i < buttons.length; i++) labelButton(buttons[i]);
-  }
-
   function copyPage(button) {
     var label = labelOf(button);
-    labelButton(button);
+    var original = label.textContent;
     button.disabled = true;
     fetch(markdownPath(), { credentials: 'same-origin' })
       .then(function (response) {
@@ -66,10 +41,7 @@
         if (!article || article.indexOf('cloudflare.com/ai-search') !== -1) {
           throw new Error('strip');
         }
-        var text = 'Page: ' + pageUrl() + '\n' +
-          'Other pages are listed in ' + SITE + '/llms-full.txt. Each line has the title, one sentence, and the URL.\n\n' +
-          article;
-        return navigator.clipboard.writeText(text);
+        return navigator.clipboard.writeText(article);
       })
       .then(function () {
         label.textContent = 'Copied';
@@ -79,17 +51,10 @@
       })
       .then(function () {
         window.setTimeout(function () {
-          label.textContent = LABEL;
+          label.textContent = original;
           button.disabled = false;
         }, 2000);
       });
-  }
-
-  labelButtons();
-  window.addEventListener('mintlify:navigate', labelButtons);
-  if (document.body) {
-    var observer = new MutationObserver(labelButtons);
-    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   document.addEventListener('click', function (event) {
