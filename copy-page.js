@@ -66,8 +66,13 @@
         if (!article || article.indexOf('cloudflare.com/ai-search') !== -1) {
           throw new Error('strip');
         }
-        var text = 'Page: ' + pageUrl() + '\n' +
-          'Other pages are listed in ' + SITE + '/llms-full.txt. Each line has the title, one sentence, and the URL.\n\n' +
+        var text = '---\n' +
+          'agent:\n' +
+          '  instructions: Other pages are listed in ' + SITE + '/llms-full.txt. Each line has the title, one sentence, and the URL.\n' +
+          '  endpoint: ' + pageUrl() + '\n' +
+          '  method: GET\n' +
+          '  documentation: ' + SITE + '/llms-full.txt\n' +
+          '---\n\n' +
           article;
         return navigator.clipboard.writeText(text);
       })
