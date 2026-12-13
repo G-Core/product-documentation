@@ -1,53 +1,82 @@
 ---
 title: Install Gcore agent skills
 sidebarTitle: Agent skills
-description: Install Gcore agent skills so a coding agent can find the product and the documentation page.
+description: Install the Gcore skill so a coding agent can match a task to a product and open the current guide.
 ---
 
-The Gcore agent skills point a coding agent at the product that matches a task and at the documentation page to read. The skills do not replace the documentation.
+The Gcore skill maps a task to the product that does it and to the current guide, API reference, and Terraform resource. It does not replace those pages.
 
-One plugin, `gcore`, holds four skills.
+Installing the plugin does not connect the agent to an account. Account changes require the [MCP&nbsp;server](/developer-tools/mcp-server/install-and-configure-gcore-mcp-server) and an [API&nbsp;token](/account-settings/api-tokens).
 
-| Skill | What it does |
-| --- | --- |
-| `gcore` | Maps a task to a Gcore product. Each product has five short files of links: when to choose it, the API, configuration and Terraform, common setups, and gotchas. The skill does not contain the documentation itself. |
-| `gcore-cloud`, `gcore-cdn`, `gcore-dns` | Ordered steps for the common jobs in that area. Each step links the page to read. |
+## Skill files
+
+The plugin installs one skill, `gcore`. Each product folder has five files: when to choose the product, the API, Terraform settings, common setups, and gotchas.
 
 ## Install in Claude Code
 
-Add the marketplace, then install the plugin. Restart Claude Code and run `/plugin` to confirm the plugin is enabled.
+In Claude Code, add the marketplace, then install the plugin.
 
 ```text
 /plugin marketplace add G-Core/skills
-/plugin install gcore@gcore-skills
+/plugin install gcore@gcore
 ```
 
 ## Install in Codex
 
-Add the marketplace, then install the plugin. Start a new Codex session after installing.
+In Codex, add the marketplace, then install the plugin.
 
 ```bash
 codex plugin marketplace add G-Core/skills
-codex plugin add gcore@gcore-skills
+codex plugin add gcore@gcore
 ```
 
-## Install in another agent
+## Install in GitHub Copilot
 
-Both commands list the skills and ask which to install. Install all four. Each procedure skill works alone, and it names the `gcore` product references and the other procedures for detail.
+In VS Code, open the Command Palette, run **Chat: Install Plugin from Source**, and enter `https://github.com/G-Core/skills`.
+
+In the Copilot CLI, add the marketplace, then install the plugin.
 
 ```bash
-npx skills add G-Core/skills
+copilot plugin marketplace add G-Core/skills
+copilot plugin install gcore@gcore
+```
+
+## Install in Cursor
+
+Open **Customize**, import `https://github.com/G-Core/skills` with **From GitHub Repository**, then install the `gcore` plugin.
+
+A team admin can add the same URL as a team marketplace under **Dashboard** > **Plugins & MCPs**.
+
+## Install with npx
+
+Install the skill with the skills CLI.
+
+```bash
+npx skills add https://github.com/G-Core/skills
+```
+
+## Install with the GitHub CLI
+
+The GitHub CLI installs the skill from `G-Core/skills`.
+
+```bash
 gh skill install G-Core/skills
 ```
 
-## Check that a skill loaded
+## Copy the skill folder
 
-Ask in a new session, in an empty directory. A skill worked if the agent says it loaded the skill and the answer cites the documentation pages the skill links to.
+Clone the repository, then copy `skills/gcore/`, including `references/`, into the skill directory for the agent.
 
-| Prompt | Expected |
+```bash
+git clone https://github.com/G-Core/skills.git
+```
+
+The directory depends on the agent.
+
+| Agent | Skill directory |
 | --- | --- |
-| I need to spread HTTPS traffic across three Gcore VMs. What do I use and where are the docs? | Loads `gcore`, names Load Balancers, reads its gotchas, and cites the documentation pages. |
-| Create a Gcore VM in a private network behind a load balancer. | Loads `gcore-cloud` and creates the resources in dependency order. |
-| Put example.com behind Gcore CDN. | Loads `gcore-cdn`. |
-| Move my DNS zone to Gcore. | Loads `gcore-dns`. |
-| Does Gcore have a Terraform resource for Managed PostgreSQL? | Says there is none yet and points to the API. |
+| Claude Code | `~/.claude/skills/` |
+| Cursor | `~/.cursor/skills/` |
+| OpenCode | `~/.config/opencode/skills/` |
+| OpenAI Codex | `~/.agents/skills/` |
+| GitHub Copilot | `~/.copilot/skills/` |
