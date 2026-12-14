@@ -1,0 +1,84 @@
+---
+title: Use Gcore agent skills
+sidebarTitle: Use the skill
+description: Ask an installed Gcore skill for a product plan from a plain-language infrastructure task.
+---
+
+The Gcore skill turns a description of an infrastructure job into a plan that names the products, how they connect, and which guides to follow.
+
+[Install&nbsp;the&nbsp;skill](/developer-tools/agent-skills/install-gcore-agent-skills). The request needs no API token, and it does not create resources in the account.
+
+## Describe the task
+
+Describe your infrastructure requirements in plain language. You don't need to specify Gcore products — the skill selects them based on your requirements.
+
+<Steps>
+  <Step title="Open a new chat">
+    Use the client where the skill is installed.
+  </Step>
+  <Step title="Send the request">
+    Send the following request:
+
+    ```text
+    I need to host a web application on Gcore. It must be available over HTTPS, spread requests across several servers, and stop sending traffic to a server that does not respond. Choose the Gcore products, explain what each one is for, and write a deployment plan with constraints and links to the documentation. Do not deploy anything.
+    ```
+  </Step>
+</Steps>
+
+This example does not name a region, so the plan uses one region. You can include a location, a failure the application must survive, or a limit when you already know it.
+
+## Read the plan
+
+For this request, the agent proposes a single-region deployment with virtual machines, a load balancer, networking, Secrets Manager, and Managed DNS.
+
+Virtual machines run the application behind a load balancer. The load balancer terminates HTTPS using a certificate stored in Secrets Manager, distributes requests between the virtual machines, and uses health checks to stop routing traffic to unresponsive instances.
+
+Networking provides the public address and security group. Managed DNS can point the application's domain to the load balancer address, allowing clients to reach the application through the balancer.
+
+CDN is not included because the request does not specify content caching or global content delivery.
+
+A [load&nbsp;balancer](/cloud/networking/create-and-configure-a-load-balancer) requires members in the same region as the balancer.
+
+The deployment plan follows this sequence:
+
+1. Choose the region.
+2. Create a [reserved&nbsp;address](/cloud/networking/ip-address/create-and-configure-a-reserved-ip-address) in that region and use it as the balancer address.
+3. Create each [virtual&nbsp;instance](/cloud/virtual-instances/create-an-instance) and run the application on the same port.
+4. Create the [TLS&nbsp;secret](/cloud/secrets-manager/upload-a-pkcs12-file) in that region.
+5. Create the load balancer with Terminated HTTPS on port 443, that secret as the default certificate, the virtual machines as members, and a health check.
+6. Allow the application port on the [security&nbsp;group](/cloud/networking/add-and-configure-a-firewall).
+7. Add an A record for the balancer address in [Managed&nbsp;DNS](/dns/manage-a-dns-zone). If DNS for the domain is hosted elsewhere, add the record there.
+
+## Change the requirements
+
+In the same chat, send the following request:
+
+```text
+The application must stay available when a whole region fails. Users are in Europe, Asia, and North America. Update the plan, explain what changes in the architecture, and name the extra constraints.
+```
+
+A deployment confined to one region cannot survive a region-wide outage. The updated plan therefore uses separate virtual machines, a load balancer, and a TLS secret in each of three Cloud regions: one in Europe, one in Asia, and one in North America. Each load balancer serves members in its own region.
+
+Gcore Managed DNS routes each client to a region. A [dynamic&nbsp;response](/dns/dns-records/configure-weight-balancing-and-geobalancing) returns the address for the client's continent, and a fallback record covers clients outside Europe, Asia, and North America.
+
+[DNS&nbsp;Healthchecks](/dns/dns-failover/configure-and-use-dns-failover) remove a region's address when that address stops responding. A checked address counts as available at or above 85% successful responses from Gcore DNS locations, and as unavailable below 20%. If every checked address fails, DNS returns all of the A records again.
+
+Resolvers can keep returning the previous address until the record TTL expires. Data that existed only in the failed region does not appear on the virtual machines in another region.
+
+## Next steps
+
+Review the proposed products and constraints, then follow the linked guides to implement the plan. Depending on the product, that can be the Customer Portal, the [REST&nbsp;API](/developer-tools/rest-api/use-the-api-reference), the [Python&nbsp;SDK](/developer-tools/sdks/python), the [Go&nbsp;SDK](/developer-tools/sdks/go), or [Terraform](/developer-tools/terraform/overview).
+
+To let an agent change the account, connect the [MCP&nbsp;server](/developer-tools/mcp-server/install-and-configure-gcore-mcp-server) with an [API&nbsp;token](/account-settings/api-tokens).
+
+## Other tasks
+
+You can use the same approach for other infrastructure tasks.
+
+```text
+I have an online shop with buyers around the world. The site must load quickly, handle heavy traffic, and stay protected from web attacks. Do not cache buyers' personal data. Choose the Gcore products, propose an architecture, and write a deployment plan.
+```
+
+```text
+I need to store user files and give fast access to them from several countries. Propose the Gcore services, explain how they fit together, and write a setup plan that covers security and cost.
+```
