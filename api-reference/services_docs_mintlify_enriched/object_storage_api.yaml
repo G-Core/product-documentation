@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Object Storage API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: 835c2b3b34f0
+  version: 15b6840899da
 servers:
 - url: https://api.gcore.com
 paths:
@@ -3205,6 +3205,79 @@ paths:
           	}
           	fmt.Printf("%+v\n", usageTotal.Data)
           }
+  /storage/v4/free_allowance:
+    parameters:
+    - name: Accept-Language
+      in: header
+      required: false
+      description: 'Preferred language of error texts. Supported: en, fr, de, ru, es, pt, zh, ja, ko, tr, az. Anything else, or no header, gives en.'
+      schema:
+        type: string
+        maxLength: 256
+        example: de-DE,de;q=0.9,en;q=0.8
+    get:
+      tags:
+      - Storage Statistics
+      summary: Get free allowance
+      description: |-
+        Returns how much of the monthly free allowance the authenticated client has used in the
+        current calendar month (UTC), per storage type and summed over all regions. The numbers are
+        the ones billing charges. A storage type without a free tier, such as S3 Fast, is not listed;
+        `results` is empty when the client's plan has no free tier.
+      operationId: getFreeAllowanceV4
+      responses:
+        '200':
+          description: FreeAllowanceV4
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FreeAllowanceV4'
+        '400':
+          description: ErrResponse
+          headers:
+            Content-Language:
+              description: 'Language of the problem text: en, fr, de, ru, es, pt, zh, ja, ko, tr or az.'
+              schema:
+                type: string
+                enum:
+                - en
+                - fr
+                - de
+                - ru
+                - es
+                - pt
+                - zh
+                - ja
+                - ko
+                - tr
+                - az
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrResponse'
+        '401':
+          description: ErrResponse
+          headers:
+            Content-Language:
+              description: 'Language of the problem text: en, fr, de, ru, es, pt, zh, ja, ko, tr or az.'
+              schema:
+                type: string
+                enum:
+                - en
+                - fr
+                - de
+                - ru
+                - es
+                - pt
+                - zh
+                - ja
+                - ko
+                - tr
+                - az
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrResponse'
   /storage/v4/locations:
     parameters:
     - name: Accept-Language
@@ -7518,6 +7591,98 @@ components:
           items:
             $ref: '#/components/schemas/LimitByBytes'
       description: Events for storage notification
+    FreeAllowanceMetricV4:
+      title: FreeAllowanceMetricV4 Usage of one metric against its free allowance.
+      required:
+      - billable
+      - limit
+      - name
+      - status
+      - unit
+      - used
+      type: object
+      properties:
+        billable:
+          type: number
+          description: Usage above the allowance, billed at pay-as-you-go prices
+          format: double
+          example: 0
+        limit:
+          type: number
+          description: Free allowance for the month; never prorated
+          format: double
+          example: 10
+        name:
+          type: string
+          description: Metric
+          example: storage
+          enum:
+          - storage
+          - egress
+          - requests
+        status:
+          type: string
+          description: ok below the warning threshold, warning from it, exceeded once the allowance is used up
+          example: ok
+          enum:
+          - ok
+          - warning
+          - exceeded
+        unit:
+          type: string
+          description: Unit of used, limit and billable
+          example: gib_month
+          enum:
+          - gib_month
+          - gb
+          - requests
+        used:
+          type: number
+          description: Usage in the period
+          format: double
+          example: 3.2
+    FreeAllowanceTypeV4:
+      title: FreeAllowanceTypeV4 The free allowance of one storage type, summed over all regions.
+      required:
+      - metrics
+      - type
+      type: object
+      properties:
+        metrics:
+          type: array
+          description: Usage against the allowance, one entry per metric
+          items:
+            $ref: '#/components/schemas/FreeAllowanceMetricV4'
+        type:
+          type: string
+          description: Storage type
+          example: standard
+          enum:
+          - standard
+          - sftp
+    FreeAllowanceV4:
+      title: FreeAllowanceV4 The authenticated client's free allowance for the current calendar month (UTC).
+      required:
+      - period_end
+      - period_start
+      - results
+      type: object
+      properties:
+        period_end:
+          type: string
+          description: End of the counted period, when the allowance resets (exclusive)
+          format: date-time
+          example: '2027-01-01T00:00:00Z'
+        period_start:
+          type: string
+          description: 'Start of the counted period: the 1st of the current month (UTC)'
+          format: date-time
+          example: '2026-12-01T00:00:00Z'
+        results:
+          type: array
+          description: Allowance per storage type; empty when the client's plan has no free tier
+          items:
+            $ref: '#/components/schemas/FreeAllowanceTypeV4'
     Key:
       type: object
       properties:
