@@ -12,6 +12,6 @@ Affected users: Customers who install the gcore plugin in Claude Code, Codex, Cu
 Release evidence: not verified for install. The install commands were copied from G-Core/skills main and were not run. A Cursor agent that already had the skill files returned a plan and a follow-up plan. GCLOUD2-25248 is still in review.
 Open verification: Run the install command in one agent and confirm the gcore skill loads.
 Source tickets/PRs: DOC-3187, GCLOUD2-25248, https://github.com/G-Core/skills/pull/1
-Documentation links: developer-tools/agent-skills/install-gcore-agent-skills.mdx, developer-tools/agent-skills/use-gcore-agent-skills.mdx
+Documentation links: developer-tools/agent-skills/install-gcore-agent-skills.mdx, developer-tools/agent-skills/use-gcore-agent-skills.mdx, developer-tools/agent-skills/manage-gcore-agent-skills.mdx
 Duplicate check: developer-tools-mcp-v2.md is the MCP server, not this plugin. fastedge-agent-one-prompt-setup.md is the FastEdge dashboard prompt.
 Published entry: null
