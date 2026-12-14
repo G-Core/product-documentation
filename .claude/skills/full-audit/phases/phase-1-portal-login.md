@@ -29,7 +29,7 @@ separate cookies, separate tabs, no cross-contamination.
 Load `.agents/references/mcp-tools/playwright.md` now.
 
 Follow the SSO login flow exactly, inside the isolated session:
-1. Navigate to `https://auth.gcore.com/login/signin`
+1. Navigate to `https://portal.gcore.com/auth/signin`
 2. Click **SSO**
 3. Enter `gcore.com` in the Work domain field and press Enter
 4. Verify the browser is at `https://portal.gcore.com`

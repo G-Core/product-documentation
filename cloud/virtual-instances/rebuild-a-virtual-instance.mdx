@@ -10,7 +10,7 @@ Rebuilding a virtual instance reinstalls its operating system using either the c
 The operation replaces all data on the boot volume.
 </Warning>
 
-The API returns a task ID. The instance enters `REBUILD` while that task runs. The task reaches `FINISHED` before `status` returns to `ACTIVE`, and `metadata.image_name` still names the previous image until then.
+The API returns a task ID. The instance status is `REBUILD` while the rebuild runs, then `ACTIVE`. During `REBUILD`, the boot volume image name is already the image from the call.
 
 <Info>
 An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and a [region&nbsp;ID](/api-reference/cloud/regions/list-regions).
@@ -41,6 +41,35 @@ export IMAGE_ID="{IMAGE_ID}"
         image_id=os.environ["IMAGE_ID"],
         ssh_key_name="my-key",
     )
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "log"
+        "os"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cloud"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        instance, err := client.Cloud.Instances.RebuildAndPoll(ctx, os.Getenv("INSTANCE_ID"), cloud.InstanceRebuildParams{
+            ImageID:    gcore.String(os.Getenv("IMAGE_ID")),
+            SSHKeyName: gcore.String("my-key"),
+        })
+        if err != nil {
+            log.Fatalf("rebuild instance: %v", err)
+        }
+        fmt.Printf("status=%s\n", instance.Status)
+    }
     ```
   </Tab>
   <Tab title="curl">

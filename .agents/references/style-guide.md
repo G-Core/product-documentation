@@ -165,6 +165,33 @@ and read a prompt. Do not explain actions that the interface or terminal output 
 - Explaining what a button does after the reader just clicked it
 - "Click **Save** to save your changes" — saving is implied by clicking Save
 
+### No service comments and no screen narration
+
+A sentence stays only when deleting it would change a choice, an action, a limit, or a result. Do not write a note to yourself, and do not tell the reader what the screen already shows.
+
+**Service comments are forbidden in the article.** This includes an HTML comment, a TODO, a note that a page is deprecated but still opens, a reminder to fix something later, and any internal status. Put that reminder in the Jira ticket.
+
+**Screen narration is forbidden.** Do not write that the page title matches the menu item, that a control shows a count, that a button sits beside another control, that a selection stays selected on the next page, that a column or a menu item exists, or that a field is required when the form already marks it.
+
+```
+Wrong: The page title is Cloud Home Page. In the Cloud menu, the item is Home Page.
+Wrong: Each control shows how many entries are included. Clear filters sits beside them.
+Wrong: The list opens with the regions from the scope still selected.
+Wrong: The list has a Columns control and a Region column.
+Wrong: The row menu also contains Edit tags and Delete.
+Wrong: The field is required.
+Wrong: The counter shows that one of the five networks is added.
+```
+
+```
+Right: Set the scope with Projects and Regions.
+Right: Turn on Show out of stock to list types that are unavailable in the selected region.
+Right: Up to five networks can be added.
+Right: A port on the public pool does not have a Floating IP column.
+```
+
+The login user, a default, a limit, a disabled action, and the error a dialog returns stay. The label does not already say those.
+
 ### Do not narrate the reader's reaction
 
 Do not frame technical behavior through an assumed user reaction or editorial commentary.
@@ -1031,10 +1058,15 @@ full content structure. Use inline cross-links within the article text where the
 
 - Spell out whole numbers zero through nine in body text: "three regions", "nine nodes"
 - Use digits for 10 and above: "10 instances", "128 nodes"
-- Always use digits for: measurements, limits, port numbers, version numbers, API values
+- Always use digits for measurements, limits, port numbers, version numbers, and API values
 - Always include a space between a number and its unit: "128 GB", "10 Gbps", "30 s"
 - Unit symbols do not take a plural: "10 MB", not "10 MBs"
-- Use a comma for numbers with four or more digits: "1,000 requests", "10,000 records"
+- In a number of four or more digits, separate groups of three with a comma, counting from the decimal point to the left: "1,000 requests", "10,000 records", "1,000,000 calls"
+- Use a period as the decimal sign: "0.50", "€0.04". Do not group digits to the right of the decimal point.
+- The currency symbol does not change either sign. Write "€1,000.50" and "$0.044" with the same comma and the same period.
+- Write an exact count in digits: "1,000,000,000 requests per month". Words are for an approximate number: "approximately 1.5 billion requests", "thousands of files".
+- Do not abbreviate a count as K, M, or B. Write "1,000", "1,000,000", and "1,000,000,000".
+- Do not add the comma to a year, a port, an IP address, an HTTP status, an error code, a version, an identifier, a value in code or in a URL, a resolution name such as 4K or 1080p, a pixel size written as width x height, a number copied from a request or a response, or a number that repeats a label the product shows.
 
 ---
 

@@ -42,7 +42,7 @@ Do not use username/password login — it will not work on this account.
 
 The SSO login requires one manual step from the user. Follow this sequence:
 
-1. Navigate to `https://auth.gcore.com/login/signin`
+1. Navigate to `https://portal.gcore.com/auth/signin`
 2. Click **SSO**
 3. Enter `gcore.com` in the "Work domain" field and press Enter
 4. Microsoft login page appears — enter `sergey.kostichev@gcore.com` and click **Next**
