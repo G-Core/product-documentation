@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – CDN API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: e3bd64a85389
+  version: 3d6edf77f9ae
 servers:
 - url: https://api.gcore.com
 tags:
@@ -2420,7 +2420,7 @@ paths:
       tags:
       - Logs uploader
       summary: Change target
-      description: Change logs uploader target.
+      description: 'Change logs uploader target. If the target has a credential and the request changes where logs are delivered (FTP or SFTP `hostname`, S3 `endpoint`, an HTTP action URL that no stored action URL matches, Azure Blob `endpoint` or `account_name`, SLS `endpoint` or `region`), the request must send the credential again: the password or private key, secret access key, account key, or token (for HTTP, sending `auth` as null also works). Otherwise the request fails with 400.'
       parameters:
       - name: id
         in: path
@@ -2499,7 +2499,7 @@ paths:
       tags:
       - Logs uploader
       summary: Change target
-      description: Change logs uploader target partially.
+      description: 'Change logs uploader target partially. If the target has a credential and the request changes where logs are delivered (FTP or SFTP `hostname`, S3 `endpoint`, an HTTP action URL that no stored action URL matches, Azure Blob `endpoint` or `account_name`, SLS `endpoint` or `region`), the request must send the credential again: the password or private key, secret access key, account key, or token (for HTTP, sending `auth` as null also works). Otherwise the request fails with 400.'
       parameters:
       - name: id
         in: path
@@ -11837,6 +11837,7 @@ components:
       allOf:
       - $ref: '#/components/schemas/BaseHTTPAuth'
       - type: object
+        nullable: true
         properties:
           config:
             $ref: '#/components/schemas/HTTPAuthTokenConfig'
@@ -16065,7 +16066,7 @@ components:
 
             The maximum duration is any equivalent to `1y`.
           format: nginx time
-          pattern: ^\d+(ms|s|m|h|d|w|M|y)?$
+          pattern: ^(0|[1-9]\d{0,18})(s|m|h|d|w|M|y)?$
       required:
       - enabled
       - value
@@ -16168,7 +16169,7 @@ components:
             Possible values:
             - **Adds * as the Access-Control-Allow-Origin header value** - Content will be uploaded for requests from any domain.
             `"value": ["*"]`
-            - **Adds "$http_origin" as the Access-Control-Allow-Origin header value if the origin matches one of the listed domains** - Content will be uploaded only for requests from the domains specified in the field.
+            - **Adds "$http_origin" as the Access-Control-Allow-Origin header value if the origin matches one of the listed domains** - Content will be uploaded only for requests from the domains specified in the field. The listed domains together cannot be longer than 2048 bytes.
             `"value": ["example.com", "example.org"]`
             - **Adds "$http_origin" as the Access-Control-Allow-Origin header value** - Content will be uploaded for requests from any domain, and the domain from which the request was sent will be added to the "Access-Control-Allow-Origin" header in the response.
             `"value": ["$http_origin"]`
@@ -16354,19 +16355,20 @@ components:
 
             The maximum duration is any equivalent to `1y`.
           format: nginx time
-          pattern: ^\d+(ms|s|m|h|d|w|M|y)?$
+          pattern: ^(0|[1-9]\d{0,18})(ms|s|m|h|d|w|M|y)?$
         custom_values:
           type: object
           additionalProperties:
             type: string
             format: nginx time
-            pattern: ^\d+(ms|s|m|h|d|w|M|y)?$
+            pattern: ^(0|[1-9]\d{0,18})(ms|s|m|h|d|w|M|y)?$
           description: |-
             A MAP object representing the caching time for a response with a specific response code.
 
             These settings have a higher priority than the `value` and `default` fields.
             With `default`, they apply only if an origin server does not set a caching time with `Cache-Control` or `X-Accel-Expires` headers.
 
+            - Use a response code from 100 to 599 as a key, written as three digits.
             - Use `any` key to specify caching time for response codes not covered by `value`, `default`, or other `custom_values` keys.
             - Use `0s` value to disable caching for a specific response code.
           format: '{status_code or any}: {nginx time}'
@@ -16383,7 +16385,7 @@ components:
 
             The maximum duration is any equivalent to `1y`.
           format: nginx time
-          pattern: ^\d+(ms|s|m|h|d|w|M|y)?$
+          pattern: ^(0|[1-9]\d{0,18})(ms|s|m|h|d|w|M|y)?$
       required:
       - enabled
       example:
@@ -16538,7 +16540,10 @@ components:
         body:
           type: string
           maxLength: 255
-          description: URL for redirection or text.
+          description: |-
+            URL for redirection or text.
+
+            Control characters other than line feed, carriage return and tab are not allowed.
         time_interval:
           type: object
           nullable: true
@@ -16865,7 +16870,7 @@ components:
             maxLength: 255
             format: ipv4net or ipv6net
           description: |-
-            List of IP addresses with a subnet mask.
+            List of IP addresses with a subnet mask. IPv6 zone IDs (`%`) are not allowed.
 
             The meaning of the parameter depends on `policy_type` value:
             - **allow** - List of IP addresses for which access is prohibited.
@@ -17737,7 +17742,9 @@ components:
           type: string
           maxLength: 255
           description: |-
-            Path for the Rewrite option.
+            Path for the Rewrite option: a regular expression and a replacement, separated by a space.
+
+            The regular expression cannot contain named groups, and the replacement cannot end with a single `\`.
 
             Example:
             - `/(.*) /media/$1`
@@ -18311,7 +18318,7 @@ components:
 
             Restrictions:
             - **Header name** - Maximum 128 symbols, may contain Latin letters (A-Z, a-z), numbers (0-9), dashes, and underscores.
-            - **Header value** - Maximum 512 symbols, may contain letters (a-z), numbers (0-9), spaces, and symbols (`~!@#%%^&*()-_=+ /|\";:?.,><{}[]). Must start with a letter, number, asterisk or {.
+            - **Header value** - Maximum 512 symbols, may contain letters (a-z), numbers (0-9), spaces, and symbols (`~!@#%^&*()-_=+ /|";:?.,><{}[]). Must start with a letter, number, asterisk or {.
       required:
       - enabled
       - value
@@ -18325,7 +18332,10 @@ components:
     staticRequestHeaders:
       type: object
       nullable: true
-      description: Custom HTTP Headers for a CDN server to add to request. Up to fifty custom HTTP Headers can be specified.
+      description: |-
+        Custom HTTP Headers for a CDN server to add to request. Up to fifty custom HTTP Headers can be specified.
+
+        Some header names are reserved and cannot be set.
       properties:
         enabled:
           $ref: '#/components/schemas/enabled-3'
@@ -18336,7 +18346,7 @@ components:
 
             Restrictions:
             - **Header name** - Maximum 255 symbols, may contain Latin letters (A-Z, a-z), numbers (0-9), dashes, and underscores.
-            - **Header value** - Maximum 512 symbols, may contain letters (a-z), numbers (0-9), spaces, and symbols (`~!@#%%^&*()-_=+ /|\";:?.,><{}[]). Must start with a letter, number, asterisk or {.
+            - **Header value** - Maximum 512 symbols, may contain letters (a-z), numbers (0-9), spaces, and symbols (`~!@#%^&*()-_=+ /|";:?.,><{}[]). Must start with a letter, number, asterisk or {.
           additionalProperties:
             type: string
       required:
@@ -18381,7 +18391,7 @@ components:
 
                   Restrictions:
                   - Maximum 512 symbols.
-                  - Letters (a-z), numbers (0-9), spaces, and symbols (`~!@#%%^&*()-_=+ /|\";:?.,><{}[]).
+                  - Letters (a-z), numbers (0-9), spaces, and symbols (`~!@#%^&*()-_=+ /|";:?.,><{}[]).
                   - Must start with a letter, number, asterisk or {.
                   - Multiple values can be added.
               always:
@@ -18670,6 +18680,8 @@ components:
 
             You can provide exact User-Agent strings or regular expressions. Regular expressions must start
             with `~` (case-sensitive) or `~*` (case-insensitive).
+
+            The values `default`, `include`, `hostnames` and `volatile` are reserved and cannot be used.
 
             Use an empty string `""` to allow/deny access when the User-Agent header is empty.
       required:
