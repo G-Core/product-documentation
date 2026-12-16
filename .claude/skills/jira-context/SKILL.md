@@ -119,7 +119,7 @@ Check the ticket status against this table:
 | Backlog | YES |
 | To Do | YES |
 | Reopened | YES |
-| In Progress | NO — someone else is working |
+| In Progress | YES when the assignee is the owner of the Jira API token. NO when the assignee is a different person or the ticket has no assignee. |
 | In Review | NO — already submitted for review |
 | Blocked | NO — on hold |
 | BLOCKED- Need Info | NO — waiting for SME answer |
@@ -128,6 +128,8 @@ Check the ticket status against this table:
 | Cancelled | NO |
 
 **If status is not in the YES list — do not classify the ticket.**
+
+In Progress is decided by the assignee, not by the status name. The owner of the Jira API token is the `accountId` from `atlassianUserInfo` on the Atlassian connection for this site. Compare it with the assignee `accountId`. The same account means classify the ticket and start the work. A different account, or no assignee, means do not classify. Do not use JQL `currentUser()`: `jira_search_jql_tool` returns HTTP 410 on this server.
 
 Append a row: Category `-`, Decision `BLOCKED`, Reason the status reason. Then report to the user:
 ```
