@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Cloud API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: 427c0a001b18
+  version: 3c218bbbf5e8
 servers:
 - url: https://api.gcore.com
 paths:
@@ -67364,6 +67364,34 @@ components:
       - type.desc
       title: CostReportOrderByChoices
       type: string
+    CostReportParentV2Serializer:
+      description: The resource that the row belongs to.
+      properties:
+        resource_id:
+          description: ID of the parent resource
+          example: 066e202a-fc9a-43f2-a74d-be34afbee5c9
+          examples:
+          - 066e202a-fc9a-43f2-a74d-be34afbee5c9
+          format: uuid
+          title: Resource Id
+          type: string
+        resource_type:
+          anyOf:
+          - enum:
+            - baremetal
+            - instance
+            - volume
+            type: string
+          - type: 'null'
+          description: Type of the parent resource. Null for an external IP
+          examples:
+          - baremetal
+          title: Resource Type
+      required:
+      - resource_id
+      - resource_type
+      title: CostReportParentV2Serializer
+      type: object
     CostReportPriceDisplayStatus:
       enum:
       - error
@@ -67386,10 +67414,15 @@ components:
           anyOf:
           - type: string
           - type: 'null'
-          description: Name of the resource
+          description: Name of the resource. For egress traffic, this is the server name. For external IPs, this is the IP address.
           examples:
           - bm-amsterdam-1fe6
           title: Name
+        parent:
+          anyOf:
+          - $ref: '#/components/schemas/CostReportParentV2Serializer'
+          - type: 'null'
+          description: 'The parent resource: the server of egress traffic, a volume or an external IP, the source volume of a snapshot. Null when there is no parent.'
         tags:
           anyOf:
           - items:
@@ -67413,7 +67446,7 @@ components:
           - format: uuid
             type: string
           - type: 'null'
-          description: UUID of the resource
+          description: UUID of the resource. For egress traffic and external IPs, this is the port ID.
           examples:
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           title: Uuid
@@ -67423,6 +67456,7 @@ components:
       - name
       - flavor
       - tags
+      - parent
       title: CostReportResourceV2Serializer
       type: object
     CostReportResourcesRequestSerializer:
