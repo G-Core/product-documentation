@@ -70,14 +70,14 @@ In Progress is decided by the assignee, not by the status name. The owner of the
 
 ## Blocker detection in comments
 
-Before starting work, scan all comments for:
+Before starting work, scan all comments for a person who says to wait:
 - "wait for..." / "waiting for..."
-- "not ready" / "on hold"
+- "on hold"
 - "blocked by..." / "depends on..."
-- "feature not released" / "not in production"
-- Any indication work should not start yet
 
-If blocking comments are found — stop and report to the user.
+A person saying that means stop and report to the user.
+
+An agent readiness comment is not that person. "not ready", "feature not released", "not in production", and "preproduction only" in that comment are not a stop. Continue. If no published sentence is false, cancel the ticket. Production does not make the missing sentence false.
 
 ---
 
