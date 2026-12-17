@@ -12,6 +12,6 @@ Affected users: FastEdge customers on a plan that includes Database.
 Release evidence: On 2026-12-16 the preprod portal created a database, connected it to an HTTP application under the Binding main, and showed that one application uses it. A CDN application form has no Database section.
 Open verification: none
 Source tickets/PRs: none
-Documentation links: fastedge/database/use-a-database.mdx
+Documentation links: fastedge/database/overview.mdx, fastedge/database/create-and-use-a-database.mdx, fastedge/database/sql-queries.mdx, fastedge/database/manage-a-database.mdx
 Duplicate check: not found
 Published entry: null
