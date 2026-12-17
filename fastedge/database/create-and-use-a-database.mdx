@@ -1,0 +1,98 @@
+---
+title: Get started with Database
+sidebarTitle: Get started
+description: Create a database, connect it to a FastEdge HTTP application, and verify access.
+---
+
+To access a database from a FastEdge HTTP application, connect it through the Customer Portal and assign a Binding name. Your application uses this name to execute SQL queries without managing database credentials or connection strings.
+
+<Warning>
+  Database is in beta, with no SLA or backups. Data can be lost, and deleting a database permanently removes its contents.
+</Warning>
+
+## Create a database
+
+1. In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **FastEdge** > **Database**.
+
+2. Click **Create database**.
+
+3. Enter a **Database name** (`my-database`). A **Comment** is optional.
+
+4. Select **I accept the beta terms** and click **Create database**.
+
+<Frame>![Create database dialog with the name, comment, and beta terms](/images/docs/fastedge/database/create-and-use-a-database/create-database.png)</Frame>
+
+The name can contain letters, numbers, hyphens, and underscores, must start and end with a letter or number, and cannot exceed 128 characters.
+
+Once created, the database appears in the list with the status **Available**.
+
+<Note>
+  During the beta, each account can have one database. If **Create database** is unavailable, the plan does not include databases yet.
+</Note>
+
+## Connect to an HTTP application
+
+To make the database available to your application:
+
+1. Open the HTTP application in the Customer Portal.
+
+2. Navigate to **Data & storage**.
+
+3. Click **Connect database**.
+
+4. Choose the database and enter a **Binding** (`main`).
+
+5. Click **Save changes**.
+
+<Frame>![HTTP application connected to a database using the main Binding](/images/docs/fastedge/database/create-and-use-a-database/connect-database.png)</Frame>
+
+The Binding identifies the connection within your application code. You can assign different names when connecting the same database to multiple HTTP applications.
+
+For a new application, configure the database before you click **Save and deploy**, as described in the [HTTP&nbsp;application&nbsp;guide](/fastedge/getting-started/get-started-http).
+
+## Execute SQL queries
+
+Use the `fastedge::db/sql` module to execute queries from your application's request handler. Open the database inside the handler, not at the top level of the file, to avoid a build-time error.
+
+A new database has no tables. This handler checks that the Binding opens and PostgreSQL answers:
+
+```javascript
+import { SqlDatabase } from 'fastedge::db/sql';
+
+addEventListener('fetch', (event) => {
+  event.respondWith((async () => {
+    const db = SqlDatabase.open('main');
+    const { rows } = await db.query('SELECT 1 AS ok');
+    return Response.json(rows);
+  })());
+});
+```
+
+To retrieve a record from an existing `users` table, call `readUser` from that handler after `SqlDatabase.open('main')`:
+
+```javascript
+async function readUser(db) {
+  const userId = 1;
+  const { rows } = await db.query(
+    'SELECT id, email FROM users WHERE id = $1',
+    [userId],
+  );
+  return rows;
+}
+```
+
+The `$1` placeholder receives the value of `userId`, keeping the value separate from the SQL statement. The returned `rows` contain the matching records as objects keyed by column name.
+
+You can use the same method for `INSERT`, `UPDATE`, `DELETE`, and other PostgreSQL statements.
+
+For query parameters, results, transactions, batch execution, and error handling, continue with [SQL&nbsp;queries](/fastedge/database/sql-queries).
+
+If you modified your application code, rebuild and publish the updated binary as described in [application&nbsp;management](/fastedge/manage-apps).
+
+## Check the connection
+
+To confirm that the database is connected, open the application's **Data & storage** tab and check the configured Binding.
+
+To verify SQL access, call the endpoint that runs `SELECT 1 AS ok` and inspect its response.
+
+If the application reports a database configuration error, check that the Binding name in your code matches the name configured in **Data & storage**.
