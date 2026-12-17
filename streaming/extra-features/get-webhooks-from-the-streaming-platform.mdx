@@ -108,7 +108,7 @@ Stopped stream:
 
 ## Webhooks for VOD
 
-VOD webhooks use `type: video` for create and status updates, and `type: video_delete` when a video is deleted.
+VOD webhooks use `type: video` when a video is created and each time its status changes, and `type: video_delete` when a video is deleted.
 
 | Webhook type | Status | Description |
 |--------------|--------|-------------|
@@ -116,12 +116,14 @@ VOD webhooks use `type: video` for create and status updates, and `type: video_d
 | `video` | `pending` | Source file has been received and is being transcoded. |
 | `video` | `viewable` | Playback is already available (not all qualities and codecs are ready, so transcoding is still ongoing). |
 | `video` | `ready` | All qualities and codecs are processed and available for playback. |
-| `video` | `error` | Upload or processing failed; check the `error` field. |
+| `video` | `error` | Upload or processing failed. The webhook does not include the error text; get it from the `error` field in the [video&nbsp;details](/api-reference/streaming/videos/get-video). |
 | `video_delete` | Current video status | Video entity was deleted. |
 
 A full description of each status is in [VOD&nbsp;statuses](/streaming/video-hosting/vod-status).
 
-### VOD create and update
+### VOD status changes
+
+VOD webhooks report a video's creation, its status changes, and its deletion. Changing the name, `client_user_id`, or `client_entity_data` of a video sends no webhook.
 
 The `converted_videos[].status` field tracks each rendition independently of the top-level `status`.
 
@@ -134,10 +136,13 @@ The `converted_videos[].status` field tracks each rendition independently of the
 | **duration**         | int         | Duration of the video in milliseconds                                      |
 | **stream_id**        | int \| null | Stream ID if it was recorded from a live stream, otherwise `null`          |
 | **status**           | string      | Processing status of the video: `empty`, `pending`, `viewable`, `ready`, `error` |
+| **client_user_id**   | int \| null | Optional client-defined user ID, `null` if not provided                    |
+| **client_entity_data** | string \| null | Optional client metadata, a string of up to 4096 characters that can hold serialized JSON; `null` if not provided |
+| **origin_url**       | string \| null | URL of the source file the video was created from, `null` if there is none |
 | **converted_videos** | array       | List of transcoded renditions with details                                 |
 | └─ **name**          | string      | Rendition label (e.g., `vod1080p`)                                         |
 | └─ **status**        | string      | Rendition status                       |
-| └─ **mp4_url**       | string      | Direct URL for a rendition in MP4 format                                   |
+| └─ **mp4_url**       | string \| null | Direct URL for a rendition in MP4 format; `null` until the rendition is `complete` |
 
 
 VOD processing statuses in the API reference:
@@ -158,6 +163,9 @@ Video upload started:
       "duration": 43989,
       "stream_id": null,
       "status": "empty",
+      "client_user_id": 10000001,
+      "client_entity_data": "{\"order_id\": \"A-1001\", \"tags\": [\"demo\"]}",
+      "origin_url": "https://example.com/videos/football_videoplayback_720.mp4",
       "converted_videos": []
     }
   }
@@ -176,6 +184,9 @@ Video becomes viewable while some renditions are still processing:
       "duration": 43989,
       "stream_id": null,
       "status": "viewable",
+      "client_user_id": 10000001,
+      "client_entity_data": "{\"order_id\": \"A-1001\", \"tags\": [\"demo\"]}",
+      "origin_url": "https://example.com/videos/football_videoplayback_720.mp4",
       "converted_videos": [
         {
           "name": "4029_h264_720p",
@@ -185,12 +196,12 @@ Video becomes viewable while some renditions are still processing:
         {
           "name": "4014_hevc_720p",
           "status": "processing",
-          "mp4_url": "https://102748.gvideo.io/videos/102748_bJkptcIp9a5wrowz/qid4014v1_hevc_1620_720.mp4"
+          "mp4_url": null
         },
         {
           "name": "3999_av1_720p",
           "status": "processing",
-          "mp4_url": "https://102748.gvideo.io/videos/102748_bJkptcIp9a5wrowz/qid3999v1_av1_1350_720.mp4"
+          "mp4_url": null
         }
       ]
     }
@@ -201,7 +212,7 @@ Video becomes viewable while some renditions are still processing:
 
 ### VOD delete
 
-A webhook with type `video_delete` fires when a video is deleted via API or portal. It carries the video ID, slug, name, status at the time of deletion, and deletion timestamp.
+A webhook with type `video_delete` fires when a video is deleted via API or portal. It carries the video ID, slug, name, status at the time of deletion, the latest `client_user_id`, `client_entity_data`, and `origin_url` values, and the deletion timestamp.
 
 
 
@@ -211,6 +222,9 @@ A webhook with type `video_delete` fires when a video is deleted via API or port
 | **slug**       | string      | Public identifier used in playback URLs                                     |
 | **name**       | string      | Video name                                                                  |
 | **status**     | string      | Processing status of the video                   |
+| **client_user_id** | int \| null | Optional client-defined user ID, `null` if not provided                 |
+| **client_entity_data** | string \| null | Optional client metadata, a string of up to 4096 characters that can hold serialized JSON; `null` if not provided |
+| **origin_url** | string \| null | URL of the source file the video was created from, `null` if there is none |
 | **deleted_at** | timestamp   | ISO-8601 UTC timestamp of when the deletion was committed in the system     |
 
 **Example:**
@@ -224,6 +238,9 @@ A webhook with type `video_delete` fires when a video is deleted via API or port
       "slug": "bJkptcIp9a5wrowz",
       "name": "football_videoplayback_720",
       "status": "ready",
+      "client_user_id": 10000001,
+      "client_entity_data": "{\"order_id\": \"A-1001\", \"tags\": [\"demo\"]}",
+      "origin_url": "https://example.com/videos/football_videoplayback_720.mp4",
       "deleted_at": "2025-09-16T13:50:42.000Z"
     }
   }
