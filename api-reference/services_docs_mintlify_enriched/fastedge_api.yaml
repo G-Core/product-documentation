@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
   title: Gcore OpenAPI – FastEdge API
-  version: 97dfbf1dceba
+  version: 5ff87039102d
 servers:
 - url: https://api.gcore.com
 tags:
@@ -20,6 +20,8 @@ tags:
   name: Secrets
 - description: Key-value edge storage for apps
   name: Edge Storage
+- description: PostgreSQL databases for apps
+  name: Databases
 paths:
   /fastedge/v1/apps:
     get:
@@ -207,7 +209,7 @@ paths:
             schema:
               $ref: '#/components/schemas/app'
         description: App details
-        required: false
+        required: true
       responses:
         '200':
           content:
@@ -454,7 +456,7 @@ paths:
             schema:
               $ref: '#/components/schemas/app'
         description: App details
-        required: false
+        required: true
       responses:
         '200':
           content:
@@ -563,7 +565,7 @@ paths:
                 - status
                 type: object
         description: App details
-        required: false
+        required: true
       responses:
         '200':
           content:
@@ -1152,6 +1154,366 @@ paths:
           	}
           	fmt.Printf("%+v\n", binaryShort.ID)
           }
+  /fastedge/v1/db:
+    get:
+      description: List databases of the account, ordered by ID.
+      operationId: listUserDbs
+      parameters:
+      - description: Filter databases by application ID. Returns only databases bound to this app.
+        in: query
+        name: app_id
+        required: false
+        schema:
+          format: int64
+          minimum: 1
+          type: integer
+      - description: Maximum number of databases to return per page
+        example: 50
+        in: query
+        name: limit
+        required: false
+        schema:
+          default: 50
+          maximum: 1000
+          minimum: 1
+          type: integer
+      - description: Number of databases to skip for pagination
+        example: 0
+        in: query
+        name: offset
+        required: false
+        schema:
+          default: 0
+          minimum: 0
+          type: integer
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  count:
+                    description: Total number of databases
+                    type: integer
+                  dbs:
+                    items:
+                      $ref: '#/components/schemas/user_db_info'
+                    type: array
+                required:
+                - count
+                - dbs
+                type: object
+          description: Returns paginated list of databases
+        '404':
+          description: Requested resource not found
+        '501':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Databases are not configured
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Service unavailable
+      summary: List databases
+      tags:
+      - Databases
+      x-permissions:
+        action: read
+        domain:
+        - customer
+        entities:
+        - key: app_id
+          key_type: app_id
+          optional: true
+        resource: store
+    post:
+      description: Create a new PostgreSQL database for the account.
+      operationId: addUserDb
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/user_db'
+        description: Database details
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                properties:
+                  id:
+                    description: The unique identifier of the database.
+                    format: int64
+                    type: integer
+                required:
+                - id
+                type: object
+          description: Database created successfully, returns its unique ID
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Bad request
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Database with this name already exists
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Database count limit exceeded for this client, or the client's plan does not allow databases
+        '501':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Databases are not configured
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Service unavailable
+      summary: Create a new database
+      tags:
+      - Databases
+      x-audit:
+        entity_id_field: id
+        entity_id_source: response_body
+        entity_type: fastedge_database
+        event: Database added
+        log_body: false
+      x-permissions:
+        action: create
+        domain:
+        - customer
+        resource: store
+  /fastedge/v1/db/{db_id}:
+    delete:
+      description: |-
+        Permanently delete the database and all its data.
+        Active connections to the database are terminated. This action cannot be undone.
+      operationId: delUserDb
+      parameters:
+      - description: Id of the database
+        in: path
+        name: db_id
+        required: true
+        schema:
+          format: int64
+          type: integer
+      responses:
+        '204':
+          description: Database successfully deleted
+        '404':
+          description: Not found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/conflictError'
+          description: Database is bound to apps
+        '501':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Databases are not configured
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Service unavailable
+      summary: Delete a database
+      tags:
+      - Databases
+      x-audit:
+        entity_id_field: db_id
+        entity_id_source: request_path
+        entity_type: fastedge_database
+        event: Database deleted
+        log_body: false
+      x-permissions:
+        action: delete
+        domain:
+        - customer
+        entities:
+        - key: db_id
+          key_type: db_id
+        resource: store
+    put:
+      description: Change the name and the comment of the database.
+      operationId: updateUserDb
+      parameters:
+      - description: Id of the database
+        in: path
+        name: db_id
+        required: true
+        schema:
+          format: int64
+          type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/user_db'
+        description: Database details
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user_db_info'
+          description: Database updated successfully, returns updated database
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Bad request
+        '404':
+          description: Not found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Database with this name already exists
+        '501':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Databases are not configured
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Service unavailable
+      summary: Update a database
+      tags:
+      - Databases
+      x-audit:
+        entity_id_field: db_id
+        entity_id_source: request_path
+        entity_type: fastedge_database
+        event: Database changed
+        log_body: false
+      x-permissions:
+        action: update
+        domain:
+        - customer
+        entities:
+        - key: db_id
+          key_type: db_id
+        resource: store
+  /fastedge/v1/db/{db_id}/query:
+    post:
+      description: |-
+        Run SQL against the database and return the result of the last statement.
+        The request body is the SQL itself, up to 65536 characters. It may contain several statements separated by
+        semicolons, they are executed in a single transaction, unless the SQL has its own transaction control
+        statements (`BEGIN`, `COMMIT`, `ROLLBACK`), which are obeyed.
+        Each statement may run for up to 2 seconds, the whole request for up to 10 seconds.
+        The returned rows may take up to 1 MB in total, counted as JSON objects with column names as keys
+        whatever the `format` is: the rows that do not fit are not returned and `truncated` is `true`. If a single
+        row takes more than 1 MB, either counted this way or as PostgreSQL sends it for any statement of the SQL,
+        the request fails with 400. The changes the SQL has made may be saved even if the request fails this way.
+        SQL containing `statement_timeout`, `set_config`, `RESET ALL` or `DISCARD ALL` is rejected.
+        Only one request at a time may run against the database.
+      operationId: queryUserDb
+      parameters:
+      - description: Id of the database
+        in: path
+        name: db_id
+        required: true
+        schema:
+          format: int64
+          type: integer
+      - description: |-
+          Format of the result rows:
+          - `object` - each row is an object with column names as keys
+          - `flat` - each row is an array of values, column names are returned separately
+        in: query
+        name: format
+        required: false
+        schema:
+          default: object
+          enum:
+          - object
+          - flat
+          type: string
+      requestBody:
+        content:
+          text/plain:
+            schema:
+              maxLength: 65536
+              type: string
+        description: SQL to run
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user_db_query_result'
+          description: SQL executed successfully, returns the result of the last statement
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user_db_query_error'
+          description: SQL is rejected or failed, a statement timed out, or the database is suspended
+        '404':
+          description: Not found
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Another request is running against the database
+        '501':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Databases are not configured
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Service unavailable
+        '504':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+          description: Request timed out
+      summary: Run SQL against a database
+      tags:
+      - Databases
+      x-permissions:
+        action: update
+        domain:
+        - customer
+        entities:
+        - key: db_id
+          key_type: db_id
+        resource: store_data
   /fastedge/v1/kv:
     get:
       description: |-
@@ -1527,6 +1889,7 @@ paths:
             schema:
               $ref: '#/components/schemas/kv_store'
         description: Store details
+        required: true
       responses:
         '200':
           content:
@@ -1903,7 +2266,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/client'
+                allOf:
+                - $ref: '#/components/schemas/client'
+                - properties:
+                    capabilities:
+                      $ref: '#/components/schemas/client_capabilities'
+                  required:
+                  - capabilities
+                  type: object
           description: Returns current client status, limits, and quota information
         '400':
           content:
@@ -3396,6 +3766,7 @@ components:
           enum:
           - kafka
           - none
+          x-omitempty: true
         debug:
           type: boolean
           writeOnly: true
@@ -3444,6 +3815,30 @@ components:
           description: Application edge stores
           additionalProperties:
             $ref: '#/components/schemas/app_store'
+        dbs:
+          type: object
+          description: Application databases
+          additionalProperties:
+            $ref: '#/components/schemas/app_db'
+    app_db:
+      type: object
+      description: Application database
+      required:
+      - id
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: The identifier of the database
+        name:
+          type: string
+          readOnly: true
+          x-go-type-skip-optional-pointer: true
+          description: The name of the database
+        comment:
+          type: string
+          readOnly: true
+          description: A description of the database
     app_secret_short:
       type: object
       description: Application secret short description
@@ -3725,6 +4120,20 @@ components:
           readOnly: true
           type: string
           description: Plan name
+    client_capabilities:
+      type: object
+      description: Features available to the client
+      required:
+      - database
+      - kv
+      properties:
+        database:
+          type: integer
+          format: int64
+          description: Maximum size of a database in bytes allowed by the client's plan (0 if the plan does not allow databases)
+        kv:
+          type: boolean
+          description: Whether KV stores are enabled for the client
     conflictError:
       type: object
       required:
@@ -4186,6 +4595,7 @@ components:
             time - time picker  
             secret - references a secret  
             store - references an edge store  
+            db - references a database  
             bool - boolean toggle  
             json - JSON editor or multiline text area with JSON validation  
             enum - dropdown/select with allowed values defined via parameter metadata
@@ -4196,6 +4606,7 @@ components:
           - time
           - secret
           - store
+          - db
           - bool
           - json
           - enum
@@ -4239,6 +4650,98 @@ components:
         owned:
           type: boolean
           description: Is the template owned by user?
+    user_db:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          description: A name of the database
+          minLength: 1
+          maxLength: 255
+        comment:
+          type: string
+          description: A description of the database
+    user_db_info:
+      type: object
+      required:
+      - id
+      - name
+      - status
+      - app_count
+      - size
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: The unique identifier of the database
+        name:
+          type: string
+          description: A name of the database
+        comment:
+          type: string
+          description: A description of the database
+        status:
+          type: integer
+          description: |-
+            Status of the database:
+            - 1 - enabled
+            - 5 - suspended
+        app_count:
+          type: integer
+          description: The number of applications that use this database
+          x-omitempty: false
+        size:
+          type: integer
+          format: int64
+          description: Total database size in bytes
+    user_db_query_error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+          description: Error message
+        code:
+          type: string
+          description: PostgreSQL error code (SQLSTATE), if the error is returned by the database
+        position:
+          type: integer
+          description: Position of the error in the SQL, in characters starting from 1, if known
+    user_db_query_result:
+      type: object
+      description: Result of the last statement of the executed SQL
+      required:
+      - rows
+      - rows_affected
+      - truncated
+      properties:
+        columns:
+          type: array
+          description: |-
+            Names of the result columns, only in `flat` format. Duplicate names get a numeric suffix
+            (`id`, `id_2`).
+          items:
+            type: string
+        rows:
+          type: array
+          description: |-
+            Result rows, at most 100. In `object` format each row is an object with column names as keys,
+            in `flat` format each row is an array of values in the order of `columns`.
+            Integer and floating-point values are returned as numbers, booleans as booleans, NULL as `null`,
+            values of all other types (and `NaN`, `Infinity`, `-Infinity`) as strings in PostgreSQL text form.
+          items: {}
+        rows_affected:
+          type: integer
+          format: int64
+          description: |-
+            Number of rows returned or affected by the statement. It is the total number of rows, even
+            if `rows` is truncated.
+        truncated:
+          type: boolean
+          description: True if the statement returned more rows than `rows` has
   securitySchemes:
     APIKey:
       description: |-
@@ -4257,5 +4760,6 @@ x-tagGroups:
   - Stats
   - Secrets
   - Edge Storage
+  - Databases
 security:
 - APIKey: []
