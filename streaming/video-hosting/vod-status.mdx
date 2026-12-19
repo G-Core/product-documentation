@@ -4,7 +4,7 @@ sidebarTitle: "Status VOD"
 description: Video lifecycle and statuses explained, from empty and pending through viewable and ready, with rendition progress and error handling.
 ---
 
-Playback can start while a video is still transcoding. The status moves from `empty` to `pending`, then to `viewable` once one rendition is complete, and to `ready` when every rendition is complete. A processing failure sets the status to `error`, while an upload or source-check failure can leave the status at `empty` and put the cause in the `error` field.
+Playback can start while a video is still transcoding. The status moves from `empty` to `pending`, then to `viewable` once one rendition is complete, and to `ready` when every rendition is complete. A processing failure, an upload failure, or a source-check failure sets the status to `error` and puts the cause in the `error` field.
 
 ## Video status
 
@@ -47,15 +47,15 @@ A response while processing is still in progress:
 }
 ```
 
-If the upload or the source check fails, the video stays `empty` and `error` explains why. A non-video file or a dropped connection is the usual cause. Re-upload from the origin, or delete the entity and create it again with a video file.
+If the upload or the source check fails, the status is `error` and the `error` field explains why. A non-video file or a dropped connection is the usual cause. Re-upload from the origin, or delete the entity and create it again with a video file.
 
 ```json
 {
   "id": 1002,
   "name": "Gcore Demo",
   "description": "Video copied from an external S3 Storage",
-  "status": "empty",
-  "error": "File Invalid",
+  "status": "error",
+  "error": "Video file has empty streams.",
   "origin_url": "https://demo-files.gvideo.io/hls/master.m3u8",
   "converted_videos": []
 }
@@ -100,18 +100,18 @@ The transcoder expects pixel format, color range, and codec parameters to stay s
 | Unable to analyze the origin file               | File structure could not be parsed. Confirm the input format |
 | Unable to validate video file                   | File validation failed. Confirm the input format |
 | Video file has codec parameters issue           | Codec parameters are unsupported or changed inside the file. Keep codec, pixel format, and color range stable throughout the full source |
-| Video file has empty streams                    | No video streams detected in the file. Validate the content before upload |
+| Video file has empty streams.                   | No video streams detected in the file. Validate the content before upload |
 | Video file is invalid                           | The file is not a recognized format or container. Verify the input format |
 | Clips                                           |                                                                                         |
 | Requested encoding duration exceeds clip length | Requested clip duration exceeds the actual file duration. Review the start and end range |
 | Limits                                          |                                                                                         |
 | The storage limit has been exceeded             | Storage or encoding quota exceeded. Contact support to increase the limits |
 | Migration from external origin                  |                                                                                         |
-| Access to the origin is forbidden               | `origin_url` requires authentication but failed. Check the URL and `origin_http_headers` |
+| Access to the requested resource is forbidden.  | `origin_url` requires authentication but failed. Check the URL and `origin_http_headers` |
 | Connection reset by peer                        | `origin_url` exists but the external server dropped the connection |
 | Network timeout occurred                        | `origin_url` exists but the external server did not respond |
-| The downloaded file is incomplete               | The file download started but finished incomplete. Validate the URL and the source server |
-| The requested origin was not found              | `origin_url` points to a non-existent HTTP resource. Verify the URL |
+| The downloaded file is incomplete.              | The file download started but finished incomplete. Validate the URL and the source server |
+| The requested resource was not found on the server. | `origin_url` points to a non-existent HTTP resource. Verify the URL |
 
 A `viewable` video can still carry an `error` on one rendition. The [Viewable&nbsp;demo](#viewable-demo) plays that case, and [VOD&nbsp;issues](/streaming/faq/vod-issues) lists the same failures in the portal.
 
