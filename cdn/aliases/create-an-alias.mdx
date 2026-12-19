@@ -1,0 +1,84 @@
+---
+title: Create a CDN alias
+sidebarTitle: Create
+description: Create a CDN alias hostname with its own SSL certificate and point DNS to the linked CDN resource.
+---
+
+Before creating an [alias](/cdn/aliases/overview), confirm that an existing [CDN&nbsp;resource](/cdn/getting-started/create-a-cdn-resource/create-a-cdn-resource) is available and that you can update the customer's DNS records. The certificate method determines when you can switch traffic:
+
+| Scenario | Certificate method |
+| --- | --- |
+| A new hostname that can point to the CDN now | DNS first (HTTP-01) |
+| A live hostname that must keep HTTPS when traffic switches | Certificate first (DNS-01) |
+| An existing certificate that covers the hostname | Own certificate |
+
+When aliases on that resource return different content for the same path, include `$http_x_cdn_real_host` in the [cache&nbsp;key](/cdn/cdn-resource-options/cache/modify-cache-key) before you point DNS.
+
+## Configure the hostname
+
+The hostname stays on the CDN resource you select here.
+
+<Steps>
+  <Step title="Open the form">
+    In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **CDN** > **Aliases** and click **Create alias**.
+
+    <Frame>![Aliases page with the Create alias button](/images/docs/cdn/aliases/create-an-alias/aliases-page.png)</Frame>
+  </Step>
+
+  <Step title="Enter the hostname and resource">
+    Enter the customer hostname in **Hostname** and select the **CDN resource** that will deliver its content. Moving the hostname to another resource later means deleting this entry and creating a new one.
+
+    <Frame>![Create alias form with Hostname and CDN resource](/images/docs/cdn/aliases/create-an-alias/hostname-and-resource.png)</Frame>
+  </Step>
+
+  <Step title="Choose an SSL certificate">
+    Select **Let's Encrypt** for automatic issuance. Rate limits may delay certificates when many hostnames are added at once, but the hostname is still created and becomes **Active** once its certificate is issued.
+
+    Select **Own certificate** to attach one already stored on the account. It must cover the hostname and can serve HTTPS immediately. To upload a certificate, click **Add certificate**.
+
+    <Frame>![SSL certificate choice on the Create alias form](/images/docs/cdn/aliases/create-an-alias/ssl-certificate.png)</Frame>
+
+    <Frame>![Own certificate selected on the Create alias form](/images/docs/cdn/aliases/create-an-alias/own-certificate.png)</Frame>
+  </Step>
+
+  <Step title="Choose the validation method">
+    If you selected **Let's Encrypt**, choose when certificate validation takes place:
+
+    - **DNS first (HTTP-01)** is the default. Issuance begins after the hostname points to the CDN and its CNAME resolves. Until the certificate is ready, only HTTP is available.
+    - **Certificate first (DNS-01)** validates the hostname before traffic is switched, so an existing site can keep HTTPS during the transition.
+
+    <Frame>![Certificate validation options on the Create alias form](/images/docs/cdn/aliases/create-an-alias/certificate-validation.png)</Frame>
+  </Step>
+
+  <Step title="Click **Create alias**">
+    The alias page opens with the DNS records for the method you selected.
+  </Step>
+</Steps>
+
+## Point DNS to the CDN
+
+Every method uses a traffic CNAME to direct requests to the CDN. Copy **Name** (the hostname) and **Target** (the CDN CNAME) from the alias page to the DNS provider. When you add that record depends on the certificate method.
+
+### DNS first (HTTP-01)
+
+Add the traffic CNAME now. Requests to `/.well-known/acme-challenge/` must reach the CDN, so do not block or redirect that path in the resource settings.
+
+The status stays **HTTP only** until the certificate is issued, then changes to **Active**.
+
+<Frame>![HTTP-01 alias page with the traffic CNAME](/images/docs/cdn/aliases/create-an-alias/http-01-dns.png)</Frame>
+
+### Certificate first (DNS-01)
+
+Before switching traffic, add a separate CNAME for certificate validation. **Name** is `_acme-challenge` followed by the hostname. **Target** is the validation value shown on the alias page. Keep this record, because renewals use it.
+
+Once the certificate is ready and you want to switch traffic, add the traffic CNAME above.
+
+<Frame>![DNS-01 alias page with the validation CNAME and the traffic CNAME](/images/docs/cdn/aliases/create-an-alias/dns-01-dns.png)</Frame>
+
+### Own certificate
+
+Add the traffic CNAME shown on the alias page. No separate validation record is required.
+
+<Frame>![Own certificate alias page with the traffic CNAME](/images/docs/cdn/aliases/create-an-alias/own-certificate-dns.png)</Frame>
+
+Pause delivery, change the validation method, replace the certificate, or delete the hostname in [Manage&nbsp;aliases](/cdn/aliases/manage-aliases).

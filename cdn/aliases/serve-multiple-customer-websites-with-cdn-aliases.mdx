@@ -1,0 +1,115 @@
+---
+title: Serve multiple customer websites with CDN aliases
+sidebarTitle: Customer sites with aliases
+description: Deliver several customer websites through one CDN resource using aliases, separate certificates, Host forwarding, and an isolated cache key.
+---
+
+Multiple customer websites can share one [CDN&nbsp;resource](/cdn/getting-started/create-a-cdn-resource/create-a-cdn-resource) while keeping separate hostnames and SSL certificates. When their content differs, the origin must identify each website by hostname, and the cache must use that hostname to keep responses separate. The verified setup separates responses that differ by hostname and URL.
+
+<Warning>
+The default cache key does not include the alias hostname. After one customer fills `/index.html`, another alias on the same resource can receive that cached body. Add the original hostname to the cache key before customer traffic uses the shared resource.
+</Warning>
+
+## Step 1. Route origin responses by hostname
+
+Each customer site needs a different response on the same path `/index.html`. The application reads the `Host` header, returns that customer's page, and rejects an unknown hostname. Allow inbound HTTP on the origin in a [security&nbsp;group](/cloud/networking/add-and-configure-a-firewall). A [virtual&nbsp;instance](/cloud/virtual-instances/create-an-instance) can run the origin below.
+
+```python
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        host = (self.headers.get("Host") or "").split(":")[0].lower()
+        if host == "shop.customer-a.example":
+            body, code = b"customer-a /index.html", 200
+        elif host == "store.customer-b.example":
+            body, code = b"customer-b /index.html", 200
+        else:
+            body, code = ("unknown host: " + host).encode(), 404
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Cache-Control", "public, max-age=120")
+        self.end_headers()
+        self.wfile.write(body)
+
+HTTPServer(("0.0.0.0", 80), Handler).serve_forever()
+```
+
+Confirm that a direct request with each customer `Host` returns that customer's body:
+
+```bash
+curl -sS -D - -H "Host: shop.customer-a.example" http://ORIGIN_IP/index.html
+curl -sS -D - -H "Host: store.customer-b.example" http://ORIGIN_IP/index.html
+```
+
+The first response body is `customer-a /index.html`. The second is `customer-b /index.html`.
+
+## Step 2. Create the shared CDN resource
+
+Create one CDN resource and set the origin to the address from Step 1. An [origin&nbsp;group](/cdn/add-an-origin-group) holds that origin for every alias attached later. Pull over HTTP when the origin has no TLS certificate. The resource hostname is only the shared delivery endpoint; customer hostnames are added as aliases in Step 5.
+
+<Frame>![CDN resources list with the Create CDN resource button](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/cdn-resources-list.png)</Frame>
+
+<Frame>![Create resource form with the domain field](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/create-resource-domain.png)</Frame>
+
+<Frame>![Origin section of the create resource form](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/create-resource-origin.png)</Frame>
+
+## Step 3. Forward the hostname and split cache
+
+Turn on **Change Host header** and select **Forward Host header**, so CDN servers send the hostname the viewer requested. The origin then receives `shop.customer-a.example` or `store.customer-b.example` instead of the origin IP or the resource hostname. The [Host&nbsp;header](/cdn/cdn-resource-options/http-headers/configure-and-check-the-host-header) setting is shared by every alias on the resource.
+
+<Frame>![Host header settings with Forward Host header selected](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/host-header.png)</Frame>
+
+Turn on **Cache key modification** and add `$request_uri` and `$http_x_cdn_real_host`. The saved key joins those variables as `$request_uri$http_x_cdn_real_host`. The second variable is the original hostname, so `/index.html` on one alias is a different cached object from `/index.html` on another. [Cache&nbsp;key&nbsp;modification](/cdn/cdn-resource-options/cache/modify-cache-key) also disables purge by pattern while it stays on. Wait until the saved settings reach the edge before the checks in Step 6.
+
+<Frame>![Cache key modification with the request URI and original hostname](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/cache-key.png)</Frame>
+
+## Step 4. Enable HTTPS on the resource
+
+Turn on **Enable HTTPS** on the linked CDN resource. While that option was off, an alias with its own certificate did not complete the TLS handshake. Saving **Enable HTTPS** requires a certificate on the resource; that certificate is separate from the certificate on each alias. After HTTPS was enabled, each alias presented the certificate attached to that alias. Attach the resource certificate with the [HTTPS&nbsp;delivery](/cdn/ssl-certificates/add-an-ssl-certificate-to-deliver-content-over-https) procedure.
+
+<Frame>![SSL settings with Enable HTTPS and a custom certificate](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/enable-https.png)</Frame>
+
+## Step 5. Connect each customer hostname
+
+Create one alias per customer hostname and link it to the resource from Step 2. Attach an [own&nbsp;certificate](/cdn/ssl-certificates/configure-your-own-ssl-certificate) that covers that hostname. [Create&nbsp;an&nbsp;alias](/cdn/aliases/create-an-alias) records the hostname, the certificate, and the traffic CNAME. Let's Encrypt issuance for a new or live hostname is in that same alias procedure. With an own certificate, point the traffic CNAME to the CDN once the alias is ready.
+
+<Frame>![Aliases list with customer hostnames linked to one CDN resource](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/aliases-list.png)</Frame>
+
+<Frame>![Create alias form with Hostname and CDN resource](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/create-alias.png)</Frame>
+
+<Frame>![Own certificate selected on the Create alias form](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/create-alias-own-certificate.png)</Frame>
+
+<Frame>![Alias page showing the linked CDN resource](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/alias-overview.png)</Frame>
+
+<Frame>![Alias DNS records with the traffic CNAME name and target](/images/docs/cdn/aliases/serve-multiple-customer-websites-with-cdn-aliases/alias-dns.png)</Frame>
+
+Caching, origin, Host header, and cache key stay on the resource. The hostname, certificate, and DNS records stay with the alias. Pause, replace, or delete one alias in [Manage&nbsp;aliases](/cdn/aliases/manage-aliases) without changing the other hostnames.
+
+## Step 6. Confirm that the sites stay separate
+
+After the traffic CNAME resolves, request `/index.html` on each hostname twice. Each response must return that hostname's body. A repeated request can be a cache hit. With an empty cache, the first request is a miss and the second is a hit.
+
+```bash
+curl -sS -D - -o customer-a-1.txt https://shop.customer-a.example/index.html
+curl -sS -D - -o customer-b-1.txt https://store.customer-b.example/index.html
+curl -sS -D - -o customer-a-2.txt https://shop.customer-a.example/index.html
+curl -sS -D - -o customer-b-2.txt https://store.customer-b.example/index.html
+```
+
+`customer-a-1.txt` and `customer-a-2.txt` contain `customer-a /index.html`. `customer-b-1.txt` and `customer-b-2.txt` contain `customer-b /index.html`. A later request for the same hostname can show `Cache: HIT`. With an empty cache, the first pair shows `Cache: MISS` and the second pair shows `Cache: HIT`.
+
+Check that each hostname presents its own certificate:
+
+```bash
+echo | openssl s_client -connect shop.customer-a.example:443 -servername shop.customer-a.example 2>/dev/null | openssl x509 -noout -ext subjectAltName
+echo | openssl s_client -connect store.customer-b.example:443 -servername store.customer-b.example 2>/dev/null | openssl x509 -noout -ext subjectAltName
+```
+
+The first certificate lists `shop.customer-a.example`. The second lists `store.customer-b.example`. A hostname that is not an alias on the resource must not return either customer's page.
+
+## Expected outcome
+
+Two customer hostnames resolve to the same CDN resource, each with its own certificate. The origin selects the site from the forwarded hostname, and the cache keeps `/index.html` separate for each alias. A change to caching, origin, Host header, or cache key applies to every alias on that resource.
+
+If a hostname returns another customer's page, check that **Forward Host header** is on and that the cache key includes `$http_x_cdn_real_host`. If HTTPS fails on an alias whose certificate is ready, check that HTTPS is enabled on the linked resource.
