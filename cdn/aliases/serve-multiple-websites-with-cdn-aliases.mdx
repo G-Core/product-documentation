@@ -4,7 +4,9 @@ sidebarTitle: Multiple websites with aliases
 description: Deliver several websites through one CDN resource using aliases, separate certificates, Host forwarding, and an isolated cache key.
 ---
 
-Multiple websites can share one [CDN&nbsp;resource](/cdn/getting-started/create-a-cdn-resource/create-a-cdn-resource) while keeping separate hostnames and SSL certificates. When their content differs, the origin must identify each website by hostname, and the cache must use that hostname to keep responses separate. The verified setup separates responses that differ by hostname and URL.
+With CDN aliases, you can deliver different websites through a shared [CDN&nbsp;resource](/cdn/getting-started/create-a-cdn-resource/create-a-cdn-resource), each with its own hostname and SSL certificate. To prevent content from being mixed between sites, configure the origin to route requests by hostname and include that hostname in the cache key.
+
+The hostnames `shop.customer-a.example` and `store.customer-b.example` are placeholders. Replace them with your own domains in the Python origin, the `curl` commands, and the certificate checks. Public DNS and HTTPS checks do not work with `.example` names.
 
 <Warning>
 The default cache key does not include the alias hostname. After one hostname fills `/index.html`, another alias on the same resource can receive that cached body. Add the original hostname to the cache key before traffic uses the shared resource.
@@ -66,7 +68,7 @@ Turn on **Cache key modification** and add `$request_uri` and `$http_x_cdn_real_
 
 ## Step 4. Enable HTTPS on the resource
 
-Turn on **Enable HTTPS** on the linked CDN resource. While that option was off, an alias with its own certificate did not complete the TLS handshake. Saving **Enable HTTPS** requires a certificate on the resource; that certificate is separate from the certificate on each alias. After HTTPS was enabled, each alias presented the certificate attached to that alias. Attach the resource certificate with the [HTTPS&nbsp;delivery](/cdn/ssl-certificates/add-an-ssl-certificate-to-deliver-content-over-https) procedure.
+Enable HTTPS on the CDN resource and attach its certificate. This is required for aliases to serve HTTPS using their own certificates. Saving **Enable HTTPS** requires a certificate on the resource; that certificate is separate from the certificate on each alias. Attach the resource certificate with the [HTTPS&nbsp;delivery](/cdn/ssl-certificates/add-an-ssl-certificate-to-deliver-content-over-https) procedure.
 
 <Frame>![SSL settings with Enable HTTPS and a custom certificate](/images/docs/cdn/aliases/serve-multiple-websites-with-cdn-aliases/enable-https.png)</Frame>
 
@@ -100,7 +102,7 @@ Caching, origin, Host header, and cache key stay on the resource. The hostname, 
 
 ## Step 6. Confirm that the sites stay separate
 
-After the traffic CNAME resolves, request `/index.html` on each hostname twice. Each response must return that hostname's body. A repeated request can be a cache hit. With an empty cache, the first request is a miss and the second is a hit.
+After the traffic CNAME resolves, request `/index.html` on each hostname twice. Each response must return that hostname's body.
 
 ```bash
 curl -sS -D - -o customer-a-1.txt https://shop.customer-a.example/index.html
@@ -109,7 +111,7 @@ curl -sS -D - -o customer-a-2.txt https://shop.customer-a.example/index.html
 curl -sS -D - -o customer-b-2.txt https://store.customer-b.example/index.html
 ```
 
-`customer-a-1.txt` and `customer-a-2.txt` contain `customer-a /index.html`. `customer-b-1.txt` and `customer-b-2.txt` contain `customer-b /index.html`. A later request for the same hostname can show `Cache: HIT`. With an empty cache, the first pair shows `Cache: MISS` and the second pair shows `Cache: HIT`.
+`customer-a-1.txt` and `customer-a-2.txt` contain `customer-a /index.html`. `customer-b-1.txt` and `customer-b-2.txt` contain `customer-b /index.html`. A later request for the same hostname can show `Cache: HIT` when that response is cached.
 
 Check that each hostname presents its own certificate:
 
