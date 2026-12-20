@@ -1,0 +1,53 @@
+---
+title: Integrate a CDN resource with SocialEngine
+sidebarTitle: SocialEngine
+description: Configure a Gcore CDN resource with SocialEngine to cache and deliver static JavaScript and CSS files through a custom HTTPS domain.
+---
+
+SocialEngine can rewrite static file URLs to a CDN base URL. Configure a Gcore CDN resource to cache and deliver JavaScript, CSS, and other supported static files from a location closer to site visitors.
+
+<Info>
+These instructions apply to self-hosted SocialEngine 6.7 and later. Back up the site files and database before changing performance settings.
+</Info>
+
+<Steps>
+  <Step title="Prepare the CDN resource">
+    In the Gcore Customer Portal, create a [CDN&nbsp;resource](/cdn/cdn-resources/create-a-cdn-resource) with the SocialEngine site as its origin.
+
+    Add a [custom&nbsp;domain](/cdn/cdn-resource-options/general/create-and-set-a-custom-domain-for-the-content-delivery-via-cdn) — `cdn.example.com` — and enable HTTPS. Confirm that the CDN domain can retrieve a representative CSS or JavaScript file from the origin.
+  </Step>
+
+  <Step title="Open Performance & Caching">
+    Sign in to the SocialEngine Control Panel and navigate to **Settings** > **Performance & Caching**.
+  </Step>
+
+  <Step title="Set the static file base URL">
+    In **Static File Base URL**, enter the complete HTTPS URL for the custom CDN domain — `https://cdn.example.com`.
+
+    Do not add a trailing slash.
+
+    <Frame>
+      ![Static File Base URL set to a documentation-safe CDN domain](/images/docs/cdn/integrations/integrate-cdn-with-cms/integrate-cdn-resource-with-socialengine/integrate-cdn-resource-with-socialengine-image1.png)
+    </Frame>
+  </Step>
+
+  <Step title="Save and flush the cache">
+    Select **Flush cache?**, and then select **Save Changes**.
+  </Step>
+
+  <Step title="Verify CDN delivery">
+    Open the site in a private browser window. Open the browser developer tools, select **Network**, and reload the page.
+
+    Filter requests by `cdn.example.com`. Confirm that JavaScript and CSS files use the CDN URL and return successful HTTP responses.
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+When static files fail to load from the CDN hostname, the cause is usually a missing origin path, an origin connectivity error, a TLS or CORS block, a cache that still serves the previous URL, or a file type that SocialEngine does not rewrite.
+
+- For a `404` response, confirm that each requested path exists on the origin and can be retrieved through the CDN domain.
+- For a `502` response, check the origin hostname, pull protocol, port, and host header in the CDN resource.
+- If the browser blocks requests, confirm that the CDN domain has a valid TLS certificate and returns the required CORS headers.
+- If old asset URLs remain visible, select **Flush cache?**, save the settings again, and [purge&nbsp;CDN&nbsp;cache](/cdn/clear-cdn-resource-cache-by-url-pattern-or-all).
+- If only some files use the CDN, the setting applies to static files supported by SocialEngine. Custom absolute URLs and plugin-generated paths might require separate configuration.
