@@ -26,7 +26,7 @@ Start with two independent Cloud servers so that the website does not depend on 
 
 In the [security&nbsp;group](/cloud/networking/add-and-configure-a-firewall), allow inbound TCP 22 from the administrator address and inbound TCP 80 from that address and from the [CDN&nbsp;addresses](/cdn/getting-started/configure-an-origin/add-cdn-servers-to-the-origin-acl-whitelist). The default security group can block HTTP until that rule is added. The later direct origin checks request `PRIMARY_PUBLIC_IP` and `BACKUP_PUBLIC_IP` from the administrator computer, so keep TCP 80 open to that address until those checks finish. After the checks, restrict TCP 80 to the CDN addresses.
 
-<Frame>![Virtual instances list with primary and backup origin servers and their public addresses](/images/docs/cdn/keep-a-website-available-when-an-origin-fails/two-origin-vms.png)</Frame>
+<Frame>![Virtual instances list with primary and backup origin servers and their public addresses](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/two-origin-vms.png)</Frame>
 
 After both instances are running, connect to them over [SSH](/cloud/virtual-instances/connect/connect-to-your-instance-via-ssh) and record their public IP addresses. Those addresses go into the origin group.
 
@@ -110,13 +110,13 @@ In **CDN** > **Origin groups**, click **Add origin group** and name it `website-
 
 Keep `PRIMARY_PUBLIC_IP` **Active** and enabled. Set `BACKUP_PUBLIC_IP` to **Use origin as a backup**, also leaving it enabled. This keeps the backup out of normal traffic while making it available for failover. Two **Active** origins would share regular requests instead.
 
-<Frame>![Primary origin with Active selected](/images/docs/cdn/keep-a-website-available-when-an-origin-fails/origin-active.png)</Frame>
+<Frame>![Primary origin with Active selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/origin-active.png)</Frame>
 
-<Frame>![Backup origin with Use origin as a backup selected](/images/docs/cdn/keep-a-website-available-when-an-origin-fails/origin-backup.png)</Frame>
+<Frame>![Backup origin with Use origin as a backup selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/origin-backup.png)</Frame>
 
 Enable **Use next upstream** and keep `error` and `timeout` as retry conditions. The portal first selects its default retry set; remove every condition except those two. Stopping Nginx on the primary server later causes a connection error that allows the CDN to retry the request against the backup. Role and retry controls are on the [load&nbsp;balancing](/cdn/origin-groups/configure-load-balancing-and-failover) form.
 
-<Frame>![Use next upstream with error and timeout selected](/images/docs/cdn/keep-a-website-available-when-an-origin-fails/retry-error-timeout.png)</Frame>
+<Frame>![Use next upstream with error and timeout selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/retry-error-timeout.png)</Frame>
 
 Click **Add group**.
 
@@ -124,7 +124,7 @@ Click **Add group**.
 
 The origin group now controls which server handles requests, but it is not connected to a public hostname yet. Create a [CDN&nbsp;resource](/cdn/getting-started/create-a-cdn-resource/create-a-cdn-resource) for `cdn-origin-ha.example.com` and select `website-ha-origins` as its origin group. Because both Nginx servers listen on port 80 without TLS, set **Origin pull protocol** to **HTTP**. Visitors connect to the CDN over HTTPS, which the next step configures.
 
-<Frame>![CDN resource with HTTP origin pull and the origin group selected](/images/docs/cdn/keep-a-website-available-when-an-origin-fails/cdn-origin-group.png)</Frame>
+<Frame>![CDN resource with HTTP origin pull and the origin group selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/cdn-origin-group.png)</Frame>
 
 If the creation form does not attach the existing group, create the resource, then select `website-ha-origins` in **Pull content from** and click **Save changes**.
 
@@ -150,7 +150,7 @@ With the website accessible through the CDN, cache its files at the edge to redu
 
 In the CDN resource settings, enable **CDN caching** and select **Origin controlled** so the CDN follows those response headers. Click **Save changes** before running the tests. Cache lifetime controls are in [CDN&nbsp;caching](/cdn/cdn-resource-options/cache/specify-cache-lifetime-on-a-cdn-resource-or-origin).
 
-<Frame>![CDN caching enabled with Origin controlled selected](/images/docs/cdn/keep-a-website-available-when-an-origin-fails/cdn-caching.png)</Frame>
+<Frame>![CDN caching enabled with Origin controlled selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/cdn-caching.png)</Frame>
 
 Before testing failover, turn off **Enable always online**. Otherwise the CDN might return stale content after an origin failure, which makes it harder to tell whether a response came from the cache or the backup server. Ordinary caching stays on. Always Online is the [stale&nbsp;cache](/cdn/cdn-resource-options/cache/always-online-provide-the-stale-cache-if-the-origin-is-unavailable) option.
 
