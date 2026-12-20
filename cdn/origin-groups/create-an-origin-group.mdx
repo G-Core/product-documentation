@@ -1,0 +1,859 @@
+---
+title: Create an origin group
+sidebarTitle: Create
+description: Create a CDN origin group with a URL, S3 bucket, or FastEdge application and attach it to a CDN resource.
+---
+
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
+
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>An origin group names the servers, buckets, or FastEdge applications the CDN uses to fetch content for a [CDN&nbsp;resource](/cdn/getting-started/create-a-cdn-resource/create-a-cdn-resource). A URL origin can be a hostname or an IP address.</p>
+
+<p>A hostname must resolve in public DNS.</p>
+
+<p>The Origin groups page creates a group that you attach to a resource afterwards. One origin is enough to save the group.</p>
+
+<Steps>
+  <Step title="Open the origin groups page">
+    In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **CDN** > **Origin groups**.
+
+    <Frame>![Origin groups page with the Add origin group button](/images/docs/cdn/origin-groups/create-an-origin-group/origin-groups-page.png)</Frame>
+  </Step>
+
+  <Step title="Open the creation form">
+    Click **Add origin group**.
+  </Step>
+
+  <Step title="Enter the origin group name">
+    Enter a unique **Origin group name**.
+  </Step>
+
+  <Step title="Configure the origin">
+    Select **URL**, **S3 storage**, or **FastEdge**, then fill in the fields for that type.
+
+    **URL**
+
+    Enter the origin hostname or IP address in **Origin source**, without `http://` or `https://`. Leave **Use default port** selected for ports 80 and 443, or clear it and enter another port. **Host header override** is optional; when it is empty, the CDN sends the [Host&nbsp;header](/cdn/cdn-resource-options/http-headers/configure-and-check-the-host-header) from the resource settings.
+
+    <Frame>![URL origin form with Origin source and Host header override](/images/docs/cdn/origin-groups/create-an-origin-group/url-origin.png)</Frame>
+
+    **S3 storage**
+
+    Select **Gcore**, **Amazon**, or **Other**. Gcore Object Storage does not take access keys, and egress from that storage to the CDN is not billed.
+
+    <Warning>
+    Without Origin Shielding, each cache miss on a CDN node sends a request to the S3 bucket. Enable [Origin&nbsp;Shielding](/cdn/cdn-resource-options/general/enable-and-configure-origin-shielding) to send those misses through a shared shield cache.
+    </Warning>
+
+    For **Gcore**, select a **Storage** and a **Bucket**, or use **Create storage** and **Create bucket** in those lists. Only Standard storage is supported.
+
+    <Frame>![Gcore S3 origin form with Storage and Bucket lists](/images/docs/cdn/origin-groups/create-an-origin-group/gcore-s3.png)</Frame>
+
+    For **Amazon**, enter the **Access Key ID**, **Secret access key**, **AWS region**, and **Bucket name**. **Host header override** is optional.
+
+    <Frame>![Amazon S3 origin form with access keys, region, and bucket name](/images/docs/cdn/origin-groups/create-an-origin-group/amazon-s3.png)</Frame>
+
+    For **Other**, enter the storage **Hostname**, **Access Key ID**, **Secret access key**, **Bucket name**, and optionally **Region (optional)** and **Host header override**. The hostname must resolve in public DNS.
+
+    <Frame>![Other S3 origin form with hostname, keys, region, and bucket name](/images/docs/cdn/origin-groups/create-an-origin-group/other-s3.png)</Frame>
+
+    **FastEdge**
+
+    In **FastEdge application**, select an enabled HTTP application, or create one with [FastEdge&nbsp;apps](/fastedge/getting-started/create-fastedge-apps) when the list is empty.
+
+    <Frame>![FastEdge origin form with the FastEdge application list](/images/docs/cdn/origin-groups/create-an-origin-group/fastedge.png)</Frame>
+  </Step>
+
+  <Step title="Save the origin group">
+    Click **Add group**.
+  </Step>
+</Steps>
+
+## Attach the origin group
+
+<p>A group created on the Origin groups page starts serving traffic after a CDN resource uses it.</p>
+
+<Info>
+Changing the origin group does not update the Host header. Set the [Host&nbsp;header](/cdn/cdn-resource-options/http-headers/configure-and-check-the-host-header) on the resource separately.
+</Info>
+
+<Steps>
+  <Step title="Open the resource settings">
+    Navigate to **CDN** > **CDN resources** and click the resource **CNAME**.
+  </Step>
+
+  <Step title="Select the origin group">
+    In **Pull content from**, select the group in **Origin group**.
+
+    <Frame>![Resource settings with the Origin group list in Pull content from](/images/docs/cdn/origin-groups/create-an-origin-group/attach-origin-group.png)</Frame>
+  </Step>
+
+  <Step title="Save the resource">
+    Click **Save changes**.
+  </Step>
+</Steps>
+
+## Create from resource settings
+
+<p>You can also create a group from the CDN resource settings. The new group appears in **Origin group**. Select it and save the resource to use that group.</p>
+
+<Steps>
+  <Step title="Open the resource settings">
+    Navigate to **CDN** > **CDN resources** and click the resource **CNAME**.
+  </Step>
+
+  <Step title="Open the creation form">
+    In **Pull content from**, click **Add group**.
+  </Step>
+
+  <Step title="Save the origin group">
+    Enter a unique **Origin group name**, select **URL**, **S3 storage**, or **FastEdge**, fill in the origin, and click **Add group**.
+  </Step>
+
+  <Step title="Attach the origin group">
+    In **Origin group**, select the new group and click **Save changes**.
+  </Step>
+</Steps>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>Create an origin group with a URL, an S3 bucket, or a FastEdge application, then attach the group to a CDN resource. A URL hostname must resolve in public DNS.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required.
+</Info>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+```
+
+## Create and attach a URL origin group
+
+<p>Create the group, then attach the returned ID to a CDN resource. The steps show the fields that each request requires.</p>
+
+### Step 1. Create a URL origin group
+
+<p>Send the origin hostname or IP in `sources[].source`, and append `:port` when the origin does not use port 80 or 443. `host_header_override` sets the Host header for that origin only.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `name` | Yes | Unique group label |
+| `sources[].source` | Yes | Origin domain or IP without `http://` or `https://` |
+| `sources[].enabled` | No | Whether the CDN can pull from this origin |
+| `sources[].host_header_override` | No | Host header for this origin |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    og = client.cdn.origin_groups.create(
+        name="my-origin-group",
+        sources=[{"source": "example.com", "enabled": True}],
+    )
+    print(og.id, og.name)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        og, err := client.CDN.OriginGroups.New(ctx, cdn.OriginGroupNewParams{
+            OfNoneAuth: &cdn.OriginGroupNewParamsBodyNoneAuth{
+                Name: "my-origin-group",
+                Sources: []cdn.OriginGroupNewParamsBodyNoneAuthSourceUnion{
+                    {OfHostSource: &cdn.OriginGroupNewParamsBodyNoneAuthSourceHostSource{
+                        Source:  "example.com",
+                        Enabled: gcore.Bool(true),
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.ID, og.Name)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cdn/origin_groups" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group",
+        "sources": [
+          {"source": "example.com", "enabled": true}
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 201:</p>
+
+    ```json
+    {
+      "id": 10001,
+      "name": "my-origin-group",
+      "sources": [
+        {
+          "source": "example.com",
+          "backup": false,
+          "enabled": true
+        }
+      ],
+      "has_related_resources": false
+    }
+    ```
+  </Tab>
+</Tabs>
+
+### Step 2. Attach the origin group
+
+<p>Set `originGroup` on the CDN resource to the group ID from Step 1. Changing that field does not change the resource Host header.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `originGroup` | Yes | Origin group ID |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    resource = client.cdn.cdn_resources.update(
+        resource_id=12345,
+        origin_group=10001,
+    )
+    print(resource.id, resource.origin_group)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        resource, err := client.CDN.CDNResources.Update(ctx, 12345, cdn.CDNResourceUpdateParams{
+            OriginGroup: gcore.Int(10001),
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(resource.ID, resource.OriginGroup)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cdn/resources/12345" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"originGroup": 10001}'
+    ```
+
+    <p>The API returns HTTP 200. The `originGroup` field is the attached group ID:</p>
+
+    ```json
+    {
+      "id": 12345,
+      "cname": "cdn.example.com",
+      "originGroup": 10001
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## S3 origin group
+
+<p>An S3 source uses `origin_type` `s3` and a `config` object, with `s3_type` set to `gcore`, `amazon`, or `other`. The [create&nbsp;origin&nbsp;group](/api-reference/cdn/origins/create-origin-group) request returns HTTP 201, and responses mask access keys.</p>
+
+### Gcore Object Storage
+
+<p>Set `s3_type` to `gcore`, then send `storage_id` and `s3_bucket_name` for an active Standard storage. Access keys and `host_header_override` are not used.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `s3_type` | Yes | `gcore` |
+| `storage_id` | Yes | Object Storage ID |
+| `s3_bucket_name` | Yes | Bucket that already exists in that storage |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    storage = next(iter(client.storage.object_storages.list()))
+    bucket = next(iter(client.storage.object_storages.buckets.list(int(storage.id))))
+
+    og = client.cdn.origin_groups.create(
+        name="my-origin-group-gcore",
+        sources=[
+            {
+                "origin_type": "s3",
+                "enabled": True,
+                "config": {
+                    "s3_type": "gcore",
+                    "storage_id": int(storage.id),
+                    "s3_bucket_name": bucket.name,
+                },
+            }
+        ],
+    )
+    print(og.id, og.name)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+        "github.com/G-Core/gcore-go/storage"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        storages, err := client.Storage.ObjectStorages.List(ctx, storage.ObjectStorageListParams{})
+        if err != nil {
+            panic(err)
+        }
+        buckets, err := client.Storage.ObjectStorages.Buckets.List(
+            ctx,
+            storages.Results[0].ID,
+            storage.ObjectStorageBucketListParams{},
+        )
+        if err != nil {
+            panic(err)
+        }
+
+        og, err := client.CDN.OriginGroups.New(ctx, cdn.OriginGroupNewParams{
+            OfNoneAuth: &cdn.OriginGroupNewParamsBodyNoneAuth{
+                Name: "my-origin-group-gcore",
+                Sources: []cdn.OriginGroupNewParamsBodyNoneAuthSourceUnion{
+                    {OfS3Source: &cdn.OriginGroupNewParamsBodyNoneAuthSourceS3Source{
+                        OriginType: "s3",
+                        Enabled:    gcore.Bool(true),
+                        Config: cdn.OriginGroupNewParamsBodyNoneAuthSourceS3SourceConfig{
+                            S3Type:       "gcore",
+                            StorageID:    gcore.Int(storages.Results[0].ID),
+                            S3BucketName: buckets.Results[0].Name,
+                        },
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.ID, og.Name)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cdn/origin_groups" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group-gcore",
+        "sources": [
+          {
+            "origin_type": "s3",
+            "enabled": true,
+            "config": {
+              "s3_type": "gcore",
+              "storage_id": 1234,
+              "s3_bucket_name": "cdn-content"
+            }
+          }
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 201. The source `config` includes `s3_type`, `storage_id`, and `s3_bucket_name`.</p>
+  </Tab>
+</Tabs>
+
+### Amazon S3
+
+<p>Set `s3_type` to `amazon` and send the required `s3_region`. `host_header_override` is optional.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `s3_type` | Yes | `amazon` |
+| `s3_region` | Yes | AWS region of the bucket |
+| `s3_bucket_name` | Yes | Bucket name |
+| `s3_access_key_id` | Yes | Access key ID |
+| `s3_secret_access_key` | Yes | Secret access key |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    og = client.cdn.origin_groups.create(
+        name="my-origin-group-amazon",
+        sources=[
+            {
+                "origin_type": "s3",
+                "enabled": True,
+                "config": {
+                    "s3_type": "amazon",
+                    "s3_region": "eu-west-1",
+                    "s3_bucket_name": "my-bucket",
+                    "s3_access_key_id": "EXAMPLEFODNN7EXAMPLE",
+                    "s3_secret_access_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                },
+            }
+        ],
+    )
+    print(og.id, og.name)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        og, err := client.CDN.OriginGroups.New(ctx, cdn.OriginGroupNewParams{
+            OfNoneAuth: &cdn.OriginGroupNewParamsBodyNoneAuth{
+                Name: "my-origin-group-amazon",
+                Sources: []cdn.OriginGroupNewParamsBodyNoneAuthSourceUnion{
+                    {OfS3Source: &cdn.OriginGroupNewParamsBodyNoneAuthSourceS3Source{
+                        OriginType: "s3",
+                        Enabled:    gcore.Bool(true),
+                        Config: cdn.OriginGroupNewParamsBodyNoneAuthSourceS3SourceConfig{
+                            S3Type:            "amazon",
+                            S3Region:          gcore.String("eu-west-1"),
+                            S3BucketName:      "my-bucket",
+                            S3AccessKeyID:     gcore.String("EXAMPLEFODNN7EXAMPLE"),
+                            S3SecretAccessKey: gcore.String("wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"),
+                        },
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.ID, og.Name)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cdn/origin_groups" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group-amazon",
+        "sources": [
+          {
+            "origin_type": "s3",
+            "enabled": true,
+            "config": {
+              "s3_type": "amazon",
+              "s3_region": "eu-west-1",
+              "s3_bucket_name": "my-bucket",
+              "s3_access_key_id": "EXAMPLEFODNN7EXAMPLE",
+              "s3_secret_access_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+            }
+          }
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 201. Access keys in the response are masked.</p>
+  </Tab>
+</Tabs>
+
+### Other S3 storage
+
+<p>Set `s3_type` to `other`. `s3_storage_hostname` is required and must resolve in public DNS, while `s3_region` and `host_header_override` are optional.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `s3_type` | Yes | `other` |
+| `s3_storage_hostname` | Yes | Storage hostname |
+| `s3_bucket_name` | Yes | Bucket name |
+| `s3_access_key_id` | Yes | Access key ID |
+| `s3_secret_access_key` | Yes | Secret access key |
+| `s3_region` | No | Storage region |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    og = client.cdn.origin_groups.create(
+        name="my-origin-group-other",
+        sources=[
+            {
+                "origin_type": "s3",
+                "enabled": True,
+                "config": {
+                    "s3_type": "other",
+                    "s3_storage_hostname": "example.com",
+                    "s3_bucket_name": "my-bucket",
+                    "s3_access_key_id": "EXAMPLEKEYID01",
+                    "s3_secret_access_key": "examplesecretkey16",
+                },
+            }
+        ],
+    )
+    print(og.id, og.name)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        og, err := client.CDN.OriginGroups.New(ctx, cdn.OriginGroupNewParams{
+            OfNoneAuth: &cdn.OriginGroupNewParamsBodyNoneAuth{
+                Name: "my-origin-group-other",
+                Sources: []cdn.OriginGroupNewParamsBodyNoneAuthSourceUnion{
+                    {OfS3Source: &cdn.OriginGroupNewParamsBodyNoneAuthSourceS3Source{
+                        OriginType: "s3",
+                        Enabled:    gcore.Bool(true),
+                        Config: cdn.OriginGroupNewParamsBodyNoneAuthSourceS3SourceConfig{
+                            S3Type:             "other",
+                            S3StorageHostname:  gcore.String("example.com"),
+                            S3BucketName:       "my-bucket",
+                            S3AccessKeyID:      gcore.String("EXAMPLEKEYID01"),
+                            S3SecretAccessKey:  gcore.String("examplesecretkey16"),
+                        },
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.ID, og.Name)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X POST "https://api.gcore.com/cdn/origin_groups" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group-other",
+        "sources": [
+          {
+            "origin_type": "s3",
+            "enabled": true,
+            "config": {
+              "s3_type": "other",
+              "s3_storage_hostname": "example.com",
+              "s3_bucket_name": "my-bucket",
+              "s3_access_key_id": "EXAMPLEKEYID01",
+              "s3_secret_access_key": "examplesecretkey16"
+            }
+          }
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 201. Access keys in the response are masked.</p>
+  </Tab>
+</Tabs>
+
+## FastEdge origin group
+
+<p>A FastEdge source uses `origin_type` `fastedge` and `config.app_id`. The application must belong to the account, be enabled, and use the `wasi-http` API type.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `origin_type` | Yes | `fastedge` |
+| `config.app_id` | Yes | FastEdge application ID as a string |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    page = client.fastedge.apps.list(api_type="wasi-http", status=1)
+    app_id = str(page.apps[0].id)
+
+    og = client.cdn.origin_groups.create(
+        name="my-origin-group-fastedge",
+        sources=[
+            {
+                "origin_type": "fastedge",
+                "enabled": True,
+                "config": {"app_id": app_id},
+            }
+        ],
+    )
+    print(og.id, og.name)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+        "strconv"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+        "github.com/G-Core/gcore-go/fastedge"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        page, err := client.Fastedge.Apps.List(ctx, fastedge.AppListParams{
+            APIType: fastedge.AppListParamsAPITypeWasiHTTP,
+            Status:  gcore.Int(1),
+        })
+        if err != nil {
+            panic(err)
+        }
+        appID := strconv.FormatInt(page.Apps[0].ID, 10)
+
+        og, err := client.CDN.OriginGroups.New(ctx, cdn.OriginGroupNewParams{
+            OfNoneAuth: &cdn.OriginGroupNewParamsBodyNoneAuth{
+                Name: "my-origin-group-fastedge",
+                Sources: []cdn.OriginGroupNewParamsBodyNoneAuthSourceUnion{
+                    {OfFastEdgeSource: &cdn.OriginGroupNewParamsBodyNoneAuthSourceFastEdgeSource{
+                        OriginType: "fastedge",
+                        Config: cdn.OriginGroupNewParamsBodyNoneAuthSourceFastEdgeSourceConfig{
+                            AppID: appID,
+                        },
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.ID, og.Name)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X GET "https://api.gcore.com/fastedge/v1/apps?api_type=wasi-http&status=1" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+
+    curl -X POST "https://api.gcore.com/cdn/origin_groups" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group-fastedge",
+        "sources": [
+          {
+            "origin_type": "fastedge",
+            "enabled": true,
+            "config": {"app_id": "12345"}
+          }
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 201. The source `origin_type` is `fastedge`.</p>
+  </Tab>
+</Tabs>
+
+</MethodSection>
+  <MethodSection id="terraform" label="Terraform">
+
+<p>Declare an origin group and attach it to a CDN resource with the [Terraform&nbsp;provider](/developer-tools/terraform/overview) v2. The [`gcore_cdn_origin_group`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.3/docs/resources/cdn_origin_group) resource holds the origins.</p>
+
+## Create a URL origin group
+
+<p>One enabled origin is enough to create the group, and the origin hostname must resolve in public DNS. Set `origin_group` on the CDN resource so the CDN pulls content from this group.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "example" {
+  name = "my-origin-group"
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+    }
+  ]
+}
+
+resource "gcore_cdn_resource" "example" {
+  cname        = "cdn.example.com"
+  origin_group = gcore_cdn_origin_group.example.id
+}
+```
+
+## Create an S3 origin group
+
+<p>Set `origin_type` to `s3` and fill in `config` for the storage type. Access keys for Amazon and Other are write-only, so set `s3_credentials_version` before the first apply.</p>
+
+### Gcore Object Storage
+
+<p>`s3_type` is `gcore`, so send `storage_id` and `s3_bucket_name`. Access keys, `s3_region`, `s3_storage_hostname`, and `host_header_override` are not used.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "gcore_storage" {
+  name = "gcore-storage-group"
+
+  sources = [
+    {
+      enabled     = true
+      origin_type = "s3"
+
+      config = {
+        s3_type        = "gcore"
+        storage_id     = 1234
+        s3_bucket_name = "cdn-content"
+      }
+    }
+  ]
+}
+```
+
+### Amazon S3
+
+<p>`s3_type` is `amazon`. `s3_region` is the AWS region of the bucket.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "amazon" {
+  name                   = "amazon-storage-group"
+  s3_credentials_version = 1
+
+  sources = [
+    {
+      enabled     = true
+      origin_type = "s3"
+
+      config = {
+        s3_type              = "amazon"
+        s3_region            = "eu-west-1"
+        s3_bucket_name       = "my-bucket"
+        s3_access_key_id     = "EXAMPLEFODNN7EXAMPLE"
+        s3_secret_access_key = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+      }
+    }
+  ]
+}
+```
+
+### Other S3 storage
+
+<p>`s3_type` is `other`. `s3_storage_hostname` is the storage address and must resolve in public DNS.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "other" {
+  name                   = "other-storage-group"
+  s3_credentials_version = 1
+
+  sources = [
+    {
+      enabled     = true
+      origin_type = "s3"
+
+      config = {
+        s3_type              = "other"
+        s3_storage_hostname  = "example.com"
+        s3_bucket_name       = "my-bucket"
+        s3_access_key_id     = "EXAMPLEKEYID01"
+        s3_secret_access_key = "examplesecretkey16"
+      }
+    }
+  ]
+}
+```
+
+## Create a FastEdge origin group
+
+<p>Set `origin_type` to `fastedge` and `config.app_id` to an enabled `wasi-http` application.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "fastedge" {
+  name = "fastedge-origin-group"
+
+  sources = [
+    {
+      enabled     = true
+      origin_type = "fastedge"
+
+      config = {
+        app_id = "12345"
+      }
+    }
+  ]
+}
+```
+
+</MethodSection>
+</MethodSwitch>

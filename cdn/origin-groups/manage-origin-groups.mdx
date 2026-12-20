@@ -1,0 +1,468 @@
+---
+title: Manage origin groups
+sidebarTitle: Manage
+description: Edit CDN origin group sources, replace the group on a CDN resource, and delete unused groups.
+---
+
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
+
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>Edit an [origin&nbsp;group](/cdn/origin-groups/create-an-origin-group) when the origin list or group name changes, point a CDN resource at another group, or delete a group that no resource uses.</p>
+
+<Steps>
+  <Step title="Open the origin group">
+    In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **CDN** > **Origin groups** and click the group name. **Edit** in the row menu opens the same form. **Edit this group** on the resource settings page also opens it.
+  </Step>
+
+  <Step title="Change the group">
+    Update **Origin group name**, the origin type, **Origin source**, or **Host header override**. Click **+ Add origin** to add a source, or **Delete origin** to remove one.
+
+    <Frame>![Edit origin group form with the group name and URL origin fields](/images/docs/cdn/origin-groups/manage-origin-groups/edit-origin-group.png)</Frame>
+  </Step>
+
+  <Step title="Disable an origin">
+    Turn **On** off to take that origin out of use. The last enabled active origin cannot be turned off or deleted. Roles and retry conditions are in [load&nbsp;balancing](/cdn/origin-groups/configure-load-balancing-and-failover).
+  </Step>
+
+  <Step title="Save the origin group">
+    Click **Save changes**.
+  </Step>
+</Steps>
+
+## Replace the origin group on a resource
+
+<p>A CDN resource pulls content from the group selected in its settings. Changing that group does not update the Host header.</p>
+
+<Info>
+Set the [Host&nbsp;header](/cdn/cdn-resource-options/http-headers/configure-and-check-the-host-header) on the resource separately.
+</Info>
+
+<Steps>
+  <Step title="Open the resource settings">
+    Navigate to **CDN** > **CDN resources** and click the resource **CNAME**.
+  </Step>
+
+  <Step title="Select another origin group">
+    In **Pull content from**, select the replacement group in **Origin group**.
+
+    <Frame>![Resource settings with a replacement origin group selected](/images/docs/cdn/origin-groups/manage-origin-groups/replace-origin-group.png)</Frame>
+  </Step>
+
+  <Step title="Save the resource">
+    Click **Save changes**.
+  </Step>
+</Steps>
+
+## Delete an origin group
+
+<p>Delete a group after no CDN resource uses it. A group that a resource still uses cannot be deleted.</p>
+
+<Steps>
+  <Step title="Open the delete dialog">
+    Navigate to **CDN** > **Origin groups**, open the row menu, and click **Delete**.
+
+    <Frame>![Delete origin group confirmation dialog](/images/docs/cdn/origin-groups/manage-origin-groups/delete-origin-group.png)</Frame>
+  </Step>
+
+  <Step title="Confirm deletion">
+    Click **Yes, delete**. If a resource still uses the group, the portal returns `There are resources using this group`.
+  </Step>
+</Steps>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>List origin groups, change a group's sources, point a CDN resource at another group, or delete a group that no resource uses.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required.
+</Info>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+```
+
+## List and get origin groups
+
+<p>List groups by name, or retrieve one group by ID. `has_related_resources` is `true` when a CDN resource already uses the group. The [origin&nbsp;groups&nbsp;list](/api-reference/cdn/origins/get-origin-groups-list) and [origin&nbsp;group&nbsp;details](/api-reference/cdn/origins/get-origin-group-details) requests return those fields.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    for og in client.cdn.origin_groups.list(name="my-origin-group", limit=10):
+        print(og.id, og.name, og.has_related_resources)
+
+    og = client.cdn.origin_groups.get(10001)
+    print(og.id, [(source.source, source.enabled) for source in og.sources])
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        page, err := client.CDN.OriginGroups.List(ctx, cdn.OriginGroupListParams{
+            Name: gcore.String("my-origin-group"),
+        })
+        if err != nil {
+            panic(err)
+        }
+        for _, og := range page.Results {
+            fmt.Println(og.ID, og.Name, og.HasRelatedResources)
+        }
+
+        og, err := client.CDN.OriginGroups.Get(ctx, 10001)
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.ID, og.Name)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X GET "https://api.gcore.com/cdn/origin_groups?name=my-origin-group&limit=10" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+
+    curl -X GET "https://api.gcore.com/cdn/origin_groups/10001" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>A list request returns a paginated object:</p>
+
+    ```json
+    {
+      "count": 1,
+      "next": null,
+      "previous": null,
+      "results": [
+        {
+          "id": 10001,
+          "name": "my-origin-group",
+          "has_related_resources": false
+        }
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Update an origin group
+
+<p>Change the group name or origin list. The [change&nbsp;origin&nbsp;group](/api-reference/cdn/origins/patch-origin-group) request replaces the `sources` array sent in the call. Set `enabled` to `false` to take an origin out of use, and keep at least one enabled origin.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `name` | Yes | Group label |
+| `sources` | No | Origin list that replaces the current sources |
+| `sources[].source` | Yes, when `sources` is sent | Origin domain or IP without `http://` or `https://` |
+| `sources[].enabled` | No | `false` stops the CDN from pulling from that origin |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    og = client.cdn.origin_groups.update(
+        10001,
+        name="my-origin-group",
+        sources=[
+            {"source": "example.com", "enabled": True},
+            {"source": "www.example.com", "enabled": False},
+        ],
+    )
+    print([(source.source, source.enabled) for source in og.sources])
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        og, err := client.CDN.OriginGroups.Update(ctx, 10001, cdn.OriginGroupUpdateParams{
+            OfNoneAuth: &cdn.OriginGroupUpdateParamsBodyNoneAuth{
+                Name: "my-origin-group",
+                Sources: []cdn.OriginGroupUpdateParamsBodyNoneAuthSourceUnion{
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "example.com",
+                        Enabled: gcore.Bool(true),
+                    }},
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "www.example.com",
+                        Enabled: gcore.Bool(false),
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.ID, len(og.Sources))
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cdn/origin_groups/10001" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group",
+        "sources": [
+          {"source": "example.com", "enabled": true},
+          {"source": "www.example.com", "enabled": false}
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 200 with the updated group:</p>
+
+    ```json
+    {
+      "id": 10001,
+      "name": "my-origin-group",
+      "sources": [
+        {"source": "example.com", "enabled": true},
+        {"source": "www.example.com", "enabled": false}
+      ]
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Replace an origin group
+
+<p>Point the CDN resource at another origin group. The [change&nbsp;CDN&nbsp;resource](/api-reference/cdn/cdn-resources/patch-cdn-resource) request keeps the resource and changes `originGroup`. Changing `originGroup` does not change the resource Host header.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    resource = client.cdn.cdn_resources.update(
+        resource_id=12345,
+        origin_group=10002,
+    )
+    print(resource.id, resource.origin_group)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        resource, err := client.CDN.CDNResources.Update(ctx, 12345, cdn.CDNResourceUpdateParams{
+            OriginGroup: gcore.Int(10002),
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(resource.ID, resource.OriginGroup)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cdn/resources/12345" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{"originGroup": 10002}'
+    ```
+
+    <p>The API returns HTTP 200. The `originGroup` field is the replacement group ID:</p>
+
+    ```json
+    {
+      "id": 12345,
+      "cname": "cdn.example.com",
+      "originGroup": 10002
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Delete an origin group
+
+<p>Delete a group after the CDN resource points at another group. The [delete&nbsp;origin&nbsp;group](/api-reference/cdn/origins/delete-origin-group) request returns HTTP 204. A group that a resource still uses returns HTTP 400 with `There are resources using this group`.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    client.cdn.origin_groups.delete(10001)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+
+        gcore "github.com/G-Core/gcore-go"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        if err := client.CDN.OriginGroups.Delete(ctx, 10001); err != nil {
+            panic(err)
+        }
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X DELETE "https://api.gcore.com/cdn/origin_groups/10001" \
+      -H "Authorization: APIKey $GCORE_API_KEY"
+    ```
+
+    <p>A successful request returns HTTP 204 with an empty body.</p>
+  </Tab>
+</Tabs>
+
+</MethodSection>
+  <MethodSection id="terraform" label="Terraform">
+
+<p>Change [`gcore_cdn_origin_group`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.3/docs/resources/cdn_origin_group) and [`gcore_cdn_resource`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.3/docs/resources/cdn_resource) with the [Terraform&nbsp;provider](/developer-tools/terraform/overview) v2. Edit the resource block and run `terraform apply`.</p>
+
+## Update an origin group
+
+<p>Change `name` or `sources` in the origin group block. Set `enabled` to `false` to take an origin out of use, and keep at least one enabled origin.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "example" {
+  name = "my-origin-group"
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+    },
+    {
+      source  = "www.example.com"
+      enabled = false
+    }
+  ]
+}
+```
+
+## Replace an origin group
+
+<p>Point the CDN resource at another origin group and run `terraform apply`. The CDN resource stays. If apply reports an inconsistent `origin_group_name`, run `terraform apply` again.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "example" {
+  name = "my-origin-group"
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+    }
+  ]
+}
+
+resource "gcore_cdn_origin_group" "replacement" {
+  name = "replacement-origin-group"
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+    }
+  ]
+}
+
+resource "gcore_cdn_resource" "example" {
+  cname        = "cdn.example.com"
+  origin_group = gcore_cdn_origin_group.replacement.id
+}
+```
+
+## Delete an origin group
+
+<p>Remove the origin group block after the CDN resource points at another group. Terraform deletes that group and leaves the CDN resource.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "replacement" {
+  name = "replacement-origin-group"
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+    }
+  ]
+}
+
+resource "gcore_cdn_resource" "example" {
+  cname        = "cdn.example.com"
+  origin_group = gcore_cdn_origin_group.replacement.id
+}
+
+# Remove the group the CDN resource no longer uses:
+# resource "gcore_cdn_origin_group" "example" {
+#   name = "my-origin-group"
+#   sources = [
+#     {
+#       source  = "example.com"
+#       enabled = true
+#     }
+#   ]
+# }
+```
+
+```bash
+terraform apply
+```
+
+</MethodSection>
+</MethodSwitch>
