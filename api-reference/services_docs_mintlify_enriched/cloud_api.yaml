@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Cloud API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: 3e3131511afc
+  version: 9e80e6fa7ca6
 servers:
 - url: https://api.gcore.com
 paths:
@@ -84114,7 +84114,18 @@ components:
           - $ref: '#/components/schemas/K8sClusterOIDCV2Serializer'
           - type: 'null'
           default: null
-          description: OIDC authentication settings
+          deprecated: true
+          description: OIDC authentication settings. This field is deprecated. Use `oidc_providers` instead. You cannot set it together with `oidc_providers`
+        oidc_providers:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCProviderV2Serializer'
+            maxItems: 64
+            type: array
+          - type: 'null'
+          default: null
+          description: OIDC providers that the cluster trusts to authenticate users. An update that omits `oidc_providers` keeps the configured providers. Null or an empty list removes them
+          title: Oidc Providers
       title: K8sClusterAuthenticationCreateV2Serializer
       type: object
     K8sClusterAuthenticationV2Serializer:
@@ -84141,9 +84152,19 @@ components:
           anyOf:
           - $ref: '#/components/schemas/K8sClusterOIDCOutV2Serializer'
           - type: 'null'
-          description: OIDC authentication settings. Null when OIDC authentication is not configured
+          deprecated: true
+          description: OIDC authentication settings. This field is deprecated. Use `oidc_providers` instead. Null when OIDC authentication is not configured or is configured with `oidc_providers`
+        oidc_providers:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCProviderOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: OIDC providers that the cluster trusts to authenticate users. Null when no provider is configured, including a cluster configured with `oidc`
+          title: Oidc Providers
       required:
       - oidc
+      - oidc_providers
       - kubeconfig_created_at
       - kubeconfig_expires_at
       title: K8sClusterAuthenticationV2Serializer
@@ -84616,6 +84637,21 @@ components:
           default: null
           description: Authentication settings
           examples:
+          - oidc_providers:
+            - claim_mappings:
+                groups:
+                  claim: groups
+                  prefix: ''
+                username:
+                  claim: sub
+                  prefix: 'oidc:'
+              claim_validation_rules:
+              - claim: hd
+                required_value: example.com
+              issuer:
+                audiences:
+                - my-client-id
+                url: https://issuer.example.com
           - oidc:
               client_id: kubernetes
               groups_claim: groups
@@ -85123,6 +85159,352 @@ components:
       - ddn_enabled
       title: K8sClusterNFSV2Serializer
       type: object
+    K8sClusterOIDCClaimMappingsOutV2Serializer:
+      properties:
+        extra:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCExtraMappingOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: Rules that set extra user attributes. Null when not set
+          title: Extra
+        groups:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimOutV2Serializer'
+          - type: 'null'
+          description: Rule that sets the user groups. Null when not set
+        uid:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCClaimOutV2Serializer'
+          - type: 'null'
+          description: Rule that sets the user ID. Null when not set
+        username:
+          $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimOutV2Serializer'
+          description: Rule that sets the user name
+      required:
+      - username
+      - groups
+      - uid
+      - extra
+      title: K8sClusterOIDCClaimMappingsOutV2Serializer
+      type: object
+    K8sClusterOIDCClaimMappingsV2Serializer:
+      additionalProperties: false
+      properties:
+        extra:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCExtraMappingV2Serializer'
+            type: array
+          - type: 'null'
+          default: null
+          description: Rules that set extra user attributes
+          title: Extra
+        groups:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimV2Serializer'
+          - type: 'null'
+          default: null
+          description: Rule that sets the user groups. When omitted, users get no groups from the token
+        uid:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCClaimV2Serializer'
+          - type: 'null'
+          default: null
+          description: Rule that sets the user ID. When omitted, users get no ID from the token
+        username:
+          $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimV2Serializer'
+          description: Rule that sets the user name. Set exactly one of 'claim' or 'expression'
+      required:
+      - username
+      title: K8sClusterOIDCClaimMappingsV2Serializer
+      type: object
+    K8sClusterOIDCClaimOutV2Serializer:
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Name of the token claim. Null when not set
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: CEL expression that returns the value. Null when not set
+          examples:
+          - claims.sub
+          title: Expression
+      required:
+      - claim
+      - expression
+      title: K8sClusterOIDCClaimOutV2Serializer
+      type: object
+    K8sClusterOIDCClaimV2Serializer:
+      additionalProperties: false
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Name of the token claim. Cannot be set with 'expression'
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: CEL expression that returns the value. Cannot be set with 'claim'
+          examples:
+          - claims.sub
+          title: Expression
+      title: K8sClusterOIDCClaimV2Serializer
+      type: object
+    K8sClusterOIDCClaimValidationRuleOutV2Serializer:
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Name of the token claim to check. Null when not set
+          examples:
+          - hd
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: CEL expression that must return true. Null when not set
+          examples:
+          - claims.email_verified == true
+          title: Expression
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Message that the cluster returns when the check fails. Null when not set
+          examples:
+          - The email address must be verified
+          title: Message
+        required_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Value that the claim must have. Null when not set
+          examples:
+          - example.com
+          title: Required Value
+      required:
+      - claim
+      - required_value
+      - expression
+      - message
+      title: K8sClusterOIDCClaimValidationRuleOutV2Serializer
+      type: object
+    K8sClusterOIDCClaimValidationRuleV2Serializer:
+      additionalProperties: false
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Name of the token claim to check. Set exactly one of 'claim' or 'expression'
+          examples:
+          - hd
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: CEL expression that must return true. Set exactly one of 'claim' or 'expression'
+          examples:
+          - claims.email_verified == true
+          title: Expression
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Message that the cluster returns when the check fails. Cannot be set with 'claim'
+          examples:
+          - The email address must be verified
+          title: Message
+        required_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Value that the claim must have. Cannot be set with 'expression'
+          examples:
+          - example.com
+          title: Required Value
+      title: K8sClusterOIDCClaimValidationRuleV2Serializer
+      type: object
+    K8sClusterOIDCExtraMappingOutV2Serializer:
+      properties:
+        key:
+          description: Key of the extra user attribute
+          example: example.com/department
+          examples:
+          - example.com/department
+          title: Key
+          type: string
+        value_expression:
+          description: CEL expression that returns the value of the attribute
+          example: claims.department
+          examples:
+          - claims.department
+          title: Value Expression
+          type: string
+      required:
+      - key
+      - value_expression
+      title: K8sClusterOIDCExtraMappingOutV2Serializer
+      type: object
+    K8sClusterOIDCExtraMappingV2Serializer:
+      additionalProperties: false
+      properties:
+        key:
+          description: Key of the extra user attribute. A lowercase domain-prefixed path. The domains 'kubernetes.io' and 'k8s.io' are reserved
+          example: example.com/department
+          examples:
+          - example.com/department
+          minLength: 1
+          title: Key
+          type: string
+        value_expression:
+          description: CEL expression that returns the value of the attribute
+          example: claims.department
+          examples:
+          - claims.department
+          minLength: 1
+          title: Value Expression
+          type: string
+      required:
+      - key
+      - value_expression
+      title: K8sClusterOIDCExtraMappingV2Serializer
+      type: object
+    K8sClusterOIDCIssuerOutV2Serializer:
+      properties:
+        audience_match_policy:
+          anyOf:
+          - $ref: '#/components/schemas/OIDCAudienceMatchPolicyEnum'
+          - type: 'null'
+          description: Policy to match the audiences. Null when not set
+          examples:
+          - MatchAny
+        audiences:
+          description: Accepted values of the 'aud' claim
+          example: &id199
+          - my-client-id
+          examples:
+          - *id199
+          items:
+            type: string
+          title: Audiences
+          type: array
+        certificate_authority:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: PEM-encoded certificate authority bundle for the issuer. Null when not set
+          examples:
+          - |-
+            -----BEGIN CERTIFICATE-----
+            MIIB...
+            -----END CERTIFICATE-----
+          title: Certificate Authority
+        discovery_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: URL of the OIDC discovery document. Null when the cluster uses the issuer URL
+          examples:
+          - https://discovery.example.com
+          title: Discovery Url
+        url:
+          description: Issuer URL
+          example: https://issuer.example.com
+          examples:
+          - https://issuer.example.com
+          title: Url
+          type: string
+      required:
+      - url
+      - discovery_url
+      - certificate_authority
+      - audiences
+      - audience_match_policy
+      title: K8sClusterOIDCIssuerOutV2Serializer
+      type: object
+    K8sClusterOIDCIssuerV2Serializer:
+      additionalProperties: false
+      properties:
+        audience_match_policy:
+          anyOf:
+          - $ref: '#/components/schemas/OIDCAudienceMatchPolicyEnum'
+          - type: 'null'
+          default: null
+          description: Policy to match the audiences. Set it when the list has more than one audience
+          examples:
+          - MatchAny
+        audiences:
+          description: Accepted values of the 'aud' claim
+          example: &id200
+          - my-client-id
+          examples:
+          - *id200
+          items:
+            minLength: 1
+            type: string
+          minItems: 1
+          title: Audiences
+          type: array
+        certificate_authority:
+          anyOf:
+          - minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          description: PEM-encoded certificate authority bundle with one or more certificates. It accepts only CA certificates and rejects other blocks, such as private keys. The cluster uses it to verify the issuer connection
+          examples:
+          - |-
+            -----BEGIN CERTIFICATE-----
+            MIIB...
+            -----END CERTIFICATE-----
+          title: Certificate Authority
+        discovery_url:
+          anyOf:
+          - minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          description: URL of the OIDC discovery document. The cluster uses it instead of the issuer URL. It must use https, cannot contain credentials, a query or a fragment, and cannot be the same as the issuer URL
+          examples:
+          - https://discovery.example.com
+          title: Discovery Url
+        url:
+          description: Issuer URL. It must match the 'iss' claim of the tokens and use https. It cannot contain credentials, a query or a fragment
+          example: https://issuer.example.com
+          examples:
+          - https://issuer.example.com
+          minLength: 1
+          title: Url
+          type: string
+      required:
+      - url
+      - audiences
+      title: K8sClusterOIDCIssuerV2Serializer
+      type: object
     K8sClusterOIDCOutV2Serializer:
       properties:
         client_id:
@@ -85203,6 +85585,179 @@ components:
       - username_claim
       - username_prefix
       title: K8sClusterOIDCOutV2Serializer
+      type: object
+    K8sClusterOIDCPrefixedClaimOutV2Serializer:
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Name of the token claim. Null when not set
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: CEL expression that returns the value. Null when not set
+          examples:
+          - claims.email
+          title: Expression
+        prefix:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Text that the cluster adds before the claim value. Null when not set
+          examples:
+          - 'oidc:'
+          title: Prefix
+      required:
+      - claim
+      - prefix
+      - expression
+      title: K8sClusterOIDCPrefixedClaimOutV2Serializer
+      type: object
+    K8sClusterOIDCPrefixedClaimV2Serializer:
+      additionalProperties: false
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Name of the token claim. Cannot be set with 'expression'
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: CEL expression that returns the value. Cannot be set with 'claim'
+          examples:
+          - claims.email
+          title: Expression
+        prefix:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Text that the cluster adds before the claim value. An empty string means no prefix. Required with 'claim'. Cannot be set with 'expression'
+          examples:
+          - 'oidc:'
+          title: Prefix
+      title: K8sClusterOIDCPrefixedClaimV2Serializer
+      type: object
+    K8sClusterOIDCProviderOutV2Serializer:
+      properties:
+        claim_mappings:
+          $ref: '#/components/schemas/K8sClusterOIDCClaimMappingsOutV2Serializer'
+          description: Rules that map the token claims to the user attributes
+        claim_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCClaimValidationRuleOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: Checks of the token claims. Null when not set
+          title: Claim Validation Rules
+        issuer:
+          $ref: '#/components/schemas/K8sClusterOIDCIssuerOutV2Serializer'
+          description: Issuer settings
+        user_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCUserValidationRuleOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: Checks of the mapped user. Null when not set
+          title: User Validation Rules
+      required:
+      - issuer
+      - claim_validation_rules
+      - claim_mappings
+      - user_validation_rules
+      title: K8sClusterOIDCProviderOutV2Serializer
+      type: object
+    K8sClusterOIDCProviderV2Serializer:
+      additionalProperties: false
+      properties:
+        claim_mappings:
+          $ref: '#/components/schemas/K8sClusterOIDCClaimMappingsV2Serializer'
+          description: Rules that map the token claims to the user attributes
+        claim_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCClaimValidationRuleV2Serializer'
+            type: array
+          - type: 'null'
+          default: null
+          description: Checks of the token claims
+          title: Claim Validation Rules
+        issuer:
+          $ref: '#/components/schemas/K8sClusterOIDCIssuerV2Serializer'
+          description: Issuer settings
+        user_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCUserValidationRuleV2Serializer'
+            type: array
+          - type: 'null'
+          default: null
+          description: Checks of the mapped user
+          title: User Validation Rules
+      required:
+      - issuer
+      - claim_mappings
+      title: K8sClusterOIDCProviderV2Serializer
+      type: object
+    K8sClusterOIDCUserValidationRuleOutV2Serializer:
+      properties:
+        expression:
+          description: CEL expression that must return true
+          example: '!user.username.startsWith(''system:'')'
+          examples:
+          - '!user.username.startsWith(''system:'')'
+          title: Expression
+          type: string
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Message that the cluster returns when the check fails. Null when not set
+          examples:
+          - The user name cannot start with 'system:'
+          title: Message
+      required:
+      - expression
+      - message
+      title: K8sClusterOIDCUserValidationRuleOutV2Serializer
+      type: object
+    K8sClusterOIDCUserValidationRuleV2Serializer:
+      additionalProperties: false
+      properties:
+        expression:
+          description: CEL expression that must return true
+          example: '!user.username.startsWith(''system:'')'
+          examples:
+          - '!user.username.startsWith(''system:'')'
+          minLength: 1
+          title: Expression
+          type: string
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Message that the cluster returns when the check fails
+          examples:
+          - The user name cannot start with 'system:'
+          title: Message
+      required:
+      - expression
+      title: K8sClusterOIDCUserValidationRuleV2Serializer
       type: object
     K8sClusterOIDCV2Serializer:
       properties:
@@ -85397,10 +85952,10 @@ components:
           type: string
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes
-          example: &id199
+          example: &id201
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id199
+          - *id201
           items:
             format: uuid4
             type: string
@@ -85430,13 +85985,13 @@ components:
       title: K8sClusterPoolCreateV2Serializer
       type: object
     K8sClusterPoolPricingRequestV2Serializer:
-      example: &id200
+      example: &id202
         boot_volume_size: 10
         boot_volume_type: ssd_hiiops
         flavor_id: g0-standard-1-2
         node_count: 1
       examples:
-      - *id200
+      - *id202
       properties:
         boot_volume_size:
           anyOf:
@@ -85541,10 +86096,10 @@ components:
           title: Node Count
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes. Omit the field to leave unchanged; pass an empty list to clear.
-          example: &id201
+          example: &id203
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id201
+          - *id203
           items:
             format: uuid4
             type: string
@@ -85618,10 +86173,10 @@ components:
           additionalProperties:
             type: string
           description: Crio configuration for pool nodes
-          example: &id202
+          example: &id204
             default-ulimits: nofile=1024:2048
           examples:
-          - *id202
+          - *id204
           title: Crio Config
           type: object
         flavor_id:
@@ -85649,20 +86204,20 @@ components:
           additionalProperties:
             type: string
           description: Kubelet configuration for pool nodes
-          example: &id203
+          example: &id205
             podMaxPids: '4096'
           examples:
-          - *id203
+          - *id205
           title: Kubelet Config
           type: object
         labels:
           additionalProperties:
             type: string
           description: Labels applied to the cluster pool
-          example: &id204
+          example: &id206
             my-label: foo
           examples:
-          - *id204
+          - *id206
           title: Labels
           type: object
         max_node_count:
@@ -85695,10 +86250,10 @@ components:
           type: integer
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes
-          example: &id205
+          example: &id207
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id205
+          - *id207
           items:
             type: string
           title: Security Group Ids
@@ -85735,10 +86290,10 @@ components:
           additionalProperties:
             type: string
           description: Taints applied to the cluster pool
-          example: &id206
+          example: &id208
             my-taint: bar:NoSchedule
           examples:
-          - *id206
+          - *id208
           title: Taints
           type: object
       required:
@@ -85765,12 +86320,12 @@ components:
       title: K8sClusterPoolV2Serializer
       type: object
     K8sClusterPricingRequestV2Serializer:
-      example: &id207
+      example: &id209
         pools:
         - flavor_id: g0-standard-1-2
           node_count: 1
       examples:
-      - *id207
+      - *id209
       properties:
         pools:
           description: Cluster pools
@@ -86316,11 +86871,11 @@ components:
           type: string
         ssh_key_ids:
           description: IDs of SSH keys to authorize for SSH connection to Slurm login nodes.
-          example: &id208
+          example: &id210
           - 25735292-bd97-44b0-a1af-d7eab876261d
           - efc01f3a-35b9-4385-89f9-e38439093ee7
           examples:
-          - *id208
+          - *id210
           items:
             format: uuid4
             type: string
@@ -86438,6 +86993,21 @@ components:
           default: null
           description: Authentication settings
           examples:
+          - oidc_providers:
+            - claim_mappings:
+                groups:
+                  claim: groups
+                  prefix: ''
+                username:
+                  claim: sub
+                  prefix: 'oidc:'
+              claim_validation_rules:
+              - claim: hd
+                required_value: example.com
+              issuer:
+                audiences:
+                - my-client-id
+                url: https://issuer.example.com
           - oidc:
               client_id: kubernetes
               groups_claim: groups
@@ -86602,6 +87172,33 @@ components:
               - RS512
               username_claim: sub
               username_prefix: 'oidc:'
+            oidc_providers: null
+          - kubeconfig_created_at: '2024-02-15T11:53:03Z'
+            kubeconfig_expires_at: '2026-02-15T11:53:03Z'
+            oidc: null
+            oidc_providers:
+            - claim_mappings:
+                extra: null
+                groups:
+                  claim: groups
+                  expression: null
+                  prefix: ''
+                uid:
+                  claim: null
+                  expression: null
+                username:
+                  claim: sub
+                  expression: null
+                  prefix: 'oidc:'
+              claim_validation_rules: null
+              issuer:
+                audience_match_policy: null
+                audiences:
+                - my-client-id
+                certificate_authority: null
+                discovery_url: null
+                url: https://issuer.example.com
+              user_validation_rules: null
         autoscaler_config:
           additionalProperties:
             type: string
@@ -86609,10 +87206,10 @@ components:
             Cluster autoscaler configuration.
 
               It contains overrides to the default cluster-autoscaler parameters provided by the platform.
-          example: &id209
+          example: &id211
             scale-down-unneeded-time: 5m
           examples:
-          - *id209
+          - *id211
           title: Autoscaler Config
           type: object
         cni:
@@ -86803,6 +87400,7 @@ components:
       - Provisioned
       - Provisioning
       - Unknown
+      - Updating
       title: K8sClusterV2Status
       type: string
     K8sClusterVersionV2CollectionSerializer:
@@ -87133,7 +87731,7 @@ components:
       type: object
     K8sPoolPriceResponseSerializer:
       description: Price of the nodes of one pool
-      example: &id210
+      example: &id212
         currency_code: USD
         discount_percent: 0.16
         egress_traffic:
@@ -87146,7 +87744,7 @@ components:
         price_without_discount_per_month: 604.8
         tax_percent: 17
       examples:
-      - *id210
+      - *id212
       properties:
         currency_code:
           anyOf:
@@ -87511,10 +88109,10 @@ components:
           type: array
         tags:
           description: A list of simple strings assigned to the resource.
-          example: &id211
+          example: &id213
           - test_tag
           examples:
-          - *id211
+          - *id213
           items:
             type: string
           title: Tags
@@ -87669,10 +88267,10 @@ components:
           type: integer
         tags:
           description: A list of simple strings assigned to the l7 rule
-          example: &id212
+          example: &id214
           - test_tag
           examples:
-          - *id212
+          - *id214
           items:
             type: string
           title: Tags
@@ -88260,10 +88858,10 @@ components:
           additionalProperties:
             type: string
           description: Headers that the load balancer adds to the HTTP requests. The key is the header name. The value is `true` when the load balancer adds the header and `false` when it does not. Only for the HTTP and `TERMINATED_HTTPS` protocols.
-          example: &id213
+          example: &id215
             X-Forwarded-For: 'true'
           examples:
-          - *id213
+          - *id215
           title: Insert Headers
           type: object
         insert_x_forwarded:
@@ -88388,11 +88986,11 @@ components:
           title: Timeout Member Data
         user_list:
           description: Load balancer listener users list
-          example: &id214
+          example: &id216
           - encrypted_password: $5$isRr.HJ1IrQP38.m$oViu3DJOpUG2ZsjCBtbITV3mqpxxbZfyWJojLPNSPO5
             username: admin
           examples:
-          - *id214
+          - *id216
           items:
             $ref: '#/components/schemas/UserListItemSerializer'
           title: User List
@@ -88508,20 +89106,20 @@ components:
           - ROUND_ROBIN
         listeners:
           description: Listeners IDs
-          example: &id215
+          example: &id217
           - id: c63341da-ea44-4027-bbf6-1f1939c783da
           examples:
-          - *id215
+          - *id217
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Listeners
           type: array
         loadbalancers:
           description: Load balancers IDs
-          example: &id216
+          example: &id218
           - id: 79943b39-5e67-47e1-8878-85044b39667a
           examples:
-          - *id216
+          - *id218
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Loadbalancers
@@ -88748,20 +89346,20 @@ components:
           - ROUND_ROBIN
         listeners:
           description: Listeners IDs
-          example: &id217
+          example: &id219
           - id: c63341da-ea44-4027-bbf6-1f1939c783da
           examples:
-          - *id217
+          - *id219
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Listeners
           type: array
         loadbalancers:
           description: Load balancers IDs
-          example: &id218
+          example: &id220
           - id: 79943b39-5e67-47e1-8878-85044b39667a
           examples:
-          - *id218
+          - *id220
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Loadbalancers
@@ -88919,17 +89517,17 @@ components:
         Legacy variant of CreateTagsSerializer: keys allow up to 255 characters and values up to
         1024 characters, with no character restrictions, matching the pre-migration validation rules
         for the deprecated v1 instance metadata endpoints.
-      example: &id219
+      example: &id221
         my-tag: my-tag-value
       examples:
-      - *id219
+      - *id221
       propertyNames:
         maxLength: 255
       title: LegacyCreateTagsSerializer
       type: object
     LegacyGPUClusterPricingPreviewRequestSerializer:
       description: Pricing schema for AI cluster creation with detailed prices per category
-      example: &id220
+      example: &id222
         flavor: bm1-ai-small-v1pod-4
         instances_count: 1
         interfaces:
@@ -88949,7 +89547,7 @@ components:
         - snapshot_id: 7cca40d7-a843-4e9f-ae08-62b9a394b1ab
           source: snapshot
       examples:
-      - *id220
+      - *id222
       properties:
         flavor:
           description: AI cluster flavor
@@ -88984,7 +89582,7 @@ components:
       type: object
     LifeCyclePolicyV2ResponseSerializer:
       description: Billing response preview schema for server instance.
-      example: &id221
+      example: &id223
         currency_code: USD
         discount: 0
         per_hour:
@@ -89015,7 +89613,7 @@ components:
         total_price_per_hour: 1.02
         total_price_per_month: 734.4
       examples:
-      - *id221
+      - *id223
       properties:
         currency_code:
           description: Currency code (3-letter code per ISO 4217).
@@ -89187,7 +89785,7 @@ components:
           type: integer
         schedules:
           description: List of schedules within the policy.
-          example: &id222
+          example: &id224
           - day_of_week: '*'
             hour: 0, 10, 20
             id: 1488e2ce-f906-47fb-ba32-c25a3f63df4f
@@ -89199,7 +89797,7 @@ components:
             type: cron
             user_id: 12
           examples:
-          - *id222
+          - *id224
           items:
             $ref: '#/components/schemas/ScheduleSerializer'
           title: Schedules
@@ -89218,11 +89816,11 @@ components:
           type: integer
         volumes:
           description: Data of volumes that should be reserved. Displayed only when the query parameter is specified.
-          example: &id223
+          example: &id225
           - volume_id: 3ed9e2ce-f906-47fb-ba32-c25a3f63df4f
             volume_name: test schedule
           examples:
-          - *id223
+          - *id225
           items:
             $ref: '#/components/schemas/VolumeDataForLifecyclePolicySerializer'
           title: Volumes
@@ -89671,10 +90269,10 @@ components:
       title: LoadBalancerPatchSerializerV2
       type: object
     LoadBalancerPricingPreviewRequestSerializer:
-      example: &id224
+      example: &id226
         flavor: lb1-1-2
       examples:
-      - *id224
+      - *id226
       properties:
         flavor:
           description: Load balancer flavor name
@@ -89689,7 +90287,7 @@ components:
       type: object
     LoadBalancerPricingPreviewResponseSerializer:
       description: Billing response preview schema for loadbalancer
-      example: &id225
+      example: &id227
         currency_code: USD
         discount_percent: 0.16
         per_hour:
@@ -89706,7 +90304,7 @@ components:
         total_price_per_hour: 1.02
         total_price_per_month: 734.4
       examples:
-      - *id225
+      - *id227
       properties:
         currency_code:
           anyOf:
@@ -89778,13 +90376,13 @@ components:
       type: object
     LoadBalancerPricingPreviewV2RequestSerializer:
       description: Price preview loadbalancer schema
-      example: &id226
+      example: &id228
         flavor: lb1-1-2
         floating_ip:
           existing_floating_id: c64e5db1-5f1f-43ec-a8d9-5090df85b82d
           source: existing
       examples:
-      - *id226
+      - *id228
       properties:
         flavor:
           description: Load balancer flavor name
@@ -89909,12 +90507,12 @@ components:
           - PENDING_DELETE
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id227
+          example: &id229
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id227
+          - *id229
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -90372,12 +90970,12 @@ components:
             total_connections: 21095970
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id228
+          example: &id230
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id228
+          - *id230
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -90655,7 +91253,7 @@ components:
       properties:
         logs:
           description: Function logs.
-          example: &id229
+          example: &id231
           - Message: ' 2022/03/02 15:04:03 192.168.171.79:41386 "GET / HTTP/1.1" 200 python-requests/2.25.1'
             Pod: function-78-5f5ddf5454-n6s94
             Time: '2022-03-02T15:04:03.208677349Z'
@@ -90663,7 +91261,7 @@ components:
             Pod: function-78-5f5ddf5454-n6s94
             Time: '2022-03-02T15:04:05.208677349Z'
           examples:
-          - *id229
+          - *id231
           items:
             additionalProperties:
               type: string
@@ -90833,13 +91431,13 @@ components:
       properties:
         fields:
           description: List of field configurations that customize the protection parameters for this profile
-          example: &id230
+          example: &id232
           - base_field: 10
             field_value:
             - 45046
             - 45047
           examples:
-          - *id230
+          - *id232
           items:
             $ref: '#/components/schemas/CreateClientProfileFieldSerializer'
           title: Fields
@@ -90996,10 +91594,10 @@ components:
           title: Envs
         functions:
           description: Namespace functions.
-          example: &id231
+          example: &id233
           - name: function-name
           examples:
-          - *id231
+          - *id233
           items:
             $ref: '#/components/schemas/FunctionSerializer'
           title: Functions
@@ -91008,10 +91606,10 @@ components:
           additionalProperties:
             type: integer
           description: Deploy status of namespace functions.
-          example: &id232
+          example: &id234
             deployed: 1
           examples:
-          - *id232
+          - *id234
           title: Functions Deploy Status
           type: object
         name:
@@ -91153,12 +91751,12 @@ components:
           title: Subnets
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id233
+          example: &id235
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id233
+          - *id235
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -91334,11 +91932,11 @@ components:
           type: boolean
         subnets:
           description: List of subnetworks
-          example: &id234
+          example: &id236
           - f00624ab-41bc-4d54-a723-1673ce32d997
           - 41e0f698-4d39-483b-b77a-18eb070e4c09
           examples:
-          - *id234
+          - *id236
           items:
             format: uuid4
             type: string
@@ -91346,12 +91944,12 @@ components:
           type: array
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id235
+          example: &id237
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id235
+          - *id237
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -91525,7 +92123,7 @@ components:
           type: boolean
         subnets:
           description: List of subnets associated with the network
-          example: &id236
+          example: &id238
           - available_ips: 65432
             cidr: 10.0.0.0/16
             created_at: 2019-07-18T12:07:00+0000
@@ -91563,19 +92161,19 @@ components:
             total_ips: 256
             updated_at: 2019-07-22T15:15:05+0000
           examples:
-          - *id236
+          - *id238
           items:
             $ref: '#/components/schemas/SubnetSerializer'
           title: Subnets
           type: array
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id237
+          example: &id239
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id237
+          - *id239
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -91656,7 +92254,7 @@ components:
       title: New floating IP
       type: object
     NewInterfaceAnySubnetFipSerializerPydantic:
-      example: &id238
+      example: &id240
         floating_ip:
           existing_floating_id: 57be69f6-6f6a-4f03-a4ad-8eb86c69ec0a
           source: existing
@@ -91665,7 +92263,7 @@ components:
         network_id: 59905c8e-2619-420a-b046-536096473370
         type: any_subnet
       examples:
-      - *id238
+      - *id240
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -91717,12 +92315,12 @@ components:
       type: object
     NewInterfaceExternalSerializerPydantic:
       description: Instance will be attached to default external network
-      example: &id239
+      example: &id241
         interface_name: eth0
         ip_family: ipv4
         type: external
       examples:
-      - *id239
+      - *id241
       properties:
         interface_name:
           description: Interface name. Defaults to `null` and is returned as `null` in the API response if not set.
@@ -91771,14 +92369,14 @@ components:
       title: NewInterfaceFloatingIpPydanticSerializer
       type: object
     NewInterfaceReservedFixedIpFipSerializerPydantic:
-      example: &id240
+      example: &id242
         floating_ip:
           source: new
         interface_name: my-interface
         port_id: 59905c8e-2619-420a-b046-536096473370
         type: reserved_fixed_ip
       examples:
-      - *id240
+      - *id242
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -91821,7 +92419,7 @@ components:
         The instance will get an IP address from the selected network.
         If you choose to add a floating IP, the instance will be reachable from the internet.
         Otherwise, it will only have a private IP within the network.
-      example: &id241
+      example: &id243
         floating_ip:
           existing_floating_id: 57be69f6-6f6a-4f03-a4ad-8eb86c69ec0a
           source: existing
@@ -91829,7 +92427,7 @@ components:
         subnet_id: e3c6ee77-48cb-416b-b204-11b492cc776e3
         type: subnet
       examples:
-      - *id241
+      - *id243
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -92073,10 +92671,10 @@ components:
           additionalProperties:
             type: string
           description: Tags associated with the volume. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF.
-          example: &id242
+          example: &id244
             key1: value1
           examples:
-          - *id242
+          - *id244
           title: Tags
           type: object
         type:
@@ -92100,6 +92698,11 @@ components:
       - plan
       - region
       title: NotAvailableReason
+      type: string
+    OIDCAudienceMatchPolicyEnum:
+      enum:
+      - MatchAny
+      title: OIDCAudienceMatchPolicyEnum
       type: string
     OIDCSigningAlgorithmEnum:
       enum:
@@ -92321,11 +92924,11 @@ components:
       properties:
         command:
           description: Command to be executed inside the running container.
-          example: &id243
+          example: &id245
           - ls
           - -l
           examples:
-          - *id243
+          - *id245
           items:
             type: string
           title: Command
@@ -92338,10 +92941,10 @@ components:
           additionalProperties:
             type: string
           description: HTTP headers to be sent with the request.
-          example: &id244
+          example: &id246
             Authorization: Bearer token 123
           examples:
-          - *id244
+          - *id246
           title: Headers
           type: object
         host:
@@ -93176,11 +93779,11 @@ components:
       properties:
         allowed_address_pairs:
           description: A set of zero or more allowed port address pair and/or subnet masks. Replaces the full set of allowed address pairs. Send `[]` to clear; omit the field to leave existing pairs unchanged.
-          example: &id245
+          example: &id247
           - ip_address: 192.168.123.20
           - ip_address: 192.168.0.0/17
           examples:
-          - *id245
+          - *id247
           items:
             $ref: '#/components/schemas/PatchAllowedAddressPairsSerializer'
           maxItems: 10
@@ -93199,10 +93802,10 @@ components:
           type: boolean
         security_group_ids:
           description: List of security group IDs. Replaces the full set of security groups attached to the port. Send `[]` to detach all groups; omit the field to leave existing groups unchanged.
-          example: &id246
+          example: &id248
           - 351b0dd7-ca09-431c-be53-935db3785067
           examples:
-          - *id246
+          - *id248
           items:
             format: uuid4
             type: string
@@ -93335,11 +93938,11 @@ components:
           type: string
         routes:
           description: List of custom routes.
-          example: &id247
+          example: &id249
           - destination: 10.0.3.0/24
             nexthop: 10.0.0.13
           examples:
-          - *id247
+          - *id249
           items:
             $ref: '#/components/schemas/RouteInSerializer'
           title: Routes
@@ -93617,10 +94220,10 @@ components:
           type: string
         role_attributes:
           description: User's attributes
-          example: &id248
+          example: &id250
           - INHERIT
           examples:
-          - *id248
+          - *id250
           items:
             enum:
             - BYPASSRLS
@@ -93657,10 +94260,10 @@ components:
           type: string
         role_attributes:
           description: User's attributes
-          example: &id249
+          example: &id251
           - INHERIT
           examples:
-          - *id249
+          - *id251
           items:
             enum:
             - BYPASSRLS
@@ -93729,10 +94332,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id250
+          example: &id252
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id250
+          - *id252
           items:
             type: string
           title: Tasks
@@ -94083,10 +94686,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id251
+          example: &id253
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id251
+          - *id253
           items:
             type: string
           title: Tasks
@@ -94166,10 +94769,10 @@ components:
           type: boolean
         security_group_ids:
           description: List of security group IDs applied to the port. Sorted lexicographically for stable client refreshes.
-          example: &id252
+          example: &id254
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id252
+          - *id254
           items:
             format: uuid4
             type: string
@@ -94179,22 +94782,22 @@ components:
           additionalProperties:
             type: string
           description: Read-only key-value tags on the port, set by the platform and not modifiable by the user
-          example: &id253
+          example: &id255
             image_name: ubuntu-22.04
             os_type: linux
           examples:
-          - *id253
+          - *id255
           title: System Tags
           type: object
         tags:
           additionalProperties:
             type: string
           description: Key-value tags on the port
-          example: &id254
+          example: &id256
             env: prod
             team: platform
           examples:
-          - *id254
+          - *id256
           title: Tags
           type: object
         updated_at:
@@ -94227,11 +94830,11 @@ components:
       properties:
         port_ids:
           description: List of port IDs that will share one VIP
-          example: &id255
+          example: &id257
           - 351b0dd7-ca09-431c-be53-935db3785067
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id255
+          - *id257
           items:
             format: uuid4
             type: string
@@ -94363,10 +94966,10 @@ components:
       properties:
         ip_assignments:
           description: IP addresses to assign. All subnets must belong to the same network. Repeat a subnet to get several addresses from it. Omit the field to get one address from an IPv4 subnet.
-          example: &id256
+          example: &id258
           - subnet_id: b39792c3-3160-4356-912e-ba396c95cdcf
           examples:
-          - *id256
+          - *id258
           items:
             $ref: '#/components/schemas/IpAssignmentRequestSerializer'
           maxItems: 64
@@ -94471,11 +95074,11 @@ components:
           title: Port Id
         security_group_names:
           description: List of security group names
-          example: &id257
+          example: &id259
           - name1
           - name2
           examples:
-          - *id257
+          - *id259
           items:
             pattern: ^[a-zA-Z0-9][a-zA-Z 0-9._\-]{1,61}[a-zA-Z0-9._]$
             type: string
@@ -94490,13 +95093,13 @@ components:
       properties:
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id258
+          example: &id260
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id258
+          - *id260
           items:
             $ref: '#/components/schemas/PortIpSubnetIdSerializer'
           title: Ip Assignments
@@ -94819,10 +95422,10 @@ components:
           type: array
         volume_ids:
           description: List of volume IDs.
-          example: &id259
+          example: &id261
           - 3ed9e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id259
+          - *id261
           items:
             format: uuid4
             type: string
@@ -95358,11 +95961,11 @@ components:
           type: string
         protocols:
           description: List of network protocols enabled on the specified port
-          example: &id260
+          example: &id262
           - TCP
           - HTTP
           examples:
-          - *id260
+          - *id262
           items:
             type: string
           title: Protocols
@@ -95386,10 +95989,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id261
+          example: &id263
           - 92.33.34.127
           examples:
-          - *id261
+          - *id263
           items:
             format: ipvanyinterface
             type: string
@@ -95412,10 +96015,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id262
+          example: &id264
           - 92.33.34.127
           examples:
-          - *id262
+          - *id264
           items:
             format: ipvanyinterface
             type: string
@@ -95599,13 +96202,13 @@ components:
       type: object
     PutLbPoolMembersSerializer:
       description: New sequence of load balancer pool members. If members are the same (by address + port), they will be kept as is without recreation and downtime.
-      example: &id263
+      example: &id265
       - address: 192.168.1.101
         instance_id: a7e7e8d6-0bf7-4ac9-8170-831b47ee2ba9
         protocol_port: 8000
         weight: 2
       examples:
-      - *id263
+      - *id265
       items:
         $ref: '#/components/schemas/CreateLbPoolMemberSerializer'
       title: PutLbPoolMembersSerializer
@@ -95810,11 +96413,11 @@ components:
       properties:
         capacity:
           description: List of capacities by flavor.
-          example: &id264
+          example: &id266
           - capacity: 42
             flavor_name: inference-16vcpu-232gib-1xh100-80gb
           examples:
-          - *id264
+          - *id266
           items:
             $ref: '#/components/schemas/CapacityDetailsSerializer'
           title: Capacity
@@ -97566,12 +98169,12 @@ components:
           additionalProperties:
             $ref: '#/components/schemas/RegionComponentStatus'
           description: Mapping of component names to their status in the region
-          example: &id265
+          example: &id267
             model:
               error: ''
               status: Active
           examples:
-          - *id265
+          - *id267
           title: Components
           type: object
         region_id:
@@ -99249,7 +99852,7 @@ components:
           type: integer
         tags:
           description: Artifact tags
-          example: &id266
+          example: &id268
           - artifact_id: 1
             id: 1
             name: v0.0.1
@@ -99263,7 +99866,7 @@ components:
             pushed_at: '2024-06-18T09:36:53.335000Z'
             repository_id: 5
           examples:
-          - *id266
+          - *id268
           items:
             $ref: '#/components/schemas/RegistryTagSerializer'
           title: Tags
@@ -99284,12 +99887,12 @@ components:
       properties:
         users:
           description: Set of users
-          example: &id267
+          example: &id269
           - duration: -1
             name: user1
             read_only: false
           examples:
-          - *id267
+          - *id269
           items:
             $ref: '#/components/schemas/RegistryUserCreateSerializer'
           title: Users
@@ -99937,10 +100540,10 @@ components:
       properties:
         schedule_ids:
           description: List of schedule IDs.
-          example: &id268
+          example: &id270
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id268
+          - *id270
           items:
             type: string
           title: Schedule Ids
@@ -100001,7 +100604,7 @@ components:
       type: string
     ReservationCostReportTotalsRequestSerializer:
       additionalProperties: false
-      example: &id269
+      example: &id271
         regions:
         - 4
         - 5
@@ -100026,16 +100629,16 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id269
+      - *id271
       properties:
         regions:
           description: List of region IDs.
-          example: &id270
+          example: &id272
           - 1
           - 2
           - 3
           examples:
-          - *id270
+          - *id272
           items:
             type: integer
           title: Regions
@@ -100146,11 +100749,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id271
+          example: &id273
           - egress_traffic
           - instance
           examples:
-          - *id271
+          - *id273
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -100318,26 +100921,26 @@ components:
       properties:
         allowed_address_pairs:
           description: Group of subnet masks and/or IP addresses that share the current IP as VIP
-          example: &id272
+          example: &id274
           - ip_address: 192.168.123.20
             mac_address: 00:16:3e:f2:87:16
           - ip_address: 192.168.0.2
             mac_address: 00:16:3e:f2:87:89
           examples:
-          - *id272
+          - *id274
           items:
             $ref: '#/components/schemas/AllowedAddressPairsSerializer'
           title: Allowed Address Pairs
           type: array
         attachments:
           description: Reserved fixed IP attachment entities
-          example: &id273
+          example: &id275
           - resource_id: e3c6ee77-48cb-416b-b204-11b492cc776e3
             resource_type: instance
           - resource_id: e73a4dbd-da04-4b6e-8ef9-07e8742001b7
             resource_type: ai_cluster
           examples:
-          - *id273
+          - *id275
           items:
             $ref: '#/components/schemas/AttachmentSerializer'
           title: Attachments
@@ -106974,7 +107577,7 @@ components:
       type: object
     ResourcesPricingResponseV2Serializer:
       description: Pricing scheme for various resources
-      example: &id274
+      example: &id276
         instances:
         - currency_code: USD
           discount_percent: 0.16
@@ -107012,7 +107615,7 @@ components:
           price_without_discount_per_month: 604.8
           tax_percent: 17
       examples:
-      - *id274
+      - *id276
       properties:
         instances:
           items:
@@ -107345,10 +107948,10 @@ components:
           - public
         ip_addresses:
           description: IP addresses of the port
-          example: &id275
+          example: &id277
           - 10.0.0.1
           examples:
-          - *id275
+          - *id277
           items:
             format: ipvanyaddress
             type: string
@@ -107671,14 +108274,14 @@ components:
               type: string
             type: array
           description: FaaS runtimes.
-          example: &id276
+          example: &id278
             go:
             - go1.16.6
             python:
             - python2.7.18
             - python3.7.12
           examples:
-          - *id276
+          - *id278
           title: Runtimes
           type: object
       required:
@@ -107903,10 +108506,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id277
+          example: &id279
           - bm3-ai-1xlarge-h100-80-8
           examples:
-          - *id277
+          - *id279
           items:
             type: string
           title: Values
@@ -107939,10 +108542,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id278
+          example: &id280
           - g3-ai-32-192-1500-l40s-48-1
           examples:
-          - *id278
+          - *id280
           items:
             type: string
           title: Values
@@ -107977,10 +108580,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id279
+          example: &id281
           - '10'
           examples:
-          - *id279
+          - *id281
           items:
             type: string
           title: Values
@@ -108005,10 +108608,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id280
+          example: &id282
           - bm2-hf-medium
           examples:
-          - *id280
+          - *id282
           items:
             type: string
           title: Values
@@ -108033,10 +108636,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id281
+          example: &id283
           - g2s-shared-1-2-25
           examples:
-          - *id281
+          - *id283
           items:
             type: string
           title: Values
@@ -108068,10 +108671,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id282
+          example: &id284
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id282
+          - *id284
           items:
             type: string
           title: Values
@@ -108096,10 +108699,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id283
+          example: &id285
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id283
+          - *id285
           items:
             type: string
           title: Values
@@ -108131,10 +108734,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id284
+          example: &id286
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id284
+          - *id286
           items:
             type: string
           title: Values
@@ -108159,10 +108762,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id285
+          example: &id287
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id285
+          - *id287
           items:
             type: string
           title: Values
@@ -108187,10 +108790,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id286
+          example: &id288
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id286
+          - *id288
           items:
             type: string
           title: Values
@@ -108215,10 +108818,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id287
+          example: &id289
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id287
+          - *id289
           items:
             type: string
           title: Values
@@ -108260,10 +108863,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id288
+          example: &id290
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id288
+          - *id290
           items:
             type: string
           title: Values
@@ -108298,10 +108901,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id289
+          example: &id291
           - 10.100.178.92
           examples:
-          - *id289
+          - *id291
           items:
             type: string
           title: Values
@@ -108335,10 +108938,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id290
+          example: &id292
           - '10'
           examples:
-          - *id290
+          - *id292
           items:
             type: string
           title: Values
@@ -108371,10 +108974,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id291
+          example: &id293
           - 10.100.178.92
           examples:
-          - *id291
+          - *id293
           items:
             type: string
           title: Values
@@ -108406,10 +109009,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id292
+          example: &id294
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id292
+          - *id294
           items:
             type: string
           title: Values
@@ -108441,10 +109044,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id293
+          example: &id295
           - '10'
           examples:
-          - *id293
+          - *id295
           items:
             type: string
           title: Values
@@ -108476,10 +109079,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id294
+          example: &id296
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id294
+          - *id296
           items:
             type: string
           title: Values
@@ -108512,10 +109115,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id295
+          example: &id297
           - '10'
           examples:
-          - *id295
+          - *id297
           items:
             type: string
           title: Values
@@ -108548,10 +109151,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id296
+          example: &id298
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id296
+          - *id298
           items:
             type: string
           title: Values
@@ -108584,10 +109187,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id297
+          example: &id299
           - g1-standard-1-2
           examples:
-          - *id297
+          - *id299
           items:
             type: string
           title: Values
@@ -108620,10 +109223,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id298
+          example: &id300
           - lb1-1-2
           examples:
-          - *id298
+          - *id300
           items:
             type: string
           title: Values
@@ -108656,10 +109259,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id299
+          example: &id301
           - '10'
           examples:
-          - *id299
+          - *id301
           items:
             type: string
           title: Values
@@ -108694,10 +109297,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id300
+          example: &id302
           - '10'
           examples:
-          - *id300
+          - *id302
           items:
             type: string
           title: Values
@@ -108732,10 +109335,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id301
+          example: &id303
           - '10'
           examples:
-          - *id301
+          - *id303
           items:
             type: string
           title: Values
@@ -109142,12 +109745,12 @@ components:
           type: array
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id302
+          example: &id304
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id302
+          - *id304
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -109257,13 +109860,13 @@ components:
       properties:
         instances:
           description: The list of instances in this placement group.
-          example: &id303
+          example: &id305
           - instance_id: 6d14f194-6c1e-49b3-9fc7-50dc8401eb74
             instance_name: my-instance-1
           - instance_id: 142988bb-291e-4862-bffb-b1cf20036c27
             instance_name: my-instance-2
           examples:
-          - *id303
+          - *id305
           items:
             $ref: '#/components/schemas/InstanceBriefSerializer'
           title: Instances
@@ -109431,12 +110034,12 @@ components:
       properties:
         client_ids:
           description: List of client IDs to access
-          example: &id304
+          example: &id306
           - 1
           - 22
           - 333
           examples:
-          - *id304
+          - *id306
           items:
             type: integer
           title: Client Ids
@@ -109622,10 +110225,10 @@ components:
       title: SnapshotCollectionSerializer
       type: object
     SnapshotPricingRequestSerializer:
-      example: &id305
+      example: &id307
         volume_id: c23fb11d-4748-489e-a659-e888e121e825
       examples:
-      - *id305
+      - *id307
       properties:
         volume_id:
           description: Volume ID
@@ -109714,12 +110317,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id306
+          example: &id308
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id306
+          - *id308
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110144,12 +110747,12 @@ components:
           type: string
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id307
+          example: &id309
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id307
+          - *id309
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110227,10 +110830,10 @@ components:
           type: boolean
         security_groups:
           description: Security group UUIDs applied to this interface. If omitted (or empty), the top-level `security_groups` value applies; if both are omitted, the project's default security group is applied.
-          example: &id308
+          example: &id310
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id308
+          - *id310
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -110369,11 +110972,11 @@ components:
           title: Creator Task Id
         dns_nameservers:
           description: List IP addresses of a DNS resolver reachable from the network
-          example: &id309
+          example: &id311
           - 8.8.8.8
           - 8.8.4.4
           examples:
-          - *id309
+          - *id311
           items:
             format: ipvanyaddress
             type: string
@@ -110414,9 +111017,9 @@ components:
           type: boolean
         host_routes:
           description: List of custom static routes to advertise via DHCP.
-          example: &id310 []
+          example: &id312 []
           examples:
-          - *id310
+          - *id312
           items:
             $ref: '#/components/schemas/RouteOutSerializer'
           title: Host Routes
@@ -110473,12 +111076,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id311
+          example: &id313
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id311
+          - *id313
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110684,7 +111287,7 @@ components:
           description: Specifies whether conditions are combined using OR (default) or AND logic.
         conditions:
           description: A list of tag filtering conditions defining how tags should match.
-          example: &id312
+          example: &id314
           - key: os_version
             strict: true
             value: '9'
@@ -110695,7 +111298,7 @@ components:
             strict: true
             value: centos
           examples:
-          - *id312
+          - *id314
           items:
             $ref: '#/components/schemas/TagsFilterConditionSerializer'
           maxItems: 10
@@ -110751,10 +111354,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id313
+          example: &id315
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id313
+          - *id315
           items:
             type: string
           title: Tasks
@@ -114943,10 +115546,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id314
+          example: &id316
           - test_tag
           examples:
-          - *id314
+          - *id316
           items:
             type: string
           title: Tags
@@ -114992,10 +115595,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id315
+          example: &id317
           - test_tag
           examples:
-          - *id315
+          - *id317
           items:
             type: string
           title: Tags
@@ -115059,10 +115662,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id316
+          example: &id318
           - test_tag
           examples:
-          - *id316
+          - *id318
           items:
             type: string
           title: Tags
@@ -115101,10 +115704,10 @@ components:
           type: integer
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id317
+          example: &id319
           - test_tag
           examples:
-          - *id317
+          - *id319
           items:
             type: string
           title: Tags
@@ -115153,11 +115756,11 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the l7 rule. Cannot contain characters above U+FFFF.
-          example: &id318
+          example: &id320
           - test_tag_1
           - test_tag_2
           examples:
-          - *id318
+          - *id320
           items:
             type: string
           title: Tags
@@ -115627,7 +116230,7 @@ components:
       type: object
     UsageReportRequestSerializer:
       additionalProperties: false
-      example: &id319
+      example: &id321
         limit: 50
         offset: 0
         order_by:
@@ -115661,7 +116264,7 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id319
+      - *id321
       properties:
         enable_last_day:
           default: false
@@ -115693,11 +116296,11 @@ components:
           default:
           - project.asc
           description: List of sorting criteria in 'field.direction' format.
-          example: &id320
+          example: &id322
           - project.asc
           - region.desc
           examples:
-          - *id320
+          - *id322
           items:
             $ref: '#/components/schemas/CostReportOrderByChoices'
           title: Order By
@@ -115719,12 +116322,12 @@ components:
           title: Projects
         regions:
           description: List of region IDs.
-          example: &id321
+          example: &id323
           - 1
           - 2
           - 3
           examples:
-          - *id321
+          - *id323
           items:
             type: integer
           title: Regions
@@ -115830,11 +116433,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id322
+          example: &id324
           - egress_traffic
           - instance
           examples:
-          - *id322
+          - *id324
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -115976,10 +116579,10 @@ components:
       type: object
     UsageReportSortingRequestSerializer:
       additionalProperties: false
-      example: &id323
+      example: &id325
       - region: asc
       examples:
-      - *id323
+      - *id325
       properties:
         billing_value:
           $ref: '#/components/schemas/SortingDirections'
@@ -116912,11 +117515,11 @@ components:
           type: integer
         servers_ids:
           description: List of cluster nodes
-          example: &id324
+          example: &id326
           - b4522653-fbcd-44a0-a949-541570a52281
           - e56192de-ed28-452a-b775-eeeacc795e3b
           examples:
-          - *id324
+          - *id326
           items:
             format: uuid4
             type: string
@@ -116931,12 +117534,12 @@ components:
           - active
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id325
+          example: &id327
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id325
+          - *id327
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -117059,11 +117662,11 @@ components:
           title: Currency Code
         discount_details:
           description: Discount details per resource.
-          example: &id326
+          example: &id328
             discount: '0.5'
             resource: ssd_hiiops
           examples:
-          - *id326
+          - *id328
           items:
             $ref: '#/components/schemas/ResourceDiscountSerializer'
           title: Discount Details
@@ -117223,13 +117826,13 @@ components:
           type: array
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id327
+          example: &id329
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id327
+          - *id329
           items:
             $ref: '#/components/schemas/PortIpAssignmentSerializer'
           title: Ip Assignments
@@ -117502,14 +118105,14 @@ components:
       type: object
     VirtualInstanceCreateBodySerializer:
       additionalProperties: false
-      example: &id328
+      example: &id330
         boot_volume_id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
         flavor_name: g2-standard-32-64
         interfaces:
         - port_id: bbbbbbbb-cccc-dddd-eeee-ffffffffffff
         region_id: 7
       examples:
-      - *id328
+      - *id330
       properties:
         boot_volume_id:
           description: Pre-created boot volume UUID.
@@ -117680,10 +118283,10 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Use per-interface `security_groups` inside `interfaces[]` instead. Cannot be combined with per-interface `security_groups`. If omitted everywhere, the project's default security group is applied.
-          example: &id329
+          example: &id331
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id329
+          - *id331
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -117738,11 +118341,11 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Deduplicated union of security groups across all interfaces; the actual assignment may differ per interface. Use `interfaces[].security_groups` for the authoritative per-interface list.
-          example: &id330
+          example: &id332
           - id: ae74714c-c380-48b4-87f8-758d656cdad6
             name: default
           examples:
-          - *id330
+          - *id332
           items:
             $ref: '#/components/schemas/GroupSecurityGroupSerializer'
           title: Security Groups
@@ -117908,10 +118511,10 @@ components:
       properties:
         volume_ids:
           description: List of volume IDs.
-          example: &id331
+          example: &id333
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id331
+          - *id333
           items:
             type: string
           title: Volume Ids
@@ -117959,12 +118562,12 @@ components:
       title: VolumeLimiterStatsSerializer
       type: object
     VolumeOrSnapshotPricingRequestSerializer:
-      example: &id332
+      example: &id334
         size: 1000
         source: new-volume
         type_name: standard
       examples:
-      - *id332
+      - *id334
       properties:
         size:
           anyOf:
@@ -118040,12 +118643,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id333
+          example: &id335
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id333
+          - *id335
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -118258,12 +118861,12 @@ components:
       properties:
         volumes:
           description: Prices of volumes per type over the specified period of time.
-          example: &id334
+          example: &id336
             discount: 0.1
             price: 78
             type: cold
           examples:
-          - *id334
+          - *id336
           items:
             anyOf:
             - $ref: '#/components/schemas/VolumePriceWithDiscountSerializer'
@@ -118387,12 +118990,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id335
+          example: &id337
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id335
+          - *id337
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
