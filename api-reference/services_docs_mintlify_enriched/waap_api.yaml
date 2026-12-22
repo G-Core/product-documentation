@@ -4,7 +4,7 @@ info:
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
   contact:
     email: support@gcore.com
-  version: cd9eb1d08eeb
+  version: 4601b94ccde1
 servers:
 - url: https://api.gcore.com
 paths:
@@ -23291,11 +23291,18 @@ components:
             type: string
           type: array
           title: Api Urls
-          description: The API base paths for a domain. If your domain has a common base path for all API endpoints, it can be set here. When set or updated, each entry must contain at least one letter or digit; a value that would match the whole domain (such as "/") is rejected - to treat the entire domain as an API domain, use the `is_api` field instead.
-          default: []
+          description: |-
+            The API base paths for a domain. If your domain has a common base path for all API endpoints, it can be set here. Every entry must start with a '/' character and must contain only:
+              - ASCII letters or digits,
+              - or any of: '-', '.', '_', '~', '/', ';', ':', ',', "'", '!', '=', '&', or '@',
+              - '*' matches any sequence of characters until the next path separator (/),
+              - '**' matches any sequence regardless of path separators,
+              - three or more '*' in a row are not allowed.
+            Entries must not repeat, and the list must stay within 1000 characters as JSON. A value that would match the whole domain (such as "/") is rejected - to treat the entire domain as an API domain, use the `is_api` field instead. A URL base path matches a prefix of a request URL path case-sensitively: '/main' will match '/main' and '/main/orders', but neither '/Main.css' nor '/class/main'.
           example: &id162
-          - api/v1/.*
-          - v2/.*
+          - /api/v1
+          - /v2/~/orders
+          - /shop/*/api
           examples:
           - *id162
       type: object
@@ -24894,14 +24901,14 @@ components:
       title: DomainReference
     DomainSettings:
       properties:
-        ddos:
-          $ref: '#/components/schemas/DomainDdosSettings'
         api:
           $ref: '#/components/schemas/ApiSettings'
+        ddos:
+          $ref: '#/components/schemas/DomainDdosSettings'
       type: object
       required:
-      - ddos
       - api
+      - ddos
       title: DomainSettings
       description: Domain settings, accessible for clients.
     DomainStats:
@@ -28938,16 +28945,24 @@ components:
             type: string
           type: array
           title: Api Urls
-          description: The API base paths for a domain. If your domain has a common base path for all API endpoints, it can be set here. When set or updated, each entry must contain at least one letter or digit; a value that would match the whole domain (such as "/") is rejected - to treat the entire domain as an API domain, use the `is_api` field instead.
+          description: |-
+            The API base paths for a domain. If your domain has a common base path for all API endpoints, it can be set here. Every entry must start with a '/' character and must contain only:
+              - ASCII letters or digits,
+              - or any of: '-', '.', '_', '~', '/', ';', ':', ',', "'", '!', '=', '&', or '@',
+              - '*' matches any sequence of characters until the next path separator (/),
+              - '**' matches any sequence regardless of path separators,
+              - three or more '*' in a row are not allowed.
+            Entries must not repeat, and the list must stay within 1000 characters as JSON. A value that would match the whole domain (such as "/") is rejected - to treat the entire domain as an API domain, use the `is_api` field instead. A URL base path matches a prefix of a request URL path case-sensitively: '/main' will match '/main' and '/main/orders', but neither '/Main.css' nor '/class/main'.
           example: &id179
-          - api/v1/.*
-          - v2/.*
+          - /api/v1
+          - /v2/~/orders
+          - /shop/*/api
           examples:
           - *id179
       additionalProperties: false
       type: object
       title: UpdateApiSettings
-      description: Editable API settings of a domain
+      description: Editable API settings of a domain.
     UpdateCustomRule:
       properties:
         name:
