@@ -31,15 +31,18 @@ Phase 2c may search the published OpenAPI files and search `.mdx` files for a pa
 
 Two kinds of ticket text. Decide which one this ticket is before reading the articles.
 
-An agent wrote the text when the ticket has the label `docops-agent-v2` or `ai-enhanced`, or the description says an agent requested or drafted it. That text is a claim. Check it against the linked developer ticket and the articles. Do not copy the claim into an article. Do not cancel only because no sentence is false. A comment from a person that asks for the same change is the request, and the agent draft stops being the source.
+An agent created the DOC ticket when it has the label `docops-agent-v2` or `ai-enhanced`, or the description says an agent requested or drafted it. The description and every agent comment on that ticket are a claim. Do not copy the claim into an article. A developer ticket is not a person asking for the change. Acceptance criteria, a description, or a comment on the developer ticket do not make a missing sentence into work.
 
-A person asks for the work when the description or a comment names the article and the customer fact to state, and an agent did not draft that request. That request is the work. Do it.
+A person asks for the work only when both are true. A human wrote the request in the DOC ticket description or in a DOC ticket comment, and an agent did not create the DOC ticket. The request names the article and the customer fact to state. That request is the work.
 
 Then read the `.mdx` articles the ticket names:
 
 - An article that already states that fact needs no edit.
 - An article that states a different fact is updated on that sentence.
-- Articles that do not state the fact are the work. For a person's request the decision is `PROCEED`, and the brief names the article and the missing sentence. For an agent claim, `PROCEED` only when the linked developer ticket or the live check states that fact. Do not cancel because no sentence is false.
+- For a person's request, articles that do not state the fact are the work. The decision is `PROCEED`, and the brief names the article and the missing sentence.
+- For an agent-created DOC ticket, `PROCEED` only when a published sentence is false. The developer ticket or a live check supplies the correct fact for that sentence. If no published sentence is false, `CANCEL`. Do not add a sentence because the developer ticket states a fact the article does not state.
+
+A readiness comment that says the change is on preproduction, or not yet in production, is not a stop. Read the articles anyway. For an agent-created DOC ticket, production does not change the decision. If no published sentence is false now, none becomes false after the deploy. A missing sentence stays missing. The decision is `CANCEL`. Do not leave the ticket open until the deploy.
 
 A developer ticket that adds or changes an OpenAPI file, a Swagger page, or a route the service serves is that team's work. Do not request that page. Do not report its status code. Do not write that the page is open, missing, or already the documentation. The customer documentation in this repository is the `.mdx` articles. Phase 2c still searches the mounted spec only to decide whether a new article would publish an API the docs site does not show. That search is not a sentence in the brief.
 
@@ -57,7 +60,9 @@ Before Phase 3, recall what is already stored. From `C:\doc_writer\ai-docops`:
 
 `NO MATCH` means no stored situation shares those words. A printed row is the check, not the decision. Run the steps it prints on this ticket. Verdict `no` is `CANCEL`, and verdict `yes` is `PROCEED`, only when those steps come back the same way. When a step comes back different, decide from that result. Do not record a second row when the steps come back the same.
 
-A stored check that cancels because no published sentence is false does not apply to a person's request to state a fact the articles do not state. That result is the missing sentence. The decision is `PROCEED`. Do not copy that cancel. An agent claim is still a claim: the stored cancel is not copied, and the claim is not copied either.
+A stored check that cancels because no published sentence is false does not apply when a person asked, in a DOC ticket an agent did not create, to state a fact the articles do not state. That result is the missing sentence. The decision is `PROCEED`. Do not copy that cancel.
+
+An agent-created DOC ticket is a claim. The developer ticket stating the same fact is not that request. If no published sentence is false, the decision is `CANCEL`. Do not copy the claim into the article.
 
 After the decision and before the chat brief:
 
@@ -119,7 +124,7 @@ Check the ticket status against this table:
 | Backlog | YES |
 | To Do | YES |
 | Reopened | YES |
-| In Progress | NO — someone else is working |
+| In Progress | YES when the assignee is the owner of the Jira API token. NO when the assignee is a different person or the ticket has no assignee. |
 | In Review | NO — already submitted for review |
 | Blocked | NO — on hold |
 | BLOCKED- Need Info | NO — waiting for SME answer |
@@ -129,6 +134,8 @@ Check the ticket status against this table:
 
 **If status is not in the YES list — do not classify the ticket.**
 
+In Progress is decided by the assignee, not by the status name. The owner of the Jira API token is the `accountId` from `atlassianUserInfo` on the Atlassian connection for this site. Compare it with the assignee `accountId`. The same account means classify the ticket and start the work. A different account, or no assignee, means do not classify. Do not use JQL `currentUser()`: `jira_search_jql_tool` returns HTTP 410 on this server.
+
 Append a row: Category `-`, Decision `BLOCKED`, Reason the status reason. Then report to the user:
 ```
 Ticket: [TICKET-ID]
@@ -136,13 +143,14 @@ Status: [status]
 Cannot start: [reason]
 ```
 
-**Also scan all comments** for blocking signals before proceeding:
+**Also scan all comments** for a person who says to wait:
 - "wait for..." / "waiting for..."
-- "not ready" / "on hold"
-- "feature not released" / "not in production"
+- "on hold"
 - "blocked by..." / "depends on..."
 
-If any blocking signal found — append a row with Decision `BLOCKED` and the signal as Reason, then report to the user.
+A person saying that is `BLOCKED`. Report it and leave the status unchanged.
+
+An agent readiness comment is not that person. "not ready", "feature not released", "not in production", and "preproduction only" in that comment are not a stop. Continue to the article check. If no published sentence is false, `CANCEL`. Production does not make the missing sentence false.
 
 ---
 

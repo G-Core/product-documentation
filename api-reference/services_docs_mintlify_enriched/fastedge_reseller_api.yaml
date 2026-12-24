@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
   title: Gcore OpenAPI – FastEdge Reseller API
-  version: 91be8e21eb34
+  version: 11818feee3e2
 servers:
 - url: https://api.gcore.com
 tags:
@@ -291,7 +291,7 @@ paths:
             schema:
               $ref: '#/components/schemas/app'
         description: App details
-        required: false
+        required: true
       responses:
         '200':
           content:
@@ -356,7 +356,7 @@ paths:
             schema:
               $ref: '#/components/schemas/app'
         description: App details
-        required: false
+        required: true
       responses:
         '200':
           content:
@@ -401,30 +401,6 @@ paths:
       description: Retrieve clients of the reseller
       operationId: listClients
       parameters:
-      - description: Filter by client name (case-insensitive partial match)
-        in: query
-        name: name
-        required: false
-        schema:
-          maxLength: 255
-          minLength: 1
-          type: string
-      - description: Filter by client e-mail address (case-insensitive partial match)
-        in: query
-        name: email
-        required: false
-        schema:
-          maxLength: 320
-          minLength: 3
-          type: string
-      - description: Filter by client ID
-        in: query
-        name: client_id
-        required: false
-        schema:
-          format: int64
-          minimum: 1
-          type: integer
       - description: Filter by group ID (shows clients that belong to this group)
         in: query
         name: group__incl
@@ -468,7 +444,8 @@ paths:
                 properties:
                   clients:
                     items:
-                      $ref: '#/components/schemas/client_short'
+                      format: int64
+                      type: integer
                     type: array
                   count:
                     description: Total number of clients matching the filters
@@ -558,7 +535,7 @@ paths:
             schema:
               $ref: '#/components/schemas/clientUpdate'
         description: Updated client configuration (plan and networks)
-        required: false
+        required: true
       responses:
         '204':
           description: Client updated successfully
@@ -702,6 +679,7 @@ paths:
               - name
               type: object
         description: Group description
+        required: true
       responses:
         '200':
           content:
@@ -859,6 +837,7 @@ paths:
               - name
               type: object
         description: Group description
+        required: true
       responses:
         '200':
           content:
@@ -1100,7 +1079,7 @@ paths:
             schema:
               $ref: '#/components/schemas/plan'
         description: Plan details
-        required: false
+        required: true
       responses:
         '200':
           content:
@@ -1235,7 +1214,7 @@ paths:
             schema:
               $ref: '#/components/schemas/plan'
         description: Complete plan configuration (replaces existing)
-        required: false
+        required: true
       responses:
         '204':
           description: Plan updated successfully
@@ -1988,6 +1967,7 @@ components:
           enum:
           - kafka
           - none
+          x-omitempty: true
         debug:
           type: boolean
           writeOnly: true
@@ -2036,6 +2016,30 @@ components:
           description: Application edge stores
           additionalProperties:
             $ref: '#/components/schemas/app_store'
+        dbs:
+          type: object
+          description: Application databases
+          additionalProperties:
+            $ref: '#/components/schemas/app_db'
+    app_db:
+      type: object
+      description: Application database
+      required:
+      - id
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: The identifier of the database
+        name:
+          type: string
+          readOnly: true
+          x-go-type-skip-optional-pointer: true
+          description: The name of the database
+        comment:
+          type: string
+          readOnly: true
+          description: A description of the database
     app_secret_short:
       type: object
       description: Application secret short description
@@ -2234,23 +2238,6 @@ components:
           description: List of available networks
           items:
             type: string
-    client_short:
-      type: object
-      required:
-      - id
-      - name
-      - email
-      properties:
-        id:
-          type: integer
-          format: int64
-          description: Client ID
-        name:
-          type: string
-          description: Client name
-        email:
-          type: string
-          description: Client e-mail address
     error:
       type: object
       required:
@@ -2386,6 +2373,15 @@ components:
           type: integer
           description: Maximum number of apps allowed per plan
           default: 0
+        max_db_size:
+          type: integer
+          format: int64
+          description: Maximum size of a database in bytes, set for the database when it is created (0 disables databases for the plan)
+          minimum: 0
+          default: 0
+          example: 104857600
+          x-go-type-skip-optional-pointer: true
+          x-omitempty: false
     prebillingMetric:
       type: object
       properties:
@@ -2509,6 +2505,7 @@ components:
             time - time picker  
             secret - references a secret  
             store - references an edge store  
+            db - references a database  
             bool - boolean toggle  
             json - JSON editor or multiline text area with JSON validation  
             enum - dropdown/select with allowed values defined via parameter metadata
@@ -2519,6 +2516,7 @@ components:
           - time
           - secret
           - store
+          - db
           - bool
           - json
           - enum
