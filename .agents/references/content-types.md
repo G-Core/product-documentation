@@ -186,26 +186,29 @@ The API returns:
 
 ### When to use
 
-The feature exists only in the Customer Portal UI, or the API tab has not been written yet.
-Mark the API tab as TODO if you know it will be added later.
+The feature exists only in the Customer Portal UI, or the REST API steps are not written yet.
 
 ### Structure
 
-Same as Tabbed article but with only the portal `<MethodSection>`.
-If an API section will be added in the future:
+No `MethodSwitch` and no Customer Portal tab. Write ordinary MDX: opening paragraphs, headings, a numbered list, and screenshots.
 
 ```mdx
-<MethodSwitch>
-  <MethodSection id="portal" label="Customer Portal">
-  {Portal content}
-  </MethodSection>
-  <MethodSection id="api" label="REST API">
-  <p>{TODO: API section — link to Jira ticket or note what is needed.}</p>
-  </MethodSection>
-</MethodSwitch>
+---
+title: ...
+sidebarTitle: ...
+description: ...
+---
+
+{Opening sentence}
+
+## {Task}
+
+1. First step.
+
+2. Second step.
 ```
 
-Do not publish a completely empty API section — add the TODO note.
+Add `MethodSwitch` only when the article also has a REST API or Terraform section. Do not wrap a portal-only article in a single Customer Portal tab.
 
 ---
 
@@ -464,10 +467,10 @@ Never write a standalone "See ... for the complete steps" sentence.}
 |-----------|-------------|
 | Feature exists in Portal AND API, steps are sequential | Tabbed, Structure A |
 | Feature exists in Portal AND API, operations are independent | Tabbed, Structure B |
-| Feature exists only in Portal | Portal-only |
+| Feature exists only in Portal | Portal-only, no MethodSwitch |
 | Standalone API guide, sequential flow | API-only, Structure A |
 | Standalone API guide, manage/configure | API-only, Structure B |
 | Section landing page | Overview |
 | Explaining what something is | Concept |
 | End-to-end scenario across products | Cookbook |
-| API tab not yet written | Tabbed with TODO placeholder in api section |
+| API tab not yet written | Portal-only, no MethodSwitch |
