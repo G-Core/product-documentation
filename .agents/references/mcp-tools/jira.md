@@ -53,7 +53,7 @@ not in the description.
 | Backlog | To Do | **YES** |
 | To Do | To Do | **YES** |
 | Reopened | To Do | **YES** — treat as To Do |
-| In Progress | In Progress | NO — someone else is working |
+| In Progress | In Progress | **YES** when the assignee is the owner of the Jira API token. **NO** when the assignee is a different person or the ticket has no assignee. |
 | In Review | In Progress | NO — already submitted |
 | Blocked | In Progress | NO — on hold |
 | BLOCKED- Need Info | In Progress | NO — waiting for SME answer |
@@ -64,18 +64,20 @@ not in the description.
 **If the status is not in the YES list — stop immediately.** Do not read the article,
 do not make changes. Report the status and why work cannot start.
 
+In Progress is decided by the assignee, not by the status name. The owner of the Jira API token is the `accountId` from `atlassianUserInfo` on the Atlassian connection for this site. Compare it with the assignee `accountId`. The same account means start the work. A different account, or no assignee, means stop. Do not use JQL `currentUser()`: `jira_search_jql_tool` returns HTTP 410 on this server.
+
 ---
 
 ## Blocker detection in comments
 
-Before starting work, scan all comments for:
+Before starting work, scan all comments for a person who says to wait:
 - "wait for..." / "waiting for..."
-- "not ready" / "on hold"
+- "on hold"
 - "blocked by..." / "depends on..."
-- "feature not released" / "not in production"
-- Any indication work should not start yet
 
-If blocking comments are found — stop and report to the user.
+A person saying that means stop and report to the user.
+
+An agent readiness comment is not that person. "not ready", "feature not released", "not in production", and "preproduction only" in that comment are not a stop. Continue. If no published sentence is false, cancel the ticket. Production does not make the missing sentence false.
 
 ---
 
