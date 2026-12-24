@@ -1,0 +1,89 @@
+---
+title: Manage secondary DNS zones
+sidebarTitle: Secondary zones
+description: Add a secondary DNS zone, allow Gcore transfer addresses, copy the zone, and keep records on the primary server.
+---
+
+A secondary zone lets Gcore answer queries for a domain from a read-only copy of records that stay on your own server or another provider. Change those records on the primary server, and allow zone transfers from the Gcore addresses.
+
+## Add a secondary zone
+
+List the primary DNS server and any additional servers that can provide the zone. Gcore tries them in the order listed.
+
+<Steps>
+  <Step title="Open the secondary-zone wizard">
+    In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **DNS** > **All zones**. Turn on **Advanced mode**, click the arrow next to **Add zone**, and select **Add secondary zone**.
+
+    <Frame>![All zones with Advanced mode on and Add secondary zone in the zone type menu](/images/docs/dns/manage-secondary-zones/add-secondary-zone-menu.png)</Frame>
+  </Step>
+  <Step title="Enter the zone and source servers">
+    Fill in the **Zone and servers** form:
+
+    1. In **Zone name**, enter the domain name.
+    2. In **Server address**, enter a public IP address or a hostname of the primary server. Leave **Port** empty to use 53.
+    3. Click **Add server** for each additional primary server.
+    4. (Optional) Turn on **Use TLS** only when every source server accepts zone transfers over TLS. The default port is then 853.
+    5. (Optional) Open **Transfer key (TSIG)** and enter the key name, algorithm, and secret when the primary releases the zone only to a party that presents a shared key. After the key is saved, the secret cannot be read again.
+    6. Click **Create zone**.
+
+    <Frame>![Zone and servers form with zone name, source servers, and Use TLS](/images/docs/dns/manage-secondary-zones/zone-and-servers.png)</Frame>
+  </Step>
+  <Step title="Allow the Gcore addresses on the primary">
+    On **Allow Gcore addresses**, copy the addresses under **Gcore addresses**. On the primary server or provider, allow zone transfers (AXFR) from those addresses and send change notifications (NOTIFY) to the same addresses.
+
+    **Setup instructions** shows the BIND, Power DNS, and other-provider steps.
+
+    Click **Fetch now** to retrieve the first copy. Wait until the status is **Live** before you continue.
+
+    If the copy fails, check that the primary allows the Gcore addresses and sends notifications to them, then try again.
+
+    After the first copy, Gcore can retrieve later changes from a notification from your server, a scheduled check, or an automatic retry.
+
+    <Frame>![Allow Gcore addresses step with the transfer addresses, Setup instructions, and Live status](/images/docs/dns/manage-secondary-zones/allow-gcore-addresses.png)</Frame>
+  </Step>
+  <Step title="Add the Gcore nameservers">
+    Click **Next** only after the status is **Live**. Until then Gcore has no records for the domain and cannot answer for it.
+
+    Add `ns1.gcorelabs.net` and `ns2.gcdn.services` as NS records on the primary zone, and add the same nameservers at the registrar. Keep the current nameservers so the domain still resolves while the change propagates.
+
+    <Frame>![Add nameservers step listing the Gcore nameservers to add](/images/docs/dns/manage-secondary-zones/add-nameservers.png)</Frame>
+  </Step>
+</Steps>
+
+## Check the copy and the records
+
+Keep **Advanced mode** on in **All zones** so secondary zones stay in the list, marked **Secondary** in the **Type** column. With **Advanced mode** off, those zones leave the list.
+
+After the zone is **Live**, open it from **All zones** and compare **Records · read-only** with the primary server. Edit an incorrect record on the primary server.
+
+**Overview** keeps **Gcore addresses**. Copy them when you update the allow list on the primary for transfers and notifications.
+
+If a change has not appeared, check the copy status on **Overview**. **Not received yet** means no copy has arrived: click **Fetch now**. **Last attempt failed** means the latest copy failed: check that the primary allows the Gcore addresses and sends notifications to them, then click **Try again**.
+
+Open **Transfer history** to inspect the latest attempt. It lists every copy, newest first, with the result, the version served, and the trigger: **Fetch now**, **Notification from your server**, **Scheduled check**, or **Automatic retry**.
+
+<Frame>![Secondary zone overview with Live status and source servers](/images/docs/dns/manage-secondary-zones/secondary-zone-overview.png)</Frame>
+
+## Manage source servers
+
+On **Overview**, **Source servers** lists the servers Gcore copies from. Add a server, change its address, turn it off, or delete it. Gcore tries the enabled servers in the order listed.
+
+1. Click **Add server**, enter **Server address**, leave **Port** empty to use 53, and click **Add server**.
+
+2. Open the menu on the server row, select **Edit**, change **Server address** or **Port**, and click **Save changes**.
+
+3. Turn off **Enabled** to stop using that server. If it is the last enabled server, confirm **Disable**. The zone stops updating until a server is enabled or added.
+
+4. Open the menu on the server row and select **Delete**. If it is the last server, the dialog says the zone will stop updating until another server is added. Confirm **Delete**.
+
+To add or replace a transfer key after the zone exists, use **Transfer key (TSIG)** on **Overview**. Click **Add key** or **Replace**, enter the secret, and save. The secret cannot be read after it is saved.
+
+## Delete a secondary zone
+
+Delete the secondary zone when Gcore should stop serving the copy. The zone and the server on your side stay in place.
+
+1. Keep **Advanced mode** on and open the zone from **All zones**.
+
+2. If the registrar lists the Gcore nameservers for this domain, remove them first.
+
+3. Click **Delete zone** and confirm **Delete**.
