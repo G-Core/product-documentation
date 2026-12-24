@@ -1,0 +1,296 @@
+---
+title: Keep a website available when an origin fails
+sidebarTitle: CDN origin failover
+description: Use Gcore Cloud origins, CDN origin groups, caching, and Origin Shielding to keep website content available when the primary server fails.
+---
+
+Cached files may remain available when an origin fails, but a cache miss still needs a server to answer it. Deploy the same website on two Gcore Cloud virtual machines and connect them through a CDN [origin&nbsp;group](/cdn/origin-groups/create-an-origin-group), with one server acting as the primary and the other as backup.
+
+Stop the primary server to verify that the backup takes over. After failover works, enable [Origin&nbsp;Shielding](/cdn/cdn-resource-options/general/enable-and-configure-origin-shielding) and repeat the test to check how the additional cache layer affects delivery.
+
+This setup needs active Cloud and CDN services, permission to create virtual machines and CDN resources, SSH access to both servers, and a hostname whose DNS you control. Origin Shielding is a paid option and is not available on every account. Cloud instances, CDN traffic, and paid CDN options generate charges. The hostname `cdn-origin-ha.example.com`, the origin addresses `PRIMARY_PUBLIC_IP` and `BACKUP_PUBLIC_IP`, and the instance names `cdn-primary` and `cdn-backup` are placeholders. Replace them with your own values in the commands below. Public DNS and HTTPS checks need a hostname that resolves to the CDN.
+
+```mermaid
+graph LR
+    Visitor --> Edge["CDN edge"]
+    Edge --> Group["Origin group"]
+    Group --> Primary
+    Group --> Backup
+```
+
+Origin Shielding, added after the first failover test, sits between the CDN edge and the origin group.
+
+## Step 1. Create two Cloud servers
+
+Start with two independent Cloud servers so that the website does not depend on a single machine. In the [Gcore Customer Portal](https://portal.gcore.com), create Ubuntu [virtual&nbsp;instances](/cloud/virtual-instances/create-an-instance) named `cdn-primary` and `cdn-backup`, each with a public IPv4 address, a small flavor, an SSH key, and a public network. If the account supports multiple Cloud regions, use a different region for the backup so both servers do not share one failure domain.
+
+In the [security&nbsp;group](/cloud/networking/add-and-configure-a-firewall), allow inbound TCP 22 from the administrator address and inbound TCP 80 from that address and from the [CDN&nbsp;addresses](/cdn/origin-groups/add-cdn-servers-to-the-origin-acl-whitelist). The default security group can block HTTP until that rule is added. The later direct origin checks request `PRIMARY_PUBLIC_IP` and `BACKUP_PUBLIC_IP` from the administrator computer, so keep TCP 80 open to that address until those checks finish. After the checks, restrict TCP 80 to the CDN addresses.
+
+<Frame>![Virtual instances list with primary and backup origin servers and their public addresses](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/two-origin-vms.png)</Frame>
+
+After both instances are running, connect to them over [SSH](/cloud/virtual-instances/connect/connect-to-your-instance-via-ssh) and record their public IP addresses. Those addresses go into the origin group.
+
+## Step 2. Deploy identical website files
+
+With both servers accessible, deploy the same website files to each one. Visitors then receive identical content whether the CDN uses the primary or backup origin. Install Nginx on both instances:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y nginx
+```
+
+Create the same website files on both servers:
+
+```bash
+sudo mkdir -p /var/www/html/assets
+sudo tee /var/www/html/index.html >/dev/null <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Website</title>
+</head>
+<body>
+  <p>Website content is available</p>
+</body>
+</html>
+EOF
+printf 'Website content is available\n' | sudo tee /var/www/html/assets/site.txt
+```
+
+Because both servers return identical website content, the response body alone does not reveal which origin handled a request. Add a diagnostic endpoint at `/probe/` that returns the same body from both servers but identifies the responding origin through `X-Origin-Id`. It also sends `Cache-Control: no-store` so later tests can reach an origin rather than reuse a cached response.
+
+Use the following Nginx configuration on both instances, setting `X-Origin-Id` to `primary` on the first and `backup` on the second:
+
+```nginx
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    root /var/www/html;
+    index index.html;
+
+    location / {
+        add_header Cache-Control "public, max-age=120" always;
+        try_files $uri $uri/ =404;
+    }
+
+    location ^~ /probe/ {
+        default_type text/plain;
+        add_header Cache-Control "no-store" always;
+        add_header X-Origin-Id "primary" always;
+        return 200 "origin available\n";
+    }
+}
+```
+
+Save the file as `/etc/nginx/sites-available/default`, then reload Nginx:
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+Request both origins directly:
+
+```bash
+curl -i http://PRIMARY_PUBLIC_IP/index.html
+curl -i http://BACKUP_PUBLIC_IP/index.html
+curl -i http://PRIMARY_PUBLIC_IP/probe/test-1
+curl -i http://BACKUP_PUBLIC_IP/probe/test-1
+```
+
+Both servers should return the same website content and HTTP 200 for `/probe/test-1`. The diagnostic response must include `Cache-Control: no-store`, while `X-Origin-Id` should identify the server you contacted. Resolve any differences before adding the servers to the CDN.
+
+## Step 3. Create the origin group
+
+Both servers can now deliver the same website independently. Add them to one CDN origin group so the CDN can use the primary during normal operation and switch to the backup when a configured failure occurs.
+
+In **CDN** > **Origin groups**, click **Add origin group** and name it `website-ha-origins`. Add both public IP addresses as **URL** origins, leave **Use default port** selected, and leave **Host header override** empty so the CDN resource controls the Host header. After the second origin is added, the form shows the retry controls.
+
+Keep `PRIMARY_PUBLIC_IP` **Active** and enabled. Set `BACKUP_PUBLIC_IP` to **Use origin as a backup**, also leaving it enabled. This keeps the backup out of normal traffic while making it available for failover. Two **Active** origins would share regular requests instead.
+
+<Frame>![Primary origin with Active selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/origin-active.png)</Frame>
+
+<Frame>![Backup origin with Use origin as a backup selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/origin-backup.png)</Frame>
+
+Enable **Use next upstream** and keep `error` and `timeout` as retry conditions. The portal first selects its default retry set; remove every condition except those two. Stopping Nginx on the primary server later causes a connection error that allows the CDN to retry the request against the backup. Role and retry controls are on the [load&nbsp;balancing](/cdn/origin-groups/configure-load-balancing-and-failover) form.
+
+<Frame>![Use next upstream with error and timeout selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/retry-error-timeout.png)</Frame>
+
+Click **Add group**.
+
+## Step 4. Attach the origin group
+
+The origin group now controls which server handles requests, but it is not connected to a public hostname yet. Create a [CDN&nbsp;resource](/cdn/cdn-resources/create-a-cdn-resource) for `cdn-origin-ha.example.com` and select `website-ha-origins` as its origin group. Because both Nginx servers listen on port 80 without TLS, set **Origin pull protocol** to **HTTP**. Visitors connect to the CDN over HTTPS, which the next step configures.
+
+<Frame>![CDN resource with HTTP origin pull and the origin group selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/cdn-origin-group.png)</Frame>
+
+If the creation form does not attach the existing group, create the resource, then select `website-ha-origins` in **Pull content from** and click **Save changes**.
+
+If the resource **Host header** uses the primary server IP as a custom Host, switch to **Forward Host header** so both origins receive the CDN hostname. The Nginx configuration from Step 2 accepts requests for that hostname. The [Host&nbsp;header](/cdn/cdn-resource-options/http-headers/configure-and-check-the-host-header) setting controls which value the CDN sends.
+
+## Step 5. Configure hostname and HTTPS
+
+The CDN resource is now connected to the origin group. To make the website accessible through its public hostname, add a CNAME record for `cdn-origin-ha.example.com` that points to the CNAME assigned to the resource. After DNS resolves, configure HTTPS for visitors.
+
+Attach an SSL certificate that covers the hostname and enable HTTPS. This secures the connection between visitors and the CDN, while requests from the CDN to the Nginx origins continue over HTTP. Certificate setup is in [SSL&nbsp;certificates](/cdn/ssl-certificates/add-an-ssl-certificate-to-deliver-content-over-https).
+
+Request the website through the CDN hostname:
+
+```bash
+curl -i https://cdn-origin-ha.example.com/index.html
+```
+
+The response should contain the same website content verified directly on both Cloud servers in Step 2.
+
+## Step 6. Configure caching
+
+With the website accessible through the CDN, cache its files at the edge to reduce requests to the Cloud servers. The Nginx configuration from Step 2 already sets a 120-second cache lifetime for website content and disables caching for `/probe/`, which the failover test needs.
+
+In the CDN resource settings, enable **CDN caching** and select **Origin controlled** so the CDN follows those response headers. Click **Save changes** before running the tests. Cache lifetime controls are in [CDN&nbsp;caching](/cdn/cdn-resource-options/cache/specify-cache-lifetime-on-a-cdn-resource-or-origin).
+
+<Frame>![CDN caching enabled with Origin controlled selected](/images/docs/cdn/origin-groups/keep-a-website-available-when-an-origin-fails/cdn-caching.png)</Frame>
+
+Before testing failover, turn off **Enable always online**. Otherwise the CDN might return stale content after an origin failure, which makes it harder to tell whether a response came from the cache or the backup server. Ordinary caching stays on. Always Online is the [stale&nbsp;cache](/cdn/cdn-resource-options/cache/always-online-provide-the-stale-cache-if-the-origin-is-unavailable) option.
+
+## Step 7. Verify normal delivery
+
+Before simulating a failure, establish how the website behaves while both origins are healthy. First request a cacheable file twice to check CDN caching. Then use `/probe/` to identify which origin handles requests that cannot be served from cache.
+
+```bash
+curl -sS -D - -o /dev/null https://cdn-origin-ha.example.com/assets/site.txt
+curl -sS -D - -o /dev/null https://cdn-origin-ha.example.com/assets/site.txt
+curl -i https://cdn-origin-ha.example.com/probe/before-1
+curl -i https://cdn-origin-ha.example.com/probe/before-2
+curl -i https://cdn-origin-ha.example.com/probe/before-3
+```
+
+The website file may return `Cache: MISS` on the first request and `Cache: HIT` on a later one, depending on the current cache state. The diagnostic requests, however, should return HTTP 200, `Cache: MISS`, and `X-Origin-Id: primary`, showing that they reached the active origin.
+
+Check the Nginx access logs on both servers to confirm this result:
+
+```bash
+sudo tail -n 30 /var/log/nginx/access.log
+```
+
+The primary should contain the `/probe/before-` requests, while the backup should have none. This is the normal routing behavior to compare against after stopping the primary.
+
+## Step 8. Stop the primary origin
+
+The baseline confirms that uncached requests reach the primary origin. To test failover, stop Nginx on that server while keeping the backup running and leaving the CDN configuration unchanged.
+
+A cached response and a successful origin failover are different results. After the primary origin stops, a `Cache: HIT` response can still come from the edge cache. Failover is confirmed only when an uncached request reaches the origin group and the backup server answers it.
+
+On `cdn-primary`, stop Nginx:
+
+```bash
+sudo systemctl stop nginx
+```
+
+From the administrator computer, confirm that the primary is unavailable while the backup still responds:
+
+```bash
+curl --connect-timeout 3 http://PRIMARY_PUBLIC_IP/probe/failure-check
+curl -i http://BACKUP_PUBLIC_IP/probe/failure-check
+```
+
+The primary request fails. The backup request returns HTTP 200.
+
+The CDN may still deliver `/index.html` from cache even though the primary server is down:
+
+```bash
+curl -sS -D - -o /dev/null https://cdn-origin-ha.example.com/index.html
+```
+
+That confirms content availability, but not origin failover. To test whether the backup actually handles new requests, use the non-cacheable diagnostic endpoint:
+
+```bash
+curl -i -w "time_total=%{time_total}\n" https://cdn-origin-ha.example.com/probe/after-failure-1
+curl -i -w "time_total=%{time_total}\n" https://cdn-origin-ha.example.com/probe/after-failure-2
+curl -i -w "time_total=%{time_total}\n" https://cdn-origin-ha.example.com/probe/after-failure-3
+```
+
+These requests should still return HTTP 200, but `X-Origin-Id` must now identify `backup` instead of `primary`. Confirm the switch in the backup server access log, where the `/probe/after-failure-` requests should appear. The primary access log does not contain those requests. Together, the response header and origin log show that the backup handled the requests rather than the CDN serving previously cached content. `time_total` is the duration of that client request. It is not a CDN failover guarantee.
+
+## Step 9. Restore the primary origin
+
+With the backup confirmed to be serving requests, restore the primary server and check whether the CDN resumes using it without changes to the origin group.
+
+On `cdn-primary`, start Nginx, then confirm that the origin answers again:
+
+```bash
+sudo systemctl start nginx
+curl -i http://PRIMARY_PUBLIC_IP/probe/restored
+curl -i https://cdn-origin-ha.example.com/probe/restored-1
+curl -i https://cdn-origin-ha.example.com/probe/restored-2
+```
+
+The direct request confirms that the primary server is running again and returns `X-Origin-Id: primary`. In the tested configuration, subsequent uncached requests through the CDN also returned `X-Origin-Id: primary`, with matching entries in the primary access log. No additional CDN changes were required. If a later request still shows the backup header, inspect both origin logs before changing the origin group.
+
+## Step 10. Enable Origin Shielding
+
+Failover now works without Origin Shielding: when the primary stops, the backup handles uncached requests. Next, add a shield cache between the CDN edge servers and the origin group to reduce how often requests reach the Cloud servers. Then repeat the failure test to confirm that the backup still responds when a request passes through this additional layer.
+
+Navigate to **CDN** > **CDN resources**, select the resource, and click **Origin Shielding** in the settings sidebar. Turn on **Enable Origin Shielding**, select the **Data center** closest to the primary origin, and click **Save changes**. Activation completes in under 15 minutes. Confirm that the toggle stays on before the next request.
+
+After Origin Shielding is active, keep both Nginx servers running and repeat the diagnostic requests. The primary should still answer them, confirming that the additional cache layer has not changed which origin handles normal traffic.
+
+```bash
+curl -i https://cdn-origin-ha.example.com/probe/shield-before-1
+curl -i https://cdn-origin-ha.example.com/probe/shield-before-2
+curl -i https://cdn-origin-ha.example.com/probe/shield-before-3
+```
+
+Each of those responses returns HTTP 200, `Cache: MISS`, and `X-Origin-Id: primary`. The primary access log contains those `/probe/shield-before-` requests.
+
+Now repeat the failure introduced in Step 8. On `cdn-primary`, stop Nginx:
+
+```bash
+sudo systemctl stop nginx
+```
+
+From the administrator computer, request new diagnostic URLs through the CDN:
+
+```bash
+curl -i https://cdn-origin-ha.example.com/probe/shield-after-1
+curl -i https://cdn-origin-ha.example.com/probe/shield-after-2
+curl -i https://cdn-origin-ha.example.com/probe/shield-after-3
+```
+
+The diagnostic requests should continue to return HTTP 200, `Cache: MISS`, and `X-Origin-Id: backup`. Matching entries in the backup access log confirm that failover still works with Origin Shielding enabled. The primary access log does not contain those `/probe/shield-after-` requests.
+
+Finally, restart Nginx on the primary and repeat the diagnostic requests to confirm that the original routing behavior returns:
+
+```bash
+sudo systemctl start nginx
+curl -i https://cdn-origin-ha.example.com/probe/shield-restored-1
+curl -i https://cdn-origin-ha.example.com/probe/shield-restored-2
+```
+
+The next uncached CDN requests return `X-Origin-Id: primary`.
+
+## Step 11. Inspect CDN logs
+
+The diagnostic headers and Nginx access logs confirm which origin handled each request. To review the same tests from the CDN side, use [Log&nbsp;viewer](/cdn/logs/log-viewer-view-and-download-cdn-resource-logs) and examine the requests to `/index.html`, `/assets/site.txt`, and `/probe/`.
+
+Compare their HTTP statuses and cache results to distinguish cached website responses from uncached diagnostic requests. An uncached failover request appears as HTTP 200 with cache status MISS. Log viewer does not identify which origin answered, so use the Nginx access logs when you need to confirm a switch between primary and backup.
+
+## Expected outcome
+
+The checks confirm two ways the CDN helps keep website content available. Cached files can be delivered without contacting an origin, while uncached requests can switch from the primary server to the backup when a configured failure occurs.
+
+The failover test succeeds both before and after enabling Origin Shielding. When the primary server is restored, the CDN resumes using it in the tested configuration, without requiring changes to the public hostname or origin group.
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| CDN returns an error after the primary stops | Backup availability, its role, and the `error` retry condition |
+| CDN returns HTTP 200, but no request appears in the backup log | Whether the response was cached; repeat with a new `/probe/` URL |
+| Neither origin receives requests | Origin group association, origin pull protocol, firewall, and Host header |
+| HTTPS fails while direct origin HTTP works | DNS CNAME, CDN certificate, and HTTPS settings |
+
+## Clean up the test environment
+
+After completing the tests, remove the temporary resources if they are not used by a live application. Delete the DNS record created for this hostname. Suspend and delete the CDN resource. Delete the [origin&nbsp;group](/cdn/origin-groups/manage-origin-groups) after no resource uses it. Delete both virtual machines and any unused addresses or temporary security-group rules created for the test.

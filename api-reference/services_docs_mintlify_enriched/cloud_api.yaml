@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Gcore OpenAPI – Cloud API
   description: This OpenAPI is an aggregated OpenAPI specification that unifies all Gcore products into a single file. It covers Cloud, CDN, DNS, WAAP, DDoS Protection, Object Storage, Streaming, and FastEdge services.
-  version: 68e7f8a698a3
+  version: 4b7670a8ce39
 servers:
 - url: https://api.gcore.com
 paths:
@@ -1360,6 +1360,51 @@ paths:
               $ref: '#/components/schemas/BaremetalRebuildBodySerializer'
       tags:
       - Bare Metal
+      x-codeSamples:
+      - lang: Python
+        source: |-
+          import os
+          from gcore import Gcore
+
+          client = Gcore(
+              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
+          )
+          task_id_list = client.cloud.baremetal.servers.rebuild(
+              server_id="6c6aa80f-4234-4678-9abc-def012345678",
+              project_id=1,
+              image_id="2fa8c5b1-1234-4abc-9def-0123456789ab",
+          )
+          print(task_id_list.tasks)
+      - lang: Go
+        source: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/G-Core/gcore-go"
+          	"github.com/G-Core/gcore-go/cloud"
+          	"github.com/G-Core/gcore-go/option"
+          )
+
+          func main() {
+          	client := gcore.NewClient(
+          		option.WithAPIKey("My API Key"),
+          	)
+          	taskIDList, err := client.Cloud.Baremetal.Servers.Rebuild(
+          		context.TODO(),
+          		"6c6aa80f-4234-4678-9abc-def012345678",
+          		cloud.BaremetalServerRebuildParams{
+          			ProjectID: gcore.Int(1),
+          			ImageID:   "2fa8c5b1-1234-4abc-9def-0123456789ab",
+          		},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", taskIDList.Tasks)
+          }
   /cloud/v2/baremetal/{project_id}/{region_id}/{server_id}/action:
     post:
       operationId: BMInstancesActionHandler.post
@@ -1431,53 +1476,6 @@ paths:
               $ref: '#/components/schemas/BareMetalActionSerializer'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.baremetal_regional.servers.action(
-              server_id="024a29e-b4b7-4c91-9a46-505be123d9f8",
-              project_id=1,
-              region_id=1,
-              action="start",
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.BaremetalRegional.Servers.Action(
-          		context.TODO(),
-          		"024a29e-b4b7-4c91-9a46-505be123d9f8",
-          		cloud.BaremetalRegionalServerActionParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          			OfStart:   &cloud.BaremetalRegionalServerActionParamsBodyStart{},
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v3/baremetal/{project_id}/{region_id}/{server_id}/get_console:
     get:
       operationId: BMInstanceConsoleHandler.get
@@ -1790,47 +1788,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          page = client.cloud.baremetal_regional.flavors.list(
-              project_id=1,
-              region_id=7,
-          )
-          page = page.results[0]
-          print(page.flavor_id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	page, err := client.Cloud.BaremetalRegional.Flavors.List(context.TODO(), cloud.BaremetalRegionalFlavorListParams{
-          		ProjectID: gcore.Int(1),
-          		RegionID:  gcore.Int(7),
-          	})
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", page)
-          }
   /cloud/v1/bmflavors/{region_id}:
     get:
       operationId: DefaultBmFlavorsViewSet.get
@@ -2046,54 +2003,6 @@ paths:
               $ref: '#/components/schemas/CreateBareMetalServerSerializer'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.baremetal_regional.servers.create(
-              project_id=1,
-              region_id=1,
-              flavor="bm2-hf-medium",
-              interfaces=[{
-                  "type": "external"
-              }],
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.BaremetalRegional.Servers.New(context.TODO(), cloud.BaremetalRegionalServerNewParams{
-          		ProjectID: gcore.Int(1),
-          		RegionID:  gcore.Int(1),
-          		Flavor:    "bm2-hf-medium",
-          		Interfaces: []cloud.BaremetalRegionalServerNewParamsInterfaceUnion{{
-          			OfExternal: &cloud.BaremetalRegionalServerNewParamsInterfaceExternal{},
-          		}},
-          	})
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
     get:
       operationId: BmInstanceCreateSet.get
       summary: List bare metal servers
@@ -2418,47 +2327,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          page = client.cloud.baremetal_regional.servers.list(
-              project_id=1,
-              region_id=1,
-          )
-          page = page.results[0]
-          print(page.id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	page, err := client.Cloud.BaremetalRegional.Servers.List(context.TODO(), cloud.BaremetalRegionalServerListParams{
-          		ProjectID: gcore.Int(1),
-          		RegionID:  gcore.Int(1),
-          	})
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", page)
-          }
   /cloud/v1/bminstances/{project_id}/{region_id}/{server_id}:
     get:
       operationId: BMInstancesViewSet.get
@@ -2526,51 +2394,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          baremetal_regional_server = client.cloud.baremetal_regional.servers.get(
-              server_id="024a29e-b4b7-4c91-9a46-505be123d9f8",
-              project_id=1,
-              region_id=1,
-          )
-          print(baremetal_regional_server.id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	baremetalRegionalServer, err := client.Cloud.BaremetalRegional.Servers.Get(
-          		context.TODO(),
-          		"024a29e-b4b7-4c91-9a46-505be123d9f8",
-          		cloud.BaremetalRegionalServerGetParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", baremetalRegionalServer.ID)
-          }
     patch:
       operationId: BMInstancesViewSet.patch
       summary: Update bare metal server
@@ -2641,51 +2464,6 @@ paths:
               $ref: '#/components/schemas/UpdateBareMetalServerSerializer'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          baremetal_regional_server = client.cloud.baremetal_regional.servers.update(
-              server_id="024a29e-b4b7-4c91-9a46-505be123d9f8",
-              project_id=1,
-              region_id=1,
-          )
-          print(baremetal_regional_server.id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	baremetalRegionalServer, err := client.Cloud.BaremetalRegional.Servers.Update(
-          		context.TODO(),
-          		"024a29e-b4b7-4c91-9a46-505be123d9f8",
-          		cloud.BaremetalRegionalServerUpdateParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", baremetalRegionalServer.ID)
-          }
     delete:
       operationId: BMInstancesViewSet.delete
       summary: Delete bare metal server
@@ -2792,51 +2570,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.baremetal_regional.servers.delete(
-              server_id="024a29e-b4b7-4c91-9a46-505be123d9f8",
-              project_id=1,
-              region_id=1,
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.BaremetalRegional.Servers.Delete(
-          		context.TODO(),
-          		"024a29e-b4b7-4c91-9a46-505be123d9f8",
-          		cloud.BaremetalRegionalServerDeleteParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/bminstances/{project_id}/{region_id}/{server_id}/rebuild:
     post:
       operationId: BmInstanceRebuildHandler.post
@@ -2905,51 +2638,6 @@ paths:
               $ref: '#/components/schemas/RebuildBaremetalSerializer'
       tags:
       - Bare Metal
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.baremetal.servers.rebuild(
-              server_id="024a29e-b4b7-4c91-9a46-505be123d9f8",
-              project_id=1,
-              region_id=1,
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.Baremetal.Servers.Rebuild(
-          		context.TODO(),
-          		"024a29e-b4b7-4c91-9a46-505be123d9f8",
-          		cloud.BaremetalServerRebuildParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/bminstances/{project_id}/{region_id}/available_flavors:
     post:
       operationId: BMInstanceAvailableFlavorsHandler.post
@@ -24635,47 +24323,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          page = client.cloud.instances_regional.flavors.list(
-              project_id=1,
-              region_id=7,
-          )
-          page = page.results[0]
-          print(page)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	page, err := client.Cloud.InstancesRegional.Flavors.List(context.TODO(), cloud.InstancesRegionalFlavorListParams{
-          		ProjectID: gcore.Int(1),
-          		RegionID:  gcore.Int(7),
-          	})
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", page)
-          }
   /cloud/v2/instances/{project_id}/{region_id}:
     post:
       operationId: InstanceCreateSetV2.post
@@ -24756,63 +24403,6 @@ paths:
               $ref: '#/components/schemas/CreateInstanceSerializerV2'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.create(
-              project_id=1,
-              region_id=1,
-              flavor="g2-standard-32-64",
-              interfaces=[{
-                  "type": "external"
-              }],
-              volumes=[{
-                  "image_id": "e460e48c-6836-447e-bc9c-16fc4225d318",
-                  "source": "image",
-              }],
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.New(context.TODO(), cloud.InstancesRegionalNewParams{
-          		ProjectID: gcore.Int(1),
-          		RegionID:  gcore.Int(1),
-          		Flavor:    "g2-standard-32-64",
-          		Interfaces: []cloud.InstancesRegionalNewParamsInterfaceUnion{{
-          			OfExternal: &cloud.InstancesRegionalNewParamsInterfaceExternal{},
-          		}},
-          		Volumes: []cloud.InstancesRegionalNewParamsVolumeUnion{{
-          			OfImage: &cloud.InstancesRegionalNewParamsVolumeImage{
-          				ImageID: "e460e48c-6836-447e-bc9c-16fc4225d318",
-          			},
-          		}},
-          	})
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/instances/{project_id}/{region_id}:
     get:
       operationId: InstanceViewSetV1.get
@@ -25196,47 +24786,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          page = client.cloud.instances_regional.list(
-              project_id=1,
-              region_id=1,
-          )
-          page = page.results[0]
-          print(page.id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	page, err := client.Cloud.InstancesRegional.List(context.TODO(), cloud.InstancesRegionalListParams{
-          		ProjectID: gcore.Int(1),
-          		RegionID:  gcore.Int(1),
-          	})
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", page)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}:
     get:
       operationId: InstanceInstanceViewSet.get
@@ -25311,51 +24860,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          instance_regional = client.cloud.instances_regional.get(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-          )
-          print(instance_regional.id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	instanceRegional, err := client.Cloud.InstancesRegional.Get(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalGetParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", instanceRegional.ID)
-          }
     patch:
       operationId: InstanceInstanceViewSet.patch
       summary: Update instance
@@ -25426,51 +24930,6 @@ paths:
               $ref: '#/components/schemas/UpdateInstanceSerializer'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          instance_regional = client.cloud.instances_regional.update(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-          )
-          print(instance_regional.id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	instanceRegional, err := client.Cloud.InstancesRegional.Update(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalUpdateParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", instanceRegional.ID)
-          }
     delete:
       operationId: InstanceInstanceViewSet.delete
       summary: Delete instance
@@ -25578,51 +25037,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.delete(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.Delete(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalDeleteParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v2/instances/{project_id}/{region_id}/{instance_id}/action:
     post:
       operationId: InstanceActionHandler.post
@@ -25695,53 +25109,6 @@ paths:
               $ref: '#/components/schemas/InstanceActionSerializerPydantic'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.action(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-              action="start",
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.Action(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalActionParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          			OfStart:   &cloud.InstancesRegionalActionParamsBodyStart{},
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/addsecuritygroup:
     post:
       operationId: InstanceAddSecurityGroupHandler.post
@@ -25810,48 +25177,6 @@ paths:
               $ref: '#/components/schemas/InstancePortsSecurityGroupsSerializer'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          client.cloud.instances_regional.assign_security_group(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-          )
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	err := client.Cloud.InstancesRegional.AssignSecurityGroup(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalAssignSecurityGroupParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/attach_interface:
     post:
       operationId: AttachInterfaceHandler.post
@@ -25923,54 +25248,6 @@ paths:
               $ref: '#/components/schemas/AttachInterfaceBodySerializer'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.interfaces.attach(
-              instance_id="bf325375-9af6-4c8b-a2fc-7f6f4ca02e2e",
-              project_id=1,
-              region_id=1,
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.Interfaces.Attach(
-          		context.TODO(),
-          		"bf325375-9af6-4c8b-a2fc-7f6f4ca02e2e",
-          		cloud.InstancesRegionalInterfaceAttachParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          			OfExternal: &cloud.InstancesRegionalInterfaceAttachParamsBodyExternal{
-          				Type: "external",
-          			},
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/available_flavors:
     get:
       operationId: InstanceFlavorViewSet.get
@@ -26118,53 +25395,6 @@ paths:
               $ref: '#/components/schemas/ChangeFlavorBodySerializer'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.resize(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-              flavor_id="g1s-shared-1-0.5",
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.Resize(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalResizeParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          			FlavorID:  "g1s-shared-1-0.5",
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/delsecuritygroup:
     post:
       operationId: InstanceRemoveSecurityGroupHandler.post
@@ -26233,48 +25463,6 @@ paths:
               $ref: '#/components/schemas/InstancePortsSecurityGroupsSerializer'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          client.cloud.instances_regional.unassign_security_group(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-          )
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	err := client.Cloud.InstancesRegional.UnassignSecurityGroup(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalUnassignSecurityGroupParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/detach_interface:
     post:
       operationId: DetachInterfaceHandler.post
@@ -26346,55 +25534,6 @@ paths:
               $ref: '#/components/schemas/DetachInterfaceBodySerializer'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.interfaces.detach(
-              instance_id="bf325375-9af6-4c8b-a2fc-7f6f4ca02e2e",
-              project_id=1,
-              region_id=1,
-              ip_address="ip_address",
-              port_id="port_id",
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.Interfaces.Detach(
-          		context.TODO(),
-          		"bf325375-9af6-4c8b-a2fc-7f6f4ca02e2e",
-          		cloud.InstancesRegionalInterfaceDetachParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          			IPAddress: "ip_address",
-          			PortID:    "port_id",
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/get_console:
     get:
       operationId: InstanceConsoleHandler.get
@@ -26472,51 +25611,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          console = client.cloud.instances_regional.get_console(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-          )
-          print(console.remote_console)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	console, err := client.Cloud.InstancesRegional.GetConsole(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalGetConsoleParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", console.RemoteConsole)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/interfaces:
     get:
       operationId: NetworkInterfacesHandler.get
@@ -26610,52 +25704,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          page = client.cloud.instances_regional.interfaces.list(
-              instance_id="bf325375-9af6-4c8b-a2fc-7f6f4ca02e2e",
-              project_id=1,
-              region_id=1,
-          )
-          page = page.results[0]
-          print(page)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	page, err := client.Cloud.InstancesRegional.Interfaces.List(
-          		context.TODO(),
-          		"bf325375-9af6-4c8b-a2fc-7f6f4ca02e2e",
-          		cloud.InstancesRegionalInterfaceListParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", page)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/metrics:
     post:
       operationId: InstanceMetricsHandler.post
@@ -26824,53 +25872,6 @@ paths:
               $ref: '#/components/schemas/InstancePutServerGroupSerializer'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.add_to_placement_group(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-              servergroup_id="47003067-550a-6f17-93b6-81ee16ba061e",
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.AddToPlacementGroup(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalAddToPlacementGroupParams{
-          			ProjectID:     gcore.Int(1),
-          			RegionID:      gcore.Int(1),
-          			ServergroupID: "47003067-550a-6f17-93b6-81ee16ba061e",
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v3/instances/{project_id}/{region_id}/{instance_id}/rebuild:
     post:
       operationId: InstanceRebuildHandler.post
@@ -27052,51 +26053,6 @@ paths:
           $ref: '#/components/responses/ProblemServiceUnavailableWithLegacyKeys'
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          task_id_list = client.cloud.instances_regional.remove_from_placement_group(
-              instance_id="b5b4d65d-945f-4b98-ab6f-332319c724ef",
-              project_id=1,
-              region_id=1,
-          )
-          print(task_id_list.tasks)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	taskIDList, err := client.Cloud.InstancesRegional.RemoveFromPlacementGroup(
-          		context.TODO(),
-          		"b5b4d65d-945f-4b98-ab6f-332319c724ef",
-          		cloud.InstancesRegionalRemoveFromPlacementGroupParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", taskIDList.Tasks)
-          }
   /cloud/v1/instances/{project_id}/{region_id}/{instance_id}/securitygroups:
     get:
       operationId: InstanceListSecurityGroupsHandler.get
@@ -28571,51 +27527,6 @@ paths:
       deprecated: true
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          instance_regional_interface = client.cloud.instances_regional.disable_port_security(
-              port_id="1f0ca628-a73b-42c0-bdac-7b10d023e097",
-              project_id=1,
-              region_id=1,
-          )
-          print(instance_regional_interface.network_id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	instanceRegionalInterface, err := client.Cloud.InstancesRegional.DisablePortSecurity(
-          		context.TODO(),
-          		"1f0ca628-a73b-42c0-bdac-7b10d023e097",
-          		cloud.InstancesRegionalDisablePortSecurityParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", instanceRegionalInterface.NetworkID)
-          }
   /cloud/v1/ports/{project_id}/{region_id}/{port_id}/enable_port_security:
     post:
       operationId: EnablePortSecurityHandler.post
@@ -28680,51 +27591,6 @@ paths:
       deprecated: true
       tags:
       - Instances
-      x-codeSamples:
-      - lang: Python
-        source: |-
-          import os
-          from gcore import Gcore
-
-          client = Gcore(
-              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
-          )
-          instance_regional_interface = client.cloud.instances_regional.enable_port_security(
-              port_id="1f0ca628-a73b-42c0-bdac-7b10d023e097",
-              project_id=1,
-              region_id=1,
-          )
-          print(instance_regional_interface.network_id)
-      - lang: Go
-        source: |
-          package main
-
-          import (
-          	"context"
-          	"fmt"
-
-          	"github.com/G-Core/gcore-go"
-          	"github.com/G-Core/gcore-go/cloud"
-          	"github.com/G-Core/gcore-go/option"
-          )
-
-          func main() {
-          	client := gcore.NewClient(
-          		option.WithAPIKey("My API Key"),
-          	)
-          	instanceRegionalInterface, err := client.Cloud.InstancesRegional.EnablePortSecurity(
-          		context.TODO(),
-          		"1f0ca628-a73b-42c0-bdac-7b10d023e097",
-          		cloud.InstancesRegionalEnablePortSecurityParams{
-          			ProjectID: gcore.Int(1),
-          			RegionID:  gcore.Int(1),
-          		},
-          	)
-          	if err != nil {
-          		panic(err.Error())
-          	}
-          	fmt.Printf("%+v\n", instanceRegionalInterface.NetworkID)
-          }
   /cloud/v2/pricing/{project_id}/{region_id}/instances:
     post:
       operationId: ServerInstancePricingPreviewHandlerV2.post
@@ -35659,7 +34525,7 @@ paths:
           client = Gcore(
               api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
           )
-          page = client.cloud.k8s.list_versions(
+          page = client.cloud.k8s.versions.list(
               project_id=1,
               region_id=7,
           )
@@ -35682,7 +34548,7 @@ paths:
           	client := gcore.NewClient(
           		option.WithAPIKey("My API Key"),
           	)
-          	page, err := client.Cloud.K8S.ListVersions(context.TODO(), cloud.K8SListVersionsParams{
+          	page, err := client.Cloud.K8S.Versions.List(context.TODO(), cloud.K8SVersionListParams{
           		ProjectID: gcore.Int(1),
           		RegionID:  gcore.Int(7),
           	})
@@ -44616,6 +43482,46 @@ paths:
               $ref: '#/components/schemas/RouterPriceRequestSerializer'
       tags:
       - Pricing
+      x-codeSamples:
+      - lang: Python
+        source: |-
+          import os
+          from gcore import Gcore
+
+          client = Gcore(
+              api_key=os.environ.get("GCORE_API_KEY"),  # This is the default and can be omitted
+          )
+          router_price = client.cloud.pricing.routers.preview(
+              project_id=1,
+              region_id=1,
+          )
+          print(router_price.currency)
+      - lang: Go
+        source: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/G-Core/gcore-go"
+          	"github.com/G-Core/gcore-go/cloud"
+          	"github.com/G-Core/gcore-go/option"
+          )
+
+          func main() {
+          	client := gcore.NewClient(
+          		option.WithAPIKey("My API Key"),
+          	)
+          	routerPrice, err := client.Cloud.Pricing.Routers.Preview(context.TODO(), cloud.PricingRouterPreviewParams{
+          		ProjectID: gcore.Int(1),
+          		RegionID:  1,
+          	})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", routerPrice.Currency)
+          }
   /cloud/v1/projects/{project_id}/pricing/volumes:
     post:
       operationId: VolumePricePreviewView.post
@@ -55964,9 +54870,9 @@ paths:
       - in: query
         name: task_type
         required: false
-        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_subnet', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
         schema:
-          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_subnet', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
           title: Task Type
           type: string
       - in: query
@@ -56088,9 +54994,9 @@ paths:
       - in: query
         name: task_type
         required: false
-        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+        description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_subnet', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
         schema:
-          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
+          description: Filter the tasks by their type one of ['activate_ddos_profile', 'attach_bm_to_reserved_fixed_ip', 'attach_vm_interface', 'attach_vm_to_reserved_fixed_ip', 'attach_volume', 'clean_project_resources', 'convert_fip_to_reserved_fixed_ip', 'convert_port_to_fip', 'convert_reserved_fixed_ip_to_fip', 'create_ai_cluster_gpu', 'create_basic_vm', 'create_bm', 'create_caas_container', 'create_dbaas_postgres_cluster', 'create_ddos_profile', 'create_faas_function', 'create_faas_namespace', 'create_fip', 'create_gpu_virtual_cluster', 'create_image', 'create_inference_application', 'create_inference_instance', 'create_k8s_cluster_pool_v2', 'create_k8s_cluster_v2', 'create_l7policy', 'create_l7rule', 'create_lblistener', 'create_lbmember', 'create_lbpool', 'create_lbpool_health_monitor', 'create_loadbalancer', 'create_network', 'create_port', 'create_reserved_fixed_ip', 'create_router', 'create_secret', 'create_security_group', 'create_security_group_rule', 'create_servergroup', 'create_sfs', 'create_slurm_cluster', 'create_slurm_node_set', 'create_snapshot', 'create_subnet', 'create_vm', 'create_volume', 'deactivate_ddos_profile', 'delete_ai_cluster_gpu', 'delete_basic_vm', 'delete_bm', 'delete_caas_container', 'delete_dbaas_postgres_cluster', 'delete_ddos_profile', 'delete_faas_function', 'delete_faas_namespace', 'delete_fip', 'delete_gpu_virtual_cluster', 'delete_gpu_virtual_server', 'delete_image', 'delete_inference_application', 'delete_inference_instance', 'delete_k8s_cluster_pool_v2', 'delete_k8s_cluster_v2', 'delete_l7policy', 'delete_l7rule', 'delete_lblistener', 'delete_lbmember', 'delete_lbmetadata', 'delete_lbpool', 'delete_loadbalancer', 'delete_network', 'delete_port', 'delete_project', 'delete_reserved_fixed_ip', 'delete_router', 'delete_secret', 'delete_security_group_rule', 'delete_servergroup', 'delete_sfs', 'delete_slurm_cluster', 'delete_slurm_node_set', 'delete_snapshot', 'delete_subnet', 'delete_vm', 'delete_volume', 'detach_vm_interface', 'detach_volume', 'download_image', 'downscale_ai_cluster_gpu', 'downscale_gpu_virtual_cluster', 'extend_sfs', 'extend_volume', 'failover_loadbalancer', 'hard_reboot_basic_vm', 'hard_reboot_bm', 'hard_reboot_gpu_baremetal_cluster', 'hard_reboot_gpu_baremetal_server', 'hard_reboot_gpu_virtual_cluster', 'hard_reboot_gpu_virtual_server', 'hard_reboot_vm', 'patch_caas_container', 'patch_dbaas_postgres_cluster', 'patch_faas_function', 'patch_faas_namespace', 'patch_lblistener', 'patch_lbpool', 'put_into_server_group', 'put_l7rule', 'rebuild_bm', 'rebuild_gpu_baremetal_cluster', 'rebuild_gpu_baremetal_node', 'rebuild_gpu_baremetal_server', 'rebuild_vm', 'remove_from_server_group', 'replace_gpu_baremetal_server', 'replace_lbmetadata', 'resize_k8s_cluster_v2', 'resize_loadbalancer', 'resize_vm', 'resume_vm', 'revert_volume', 'soft_reboot_basic_vm', 'soft_reboot_bm', 'soft_reboot_gpu_baremetal_cluster', 'soft_reboot_gpu_baremetal_server', 'soft_reboot_gpu_virtual_cluster', 'soft_reboot_gpu_virtual_server', 'soft_reboot_vm', 'start_basic_vm', 'start_bm', 'start_gpu_baremetal_cluster', 'start_gpu_baremetal_server', 'start_gpu_virtual_cluster', 'start_gpu_virtual_server', 'start_vm', 'stop_basic_vm', 'stop_bm', 'stop_gpu_baremetal_cluster', 'stop_gpu_baremetal_server', 'stop_gpu_virtual_cluster', 'stop_gpu_virtual_server', 'stop_vm', 'suspend_vm', 'sync_private_flavors', 'update_basic_vm', 'update_bm', 'update_ddos_profile', 'update_floating_ip', 'update_inference_application', 'update_inference_instance', 'update_k8s_cluster_v2', 'update_l7policy', 'update_lbmember', 'update_lbmetadata', 'update_lbpool_health_monitor', 'update_loadbalancer', 'update_network', 'update_port', 'update_port_allowed_address_pairs', 'update_router', 'update_security_group', 'update_sfs', 'update_slurm_cluster', 'update_slurm_node_set', 'update_subnet', 'update_tags_gpu_virtual_cluster', 'update_vm', 'update_volume', 'upgrade_k8s_cluster_v2', 'upscale_ai_cluster_gpu', 'upscale_gpu_virtual_cluster']
           items:
             type: string
           title: Task Type
@@ -60601,6 +59507,7 @@ components:
       title: ActionType
       type: string
     ActivateDeactivateProfileSerializer:
+      additionalProperties: false
       properties:
         active:
           description: Controls whether to enable or disable the DDoS protection profile
@@ -60616,6 +59523,7 @@ components:
       title: ActivateDeactivateProfileSerializer
       type: object
     ActivateWithInstanceSerializer:
+      additionalProperties: false
       properties:
         activate_profile:
           default: true
@@ -60628,6 +59536,7 @@ components:
       title: ActivateWithInstanceSerializer
       type: object
     AddRouterInterfaceSerializer:
+      additionalProperties: false
       properties:
         ip_address:
           description: IP address to assign for router's interface, if not specified, address will be selected automatically
@@ -60945,6 +59854,7 @@ components:
       title: ApiKeyListResponseSerializer
       type: object
     ApiKeyUpdateRequestSerializer:
+      additionalProperties: false
       properties:
         description:
           anyOf:
@@ -61489,6 +60399,7 @@ components:
       title: AppliedSpec
       type: object
     ApplySettingsBody:
+      additionalProperties: false
       properties:
         max_disruption:
           $ref: '#/components/schemas/MaxDisruption'
@@ -61499,6 +60410,7 @@ components:
       title: ApplySettingsBody
       type: object
     AssignFloatingIPSerializer:
+      additionalProperties: false
       properties:
         fixed_ip_address:
           anyOf:
@@ -61798,6 +60710,7 @@ components:
       title: AttachInterfaceSubnetRequestSerializer
       type: object
     AttachVolumeToInstanceSerializer:
+      additionalProperties: false
       description: Attach volume to instance schema
       properties:
         attachment_tag:
@@ -61846,6 +60759,7 @@ components:
       title: AttachmentSerializer
       type: object
     AvailableBaremetalFlavorsBodySerializer:
+      additionalProperties: false
       properties:
         apptemplate_id:
           description: Apptemplate ID. Either `image_id` or `apptemplate_id` is required
@@ -63628,6 +62542,7 @@ components:
       title: BaremetalClusterSerializer
       type: object
     BaremetalClusterServerReplaceBodySerializer:
+      additionalProperties: false
       properties:
         keep_ip_addresses:
           default: true
@@ -64040,6 +62955,7 @@ components:
       title: BaremetalRebuildBodySerializer
       type: object
     BaremetalServerRebuildBodySerializer:
+      additionalProperties: false
       properties:
         image_id:
           description: New or existing image to rebuild the node with. Omit to keep the cluster's current image.
@@ -65291,6 +64207,7 @@ components:
       title: CapacityDetailsSerializer
       type: object
     ChangeFlavorBodySerializer:
+      additionalProperties: false
       properties:
         flavor_id:
           description: Flavor ID
@@ -65432,6 +64349,7 @@ components:
       title: ChangeFunctionSerializer
       type: object
     ChangeListenerNameSerializer:
+      additionalProperties: false
       properties:
         name:
           description: Name.
@@ -68133,6 +67051,7 @@ components:
       title: ContainerSerializer
       type: object
     ConvertFloatingIPSerializer:
+      additionalProperties: false
       description: Serializer for floating IP conversion request.
       properties:
         target_type:
@@ -68157,6 +67076,7 @@ components:
       title: ConvertPortSerializer
       type: object
     ConvertReservedFixedIPSerializer:
+      additionalProperties: false
       description: Serializer for reserved fixed IP conversion request.
       properties:
         target_type:
@@ -68444,6 +67364,34 @@ components:
       - type.desc
       title: CostReportOrderByChoices
       type: string
+    CostReportParentV2Serializer:
+      description: The resource that the row belongs to.
+      properties:
+        resource_id:
+          description: ID of the parent resource
+          example: 066e202a-fc9a-43f2-a74d-be34afbee5c9
+          examples:
+          - 066e202a-fc9a-43f2-a74d-be34afbee5c9
+          format: uuid
+          title: Resource Id
+          type: string
+        resource_type:
+          anyOf:
+          - enum:
+            - baremetal
+            - instance
+            - volume
+            type: string
+          - type: 'null'
+          description: Type of the parent resource. Null for an external IP
+          examples:
+          - baremetal
+          title: Resource Type
+      required:
+      - resource_id
+      - resource_type
+      title: CostReportParentV2Serializer
+      type: object
     CostReportPriceDisplayStatus:
       enum:
       - error
@@ -68466,10 +67414,15 @@ components:
           anyOf:
           - type: string
           - type: 'null'
-          description: Name of the resource
+          description: Name of the resource. For egress traffic, this is the server name. For external IPs, this is the IP address.
           examples:
           - bm-amsterdam-1fe6
           title: Name
+        parent:
+          anyOf:
+          - $ref: '#/components/schemas/CostReportParentV2Serializer'
+          - type: 'null'
+          description: 'The parent resource: the server of egress traffic, a volume or an external IP, the source volume of a snapshot. Null when there is no parent.'
         tags:
           anyOf:
           - items:
@@ -68493,7 +67446,7 @@ components:
           - format: uuid
             type: string
           - type: 'null'
-          description: UUID of the resource
+          description: UUID of the resource. For egress traffic and external IPs, this is the port ID.
           examples:
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           title: Uuid
@@ -68503,6 +67456,7 @@ components:
       - name
       - flavor
       - tags
+      - parent
       title: CostReportResourceV2Serializer
       type: object
     CostReportResourcesRequestSerializer:
@@ -68820,6 +67774,7 @@ components:
       title: CostReportResourcesResponseSerializer
       type: object
     CostReportResourcesSortingRequestSerializer:
+      additionalProperties: false
       example: &id108
       - region: asc
       examples:
@@ -69529,6 +68484,7 @@ components:
       title: CreateAIClusterGPUSerializer
       type: object
     CreateAccessRuleSerializer:
+      additionalProperties: false
       properties:
         access_mode:
           $ref: '#/components/schemas/AccessLevelChoices'
@@ -71123,6 +70079,7 @@ components:
       title: Create Keypair schema
       type: object
     CreateKeypairV2Serializer:
+      additionalProperties: false
       properties:
         project_id:
           description: Project ID
@@ -71166,6 +70123,7 @@ components:
       title: Create Keypair schema (with project_id)
       type: object
     CreateL7PolicyRedirectPrefixSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REDIRECT_PREFIX
@@ -71240,6 +70198,7 @@ components:
       title: CreateL7PolicyRedirectPrefixSerializer
       type: object
     CreateL7PolicyRedirectToPoolSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REDIRECT_TO_POOL
@@ -71296,6 +70255,7 @@ components:
       title: CreateL7PolicyRedirectToPoolSerializer
       type: object
     CreateL7PolicyRedirectToUrlSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REDIRECT_TO_URL
@@ -71370,6 +70330,7 @@ components:
       title: CreateL7PolicyRedirectToUrlSerializer
       type: object
     CreateL7PolicyRejectSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REJECT
@@ -71432,6 +70393,7 @@ components:
       - $ref: '#/components/schemas/CreateL7PolicyRejectSerializer'
       title: CreateL7PolicySerializer
     CreateL7RuleSerializer:
+      additionalProperties: false
       properties:
         compare_type:
           $ref: '#/components/schemas/CompareTypeEnum'
@@ -72293,6 +71255,7 @@ components:
       title: CreateLoadbalancerSerializer
       type: object
     CreateNamespaceSerializer:
+      additionalProperties: false
       properties:
         description:
           anyOf:
@@ -72449,6 +71412,7 @@ components:
           maxItems: 10
           title: Allowed Address Pairs
           type: array
+          uniqueItems: true
         ip_assignments:
           description: IP addresses to assign. All subnets must belong to the same network. Repeat a subnet to get several addresses from it. Omit the field to get one address from an IPv4 subnet.
           items:
@@ -72488,6 +71452,7 @@ components:
           maxItems: 10
           title: Security Group Ids
           type: array
+          uniqueItems: true
         tags:
           $ref: '#/components/schemas/CreateTagsSerializer'
           description: Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
@@ -72699,6 +71664,7 @@ components:
       title: CreateSecretPayloadSerializer
       type: object
     CreateSecretSerializer:
+      additionalProperties: false
       properties:
         algorithm:
           anyOf:
@@ -73140,6 +72106,7 @@ components:
       title: Create placement group schema
       type: object
     CreateSnapshotSerializer:
+      additionalProperties: false
       properties:
         description:
           description: Snapshot description. Cannot contain characters above U+FFFF.
@@ -73242,6 +72209,7 @@ components:
       title: CreateStandardFileShareSerializer
       type: object
     CreateSubnetSerializer:
+      additionalProperties: false
       properties:
         cidr:
           description: CIDR
@@ -74414,6 +73382,7 @@ components:
       title: DateTimeRangeFilter
       type: object
     DbaasStatusRequestSerializer:
+      additionalProperties: false
       properties:
         is_initialized:
           description: DBAAS service status
@@ -74709,6 +73678,7 @@ components:
       title: GPU cluster flavor
       type: object
     DeprecatedTasksAcknowledgeBodySerializer:
+      additionalProperties: false
       properties:
         task_ids:
           anyOf:
@@ -74722,6 +73692,7 @@ components:
       title: DeprecatedTasksAcknowledgeBodySerializer
       type: object
     DeprecatedUpdateFileShareSerializer:
+      additionalProperties: false
       properties:
         name:
           description: Name
@@ -74860,6 +73831,7 @@ components:
       title: DestinationRegionSerializer
       type: object
     DetachInterfaceBodySerializer:
+      additionalProperties: false
       properties:
         ip_address:
           description: IP address
@@ -75637,6 +74609,7 @@ components:
       title: FaasFlavorsListSerializer
       type: object
     FailoverLoadBalancer:
+      additionalProperties: false
       properties:
         force:
           default: false
@@ -75732,6 +74705,7 @@ components:
       title: FileShareNetworkOutputSerializer
       type: object
     FileShareNetworkSerializer:
+      additionalProperties: false
       properties:
         network_id:
           description: Network ID.
@@ -79054,11 +78028,13 @@ components:
           maxItems: 10
           title: Allowed Address Pairs
           type: array
+          uniqueItems: true
         ip_assignments:
           description: IP assignments on the port. Replaces the full set. Subnets must belong to the port's network, and a port an instance holds supports one subnet per IP version. An entry without `ip_address` keeps an address the port already has in that subnet, in the order the port reports them, or takes a free one when the port has none. Addresses that no entry keeps are released. A reserved fixed IP takes one address of each IP version, except on a dedicated public network.
           items:
             $ref: '#/components/schemas/IpAssignmentRequestSerializer'
           maxItems: 64
+          minItems: 1
           title: Ip Assignments
           type: array
         port_security_enabled:
@@ -79077,6 +78053,7 @@ components:
           maxItems: 10
           title: Security Group Ids
           type: array
+          uniqueItems: true
         tags:
           anyOf:
           - $ref: '#/components/schemas/UpdateTagsSerializer'
@@ -79346,11 +78323,12 @@ components:
     GlobalPortSerializer:
       properties:
         allowed_address_pairs:
-          description: List of allowed address pairs. Sorted by `ip_address` for stable client refreshes.
+          description: List of allowed address pairs.
           items:
             $ref: '#/components/schemas/AllowedAddressPairsResponseSerializer'
           title: Allowed Address Pairs
           type: array
+          uniqueItems: true
         attached_to:
           anyOf:
           - $ref: '#/components/schemas/PortAttachmentSerializer'
@@ -79418,7 +78396,7 @@ components:
           title: Region Id
           type: integer
         security_group_ids:
-          description: List of security group IDs applied to the port. Sorted lexicographically for stable client refreshes.
+          description: List of security group IDs applied to the port.
           example: &id166
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
@@ -79428,6 +78406,7 @@ components:
             type: string
           title: Security Group Ids
           type: array
+          uniqueItems: true
         system_tags:
           additionalProperties:
             type: string
@@ -80576,6 +79555,7 @@ components:
       title: GroupSecurityGroupSerializer
       type: object
     HardRebootGPUClusterSerializer:
+      additionalProperties: false
       properties:
         action:
           const: hard_reboot
@@ -83472,6 +82452,7 @@ components:
       title: Floating IP Address
       type: object
     InstanceIdSerializer:
+      additionalProperties: false
       properties:
         instance_id:
           description: Instance ID
@@ -83954,6 +82935,7 @@ components:
       title: InstanceMetricsListSerializer
       type: object
     InstanceMetricsRequestSerializer:
+      additionalProperties: false
       description: |-
         Time range and time unit, required to obtain instance metrics.
         Available intervals are 1h, 6h, 24h, 7 days, 14 days.
@@ -84429,6 +83411,7 @@ components:
       title: InstancePricingPreviewV2ResponseSerializer
       type: object
     InstancePutServerGroupSerializer:
+      additionalProperties: false
       properties:
         servergroup_id:
           description: Anti-affinity or affinity or soft-anti-affinity placement group ID.
@@ -85138,7 +84121,18 @@ components:
           - $ref: '#/components/schemas/K8sClusterOIDCV2Serializer'
           - type: 'null'
           default: null
-          description: OIDC authentication settings
+          deprecated: true
+          description: OIDC authentication settings. This field is deprecated. Use `oidc_providers` instead. You cannot set it together with `oidc_providers`
+        oidc_providers:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCProviderV2Serializer'
+            maxItems: 64
+            type: array
+          - type: 'null'
+          default: null
+          description: OIDC providers that the cluster trusts to authenticate users. An update that omits `oidc_providers` keeps the configured providers. Null or an empty list removes them
+          title: Oidc Providers
       title: K8sClusterAuthenticationCreateV2Serializer
       type: object
     K8sClusterAuthenticationV2Serializer:
@@ -85165,9 +84159,19 @@ components:
           anyOf:
           - $ref: '#/components/schemas/K8sClusterOIDCOutV2Serializer'
           - type: 'null'
-          description: OIDC authentication settings. Null when OIDC authentication is not configured
+          deprecated: true
+          description: OIDC authentication settings. This field is deprecated. Use `oidc_providers` instead. Null when OIDC authentication is not configured or is configured with `oidc_providers`
+        oidc_providers:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCProviderOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: OIDC providers that the cluster trusts to authenticate users. Null when no provider is configured, including a cluster configured with `oidc`
+          title: Oidc Providers
       required:
       - oidc
+      - oidc_providers
       - kubeconfig_created_at
       - kubeconfig_expires_at
       title: K8sClusterAuthenticationV2Serializer
@@ -85640,6 +84644,21 @@ components:
           default: null
           description: Authentication settings
           examples:
+          - oidc_providers:
+            - claim_mappings:
+                groups:
+                  claim: groups
+                  prefix: ''
+                username:
+                  claim: sub
+                  prefix: 'oidc:'
+              claim_validation_rules:
+              - claim: hd
+                required_value: example.com
+              issuer:
+                audiences:
+                - my-client-id
+                url: https://issuer.example.com
           - oidc:
               client_id: kubernetes
               groups_claim: groups
@@ -86147,6 +85166,352 @@ components:
       - ddn_enabled
       title: K8sClusterNFSV2Serializer
       type: object
+    K8sClusterOIDCClaimMappingsOutV2Serializer:
+      properties:
+        extra:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCExtraMappingOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: Rules that set extra user attributes. Null when not set
+          title: Extra
+        groups:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimOutV2Serializer'
+          - type: 'null'
+          description: Rule that sets the user groups. Null when not set
+        uid:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCClaimOutV2Serializer'
+          - type: 'null'
+          description: Rule that sets the user ID. Null when not set
+        username:
+          $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimOutV2Serializer'
+          description: Rule that sets the user name
+      required:
+      - username
+      - groups
+      - uid
+      - extra
+      title: K8sClusterOIDCClaimMappingsOutV2Serializer
+      type: object
+    K8sClusterOIDCClaimMappingsV2Serializer:
+      additionalProperties: false
+      properties:
+        extra:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCExtraMappingV2Serializer'
+            type: array
+          - type: 'null'
+          default: null
+          description: Rules that set extra user attributes
+          title: Extra
+        groups:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimV2Serializer'
+          - type: 'null'
+          default: null
+          description: Rule that sets the user groups. When omitted, users get no groups from the token
+        uid:
+          anyOf:
+          - $ref: '#/components/schemas/K8sClusterOIDCClaimV2Serializer'
+          - type: 'null'
+          default: null
+          description: Rule that sets the user ID. When omitted, users get no ID from the token
+        username:
+          $ref: '#/components/schemas/K8sClusterOIDCPrefixedClaimV2Serializer'
+          description: Rule that sets the user name. Set exactly one of 'claim' or 'expression'
+      required:
+      - username
+      title: K8sClusterOIDCClaimMappingsV2Serializer
+      type: object
+    K8sClusterOIDCClaimOutV2Serializer:
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Name of the token claim. Null when not set
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: CEL expression that returns the value. Null when not set
+          examples:
+          - claims.sub
+          title: Expression
+      required:
+      - claim
+      - expression
+      title: K8sClusterOIDCClaimOutV2Serializer
+      type: object
+    K8sClusterOIDCClaimV2Serializer:
+      additionalProperties: false
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Name of the token claim. Cannot be set with 'expression'
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: CEL expression that returns the value. Cannot be set with 'claim'
+          examples:
+          - claims.sub
+          title: Expression
+      title: K8sClusterOIDCClaimV2Serializer
+      type: object
+    K8sClusterOIDCClaimValidationRuleOutV2Serializer:
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Name of the token claim to check. Null when not set
+          examples:
+          - hd
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: CEL expression that must return true. Null when not set
+          examples:
+          - claims.email_verified == true
+          title: Expression
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Message that the cluster returns when the check fails. Null when not set
+          examples:
+          - The email address must be verified
+          title: Message
+        required_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Value that the claim must have. Null when not set
+          examples:
+          - example.com
+          title: Required Value
+      required:
+      - claim
+      - required_value
+      - expression
+      - message
+      title: K8sClusterOIDCClaimValidationRuleOutV2Serializer
+      type: object
+    K8sClusterOIDCClaimValidationRuleV2Serializer:
+      additionalProperties: false
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Name of the token claim to check. Set exactly one of 'claim' or 'expression'
+          examples:
+          - hd
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: CEL expression that must return true. Set exactly one of 'claim' or 'expression'
+          examples:
+          - claims.email_verified == true
+          title: Expression
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Message that the cluster returns when the check fails. Cannot be set with 'claim'
+          examples:
+          - The email address must be verified
+          title: Message
+        required_value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Value that the claim must have. Cannot be set with 'expression'
+          examples:
+          - example.com
+          title: Required Value
+      title: K8sClusterOIDCClaimValidationRuleV2Serializer
+      type: object
+    K8sClusterOIDCExtraMappingOutV2Serializer:
+      properties:
+        key:
+          description: Key of the extra user attribute
+          example: example.com/department
+          examples:
+          - example.com/department
+          title: Key
+          type: string
+        value_expression:
+          description: CEL expression that returns the value of the attribute
+          example: claims.department
+          examples:
+          - claims.department
+          title: Value Expression
+          type: string
+      required:
+      - key
+      - value_expression
+      title: K8sClusterOIDCExtraMappingOutV2Serializer
+      type: object
+    K8sClusterOIDCExtraMappingV2Serializer:
+      additionalProperties: false
+      properties:
+        key:
+          description: Key of the extra user attribute. A lowercase domain-prefixed path. The domains 'kubernetes.io' and 'k8s.io' are reserved
+          example: example.com/department
+          examples:
+          - example.com/department
+          minLength: 1
+          title: Key
+          type: string
+        value_expression:
+          description: CEL expression that returns the value of the attribute
+          example: claims.department
+          examples:
+          - claims.department
+          minLength: 1
+          title: Value Expression
+          type: string
+      required:
+      - key
+      - value_expression
+      title: K8sClusterOIDCExtraMappingV2Serializer
+      type: object
+    K8sClusterOIDCIssuerOutV2Serializer:
+      properties:
+        audience_match_policy:
+          anyOf:
+          - $ref: '#/components/schemas/OIDCAudienceMatchPolicyEnum'
+          - type: 'null'
+          description: Policy to match the audiences. Null when not set
+          examples:
+          - MatchAny
+        audiences:
+          description: Accepted values of the 'aud' claim
+          example: &id199
+          - my-client-id
+          examples:
+          - *id199
+          items:
+            type: string
+          title: Audiences
+          type: array
+        certificate_authority:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: PEM-encoded certificate authority bundle for the issuer. Null when not set
+          examples:
+          - |-
+            -----BEGIN CERTIFICATE-----
+            MIIB...
+            -----END CERTIFICATE-----
+          title: Certificate Authority
+        discovery_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: URL of the OIDC discovery document. Null when the cluster uses the issuer URL
+          examples:
+          - https://discovery.example.com
+          title: Discovery Url
+        url:
+          description: Issuer URL
+          example: https://issuer.example.com
+          examples:
+          - https://issuer.example.com
+          title: Url
+          type: string
+      required:
+      - url
+      - discovery_url
+      - certificate_authority
+      - audiences
+      - audience_match_policy
+      title: K8sClusterOIDCIssuerOutV2Serializer
+      type: object
+    K8sClusterOIDCIssuerV2Serializer:
+      additionalProperties: false
+      properties:
+        audience_match_policy:
+          anyOf:
+          - $ref: '#/components/schemas/OIDCAudienceMatchPolicyEnum'
+          - type: 'null'
+          default: null
+          description: Policy to match the audiences. Set it when the list has more than one audience
+          examples:
+          - MatchAny
+        audiences:
+          description: Accepted values of the 'aud' claim
+          example: &id200
+          - my-client-id
+          examples:
+          - *id200
+          items:
+            minLength: 1
+            type: string
+          minItems: 1
+          title: Audiences
+          type: array
+        certificate_authority:
+          anyOf:
+          - minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          description: PEM-encoded certificate authority bundle with one or more certificates. It accepts only CA certificates and rejects other blocks, such as private keys. The cluster uses it to verify the issuer connection
+          examples:
+          - |-
+            -----BEGIN CERTIFICATE-----
+            MIIB...
+            -----END CERTIFICATE-----
+          title: Certificate Authority
+        discovery_url:
+          anyOf:
+          - minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          description: URL of the OIDC discovery document. The cluster uses it instead of the issuer URL. It must use https, cannot contain credentials, a query or a fragment, and cannot be the same as the issuer URL
+          examples:
+          - https://discovery.example.com
+          title: Discovery Url
+        url:
+          description: Issuer URL. It must match the 'iss' claim of the tokens and use https. It cannot contain credentials, a query or a fragment
+          example: https://issuer.example.com
+          examples:
+          - https://issuer.example.com
+          minLength: 1
+          title: Url
+          type: string
+      required:
+      - url
+      - audiences
+      title: K8sClusterOIDCIssuerV2Serializer
+      type: object
     K8sClusterOIDCOutV2Serializer:
       properties:
         client_id:
@@ -86227,6 +85592,179 @@ components:
       - username_claim
       - username_prefix
       title: K8sClusterOIDCOutV2Serializer
+      type: object
+    K8sClusterOIDCPrefixedClaimOutV2Serializer:
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Name of the token claim. Null when not set
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: CEL expression that returns the value. Null when not set
+          examples:
+          - claims.email
+          title: Expression
+        prefix:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Text that the cluster adds before the claim value. Null when not set
+          examples:
+          - 'oidc:'
+          title: Prefix
+      required:
+      - claim
+      - prefix
+      - expression
+      title: K8sClusterOIDCPrefixedClaimOutV2Serializer
+      type: object
+    K8sClusterOIDCPrefixedClaimV2Serializer:
+      additionalProperties: false
+      properties:
+        claim:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Name of the token claim. Cannot be set with 'expression'
+          examples:
+          - sub
+          title: Claim
+        expression:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: CEL expression that returns the value. Cannot be set with 'claim'
+          examples:
+          - claims.email
+          title: Expression
+        prefix:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Text that the cluster adds before the claim value. An empty string means no prefix. Required with 'claim'. Cannot be set with 'expression'
+          examples:
+          - 'oidc:'
+          title: Prefix
+      title: K8sClusterOIDCPrefixedClaimV2Serializer
+      type: object
+    K8sClusterOIDCProviderOutV2Serializer:
+      properties:
+        claim_mappings:
+          $ref: '#/components/schemas/K8sClusterOIDCClaimMappingsOutV2Serializer'
+          description: Rules that map the token claims to the user attributes
+        claim_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCClaimValidationRuleOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: Checks of the token claims. Null when not set
+          title: Claim Validation Rules
+        issuer:
+          $ref: '#/components/schemas/K8sClusterOIDCIssuerOutV2Serializer'
+          description: Issuer settings
+        user_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCUserValidationRuleOutV2Serializer'
+            type: array
+          - type: 'null'
+          description: Checks of the mapped user. Null when not set
+          title: User Validation Rules
+      required:
+      - issuer
+      - claim_validation_rules
+      - claim_mappings
+      - user_validation_rules
+      title: K8sClusterOIDCProviderOutV2Serializer
+      type: object
+    K8sClusterOIDCProviderV2Serializer:
+      additionalProperties: false
+      properties:
+        claim_mappings:
+          $ref: '#/components/schemas/K8sClusterOIDCClaimMappingsV2Serializer'
+          description: Rules that map the token claims to the user attributes
+        claim_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCClaimValidationRuleV2Serializer'
+            type: array
+          - type: 'null'
+          default: null
+          description: Checks of the token claims
+          title: Claim Validation Rules
+        issuer:
+          $ref: '#/components/schemas/K8sClusterOIDCIssuerV2Serializer'
+          description: Issuer settings
+        user_validation_rules:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/K8sClusterOIDCUserValidationRuleV2Serializer'
+            type: array
+          - type: 'null'
+          default: null
+          description: Checks of the mapped user
+          title: User Validation Rules
+      required:
+      - issuer
+      - claim_mappings
+      title: K8sClusterOIDCProviderV2Serializer
+      type: object
+    K8sClusterOIDCUserValidationRuleOutV2Serializer:
+      properties:
+        expression:
+          description: CEL expression that must return true
+          example: '!user.username.startsWith(''system:'')'
+          examples:
+          - '!user.username.startsWith(''system:'')'
+          title: Expression
+          type: string
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          description: Message that the cluster returns when the check fails. Null when not set
+          examples:
+          - The user name cannot start with 'system:'
+          title: Message
+      required:
+      - expression
+      - message
+      title: K8sClusterOIDCUserValidationRuleOutV2Serializer
+      type: object
+    K8sClusterOIDCUserValidationRuleV2Serializer:
+      additionalProperties: false
+      properties:
+        expression:
+          description: CEL expression that must return true
+          example: '!user.username.startsWith(''system:'')'
+          examples:
+          - '!user.username.startsWith(''system:'')'
+          minLength: 1
+          title: Expression
+          type: string
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Message that the cluster returns when the check fails
+          examples:
+          - The user name cannot start with 'system:'
+          title: Message
+      required:
+      - expression
+      title: K8sClusterOIDCUserValidationRuleV2Serializer
       type: object
     K8sClusterOIDCV2Serializer:
       properties:
@@ -86421,10 +85959,10 @@ components:
           type: string
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes
-          example: &id199
+          example: &id201
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id199
+          - *id201
           items:
             format: uuid4
             type: string
@@ -86454,13 +85992,13 @@ components:
       title: K8sClusterPoolCreateV2Serializer
       type: object
     K8sClusterPoolPricingRequestV2Serializer:
-      example: &id200
+      example: &id202
         boot_volume_size: 10
         boot_volume_type: ssd_hiiops
         flavor_id: g0-standard-1-2
         node_count: 1
       examples:
-      - *id200
+      - *id202
       properties:
         boot_volume_size:
           anyOf:
@@ -86513,6 +86051,7 @@ components:
       title: K8sClusterPoolResizeV2Serializer
       type: object
     K8sClusterPoolUpdateV2Serializer:
+      additionalProperties: false
       properties:
         auto_healing_enabled:
           anyOf:
@@ -86564,10 +86103,10 @@ components:
           title: Node Count
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes. Omit the field to leave unchanged; pass an empty list to clear.
-          example: &id201
+          example: &id203
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id201
+          - *id203
           items:
             format: uuid4
             type: string
@@ -86641,10 +86180,10 @@ components:
           additionalProperties:
             type: string
           description: Crio configuration for pool nodes
-          example: &id202
+          example: &id204
             default-ulimits: nofile=1024:2048
           examples:
-          - *id202
+          - *id204
           title: Crio Config
           type: object
         flavor_id:
@@ -86672,20 +86211,20 @@ components:
           additionalProperties:
             type: string
           description: Kubelet configuration for pool nodes
-          example: &id203
+          example: &id205
             podMaxPids: '4096'
           examples:
-          - *id203
+          - *id205
           title: Kubelet Config
           type: object
         labels:
           additionalProperties:
             type: string
           description: Labels applied to the cluster pool
-          example: &id204
+          example: &id206
             my-label: foo
           examples:
-          - *id204
+          - *id206
           title: Labels
           type: object
         max_node_count:
@@ -86718,10 +86257,10 @@ components:
           type: integer
         security_group_ids:
           description: Security group IDs applied to the cluster pool nodes
-          example: &id205
+          example: &id207
           - e6ea8f35-82ce-4fb2-b51c-6a24a3a23bce
           examples:
-          - *id205
+          - *id207
           items:
             type: string
           title: Security Group Ids
@@ -86758,10 +86297,10 @@ components:
           additionalProperties:
             type: string
           description: Taints applied to the cluster pool
-          example: &id206
+          example: &id208
             my-taint: bar:NoSchedule
           examples:
-          - *id206
+          - *id208
           title: Taints
           type: object
       required:
@@ -86788,12 +86327,12 @@ components:
       title: K8sClusterPoolV2Serializer
       type: object
     K8sClusterPricingRequestV2Serializer:
-      example: &id207
+      example: &id209
         pools:
         - flavor_id: g0-standard-1-2
           node_count: 1
       examples:
-      - *id207
+      - *id209
       properties:
         pools:
           description: Cluster pools
@@ -87339,11 +86878,11 @@ components:
           type: string
         ssh_key_ids:
           description: IDs of SSH keys to authorize for SSH connection to Slurm login nodes.
-          example: &id208
+          example: &id210
           - 25735292-bd97-44b0-a1af-d7eab876261d
           - efc01f3a-35b9-4385-89f9-e38439093ee7
           examples:
-          - *id208
+          - *id210
           items:
             format: uuid4
             type: string
@@ -87461,6 +87000,21 @@ components:
           default: null
           description: Authentication settings
           examples:
+          - oidc_providers:
+            - claim_mappings:
+                groups:
+                  claim: groups
+                  prefix: ''
+                username:
+                  claim: sub
+                  prefix: 'oidc:'
+              claim_validation_rules:
+              - claim: hd
+                required_value: example.com
+              issuer:
+                audiences:
+                - my-client-id
+                url: https://issuer.example.com
           - oidc:
               client_id: kubernetes
               groups_claim: groups
@@ -87558,6 +87112,7 @@ components:
       title: K8sClusterUpdateV2Serializer
       type: object
     K8sClusterUpgradeV2Serializer:
+      additionalProperties: false
       properties:
         version:
           description: Target k8s cluster version
@@ -87624,6 +87179,33 @@ components:
               - RS512
               username_claim: sub
               username_prefix: 'oidc:'
+            oidc_providers: null
+          - kubeconfig_created_at: '2024-02-15T11:53:03Z'
+            kubeconfig_expires_at: '2026-02-15T11:53:03Z'
+            oidc: null
+            oidc_providers:
+            - claim_mappings:
+                extra: null
+                groups:
+                  claim: groups
+                  expression: null
+                  prefix: ''
+                uid:
+                  claim: null
+                  expression: null
+                username:
+                  claim: sub
+                  expression: null
+                  prefix: 'oidc:'
+              claim_validation_rules: null
+              issuer:
+                audience_match_policy: null
+                audiences:
+                - my-client-id
+                certificate_authority: null
+                discovery_url: null
+                url: https://issuer.example.com
+              user_validation_rules: null
         autoscaler_config:
           additionalProperties:
             type: string
@@ -87631,10 +87213,10 @@ components:
             Cluster autoscaler configuration.
 
               It contains overrides to the default cluster-autoscaler parameters provided by the platform.
-          example: &id209
+          example: &id211
             scale-down-unneeded-time: 5m
           examples:
-          - *id209
+          - *id211
           title: Autoscaler Config
           type: object
         cni:
@@ -87825,6 +87407,7 @@ components:
       - Provisioned
       - Provisioning
       - Unknown
+      - Updating
       title: K8sClusterV2Status
       type: string
     K8sClusterVersionV2CollectionSerializer:
@@ -88155,7 +87738,7 @@ components:
       type: object
     K8sPoolPriceResponseSerializer:
       description: Price of the nodes of one pool
-      example: &id210
+      example: &id212
         currency_code: USD
         discount_percent: 0.16
         egress_traffic:
@@ -88168,7 +87751,7 @@ components:
         price_without_discount_per_month: 604.8
         tax_percent: 17
       examples:
-      - *id210
+      - *id212
       properties:
         currency_code:
           anyOf:
@@ -88533,10 +88116,10 @@ components:
           type: array
         tags:
           description: A list of simple strings assigned to the resource.
-          example: &id211
+          example: &id213
           - test_tag
           examples:
-          - *id211
+          - *id213
           items:
             type: string
           title: Tags
@@ -88691,10 +88274,10 @@ components:
           type: integer
         tags:
           description: A list of simple strings assigned to the l7 rule
-          example: &id212
+          example: &id214
           - test_tag
           examples:
-          - *id212
+          - *id214
           items:
             type: string
           title: Tags
@@ -89282,10 +88865,10 @@ components:
           additionalProperties:
             type: string
           description: Headers that the load balancer adds to the HTTP requests. The key is the header name. The value is `true` when the load balancer adds the header and `false` when it does not. Only for the HTTP and `TERMINATED_HTTPS` protocols.
-          example: &id213
+          example: &id215
             X-Forwarded-For: 'true'
           examples:
-          - *id213
+          - *id215
           title: Insert Headers
           type: object
         insert_x_forwarded:
@@ -89410,11 +88993,11 @@ components:
           title: Timeout Member Data
         user_list:
           description: Load balancer listener users list
-          example: &id214
+          example: &id216
           - encrypted_password: $5$isRr.HJ1IrQP38.m$oViu3DJOpUG2ZsjCBtbITV3mqpxxbZfyWJojLPNSPO5
             username: admin
           examples:
-          - *id214
+          - *id216
           items:
             $ref: '#/components/schemas/UserListItemSerializer'
           title: User List
@@ -89530,20 +89113,20 @@ components:
           - ROUND_ROBIN
         listeners:
           description: Listeners IDs
-          example: &id215
+          example: &id217
           - id: c63341da-ea44-4027-bbf6-1f1939c783da
           examples:
-          - *id215
+          - *id217
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Listeners
           type: array
         loadbalancers:
           description: Load balancers IDs
-          example: &id216
+          example: &id218
           - id: 79943b39-5e67-47e1-8878-85044b39667a
           examples:
-          - *id216
+          - *id218
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Loadbalancers
@@ -89770,20 +89353,20 @@ components:
           - ROUND_ROBIN
         listeners:
           description: Listeners IDs
-          example: &id217
+          example: &id219
           - id: c63341da-ea44-4027-bbf6-1f1939c783da
           examples:
-          - *id217
+          - *id219
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Listeners
           type: array
         loadbalancers:
           description: Load balancers IDs
-          example: &id218
+          example: &id220
           - id: 79943b39-5e67-47e1-8878-85044b39667a
           examples:
-          - *id218
+          - *id220
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Loadbalancers
@@ -89941,17 +89524,17 @@ components:
         Legacy variant of CreateTagsSerializer: keys allow up to 255 characters and values up to
         1024 characters, with no character restrictions, matching the pre-migration validation rules
         for the deprecated v1 instance metadata endpoints.
-      example: &id219
+      example: &id221
         my-tag: my-tag-value
       examples:
-      - *id219
+      - *id221
       propertyNames:
         maxLength: 255
       title: LegacyCreateTagsSerializer
       type: object
     LegacyGPUClusterPricingPreviewRequestSerializer:
       description: Pricing schema for AI cluster creation with detailed prices per category
-      example: &id220
+      example: &id222
         flavor: bm1-ai-small-v1pod-4
         instances_count: 1
         interfaces:
@@ -89971,7 +89554,7 @@ components:
         - snapshot_id: 7cca40d7-a843-4e9f-ae08-62b9a394b1ab
           source: snapshot
       examples:
-      - *id220
+      - *id222
       properties:
         flavor:
           description: AI cluster flavor
@@ -90006,7 +89589,7 @@ components:
       type: object
     LifeCyclePolicyV2ResponseSerializer:
       description: Billing response preview schema for server instance.
-      example: &id221
+      example: &id223
         currency_code: USD
         discount: 0
         per_hour:
@@ -90037,7 +89620,7 @@ components:
         total_price_per_hour: 1.02
         total_price_per_month: 734.4
       examples:
-      - *id221
+      - *id223
       properties:
         currency_code:
           description: Currency code (3-letter code per ISO 4217).
@@ -90209,7 +89792,7 @@ components:
           type: integer
         schedules:
           description: List of schedules within the policy.
-          example: &id222
+          example: &id224
           - day_of_week: '*'
             hour: 0, 10, 20
             id: 1488e2ce-f906-47fb-ba32-c25a3f63df4f
@@ -90221,7 +89804,7 @@ components:
             type: cron
             user_id: 12
           examples:
-          - *id222
+          - *id224
           items:
             $ref: '#/components/schemas/ScheduleSerializer'
           title: Schedules
@@ -90240,11 +89823,11 @@ components:
           type: integer
         volumes:
           description: Data of volumes that should be reserved. Displayed only when the query parameter is specified.
-          example: &id223
+          example: &id225
           - volume_id: 3ed9e2ce-f906-47fb-ba32-c25a3f63df4f
             volume_name: test schedule
           examples:
-          - *id223
+          - *id225
           items:
             $ref: '#/components/schemas/VolumeDataForLifecyclePolicySerializer'
           title: Volumes
@@ -90693,10 +90276,10 @@ components:
       title: LoadBalancerPatchSerializerV2
       type: object
     LoadBalancerPricingPreviewRequestSerializer:
-      example: &id224
+      example: &id226
         flavor: lb1-1-2
       examples:
-      - *id224
+      - *id226
       properties:
         flavor:
           description: Load balancer flavor name
@@ -90711,7 +90294,7 @@ components:
       type: object
     LoadBalancerPricingPreviewResponseSerializer:
       description: Billing response preview schema for loadbalancer
-      example: &id225
+      example: &id227
         currency_code: USD
         discount_percent: 0.16
         per_hour:
@@ -90728,7 +90311,7 @@ components:
         total_price_per_hour: 1.02
         total_price_per_month: 734.4
       examples:
-      - *id225
+      - *id227
       properties:
         currency_code:
           anyOf:
@@ -90800,13 +90383,13 @@ components:
       type: object
     LoadBalancerPricingPreviewV2RequestSerializer:
       description: Price preview loadbalancer schema
-      example: &id226
+      example: &id228
         flavor: lb1-1-2
         floating_ip:
           existing_floating_id: c64e5db1-5f1f-43ec-a8d9-5090df85b82d
           source: existing
       examples:
-      - *id226
+      - *id228
       properties:
         flavor:
           description: Load balancer flavor name
@@ -90931,12 +90514,12 @@ components:
           - PENDING_DELETE
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id227
+          example: &id229
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id227
+          - *id229
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -91035,6 +90618,7 @@ components:
       title: LoadbalancerMetricsCollectionSerializer
       type: object
     LoadbalancerMetricsRequestSerializer:
+      additionalProperties: false
       properties:
         time_interval:
           description: Time interval
@@ -91393,12 +90977,12 @@ components:
             total_connections: 21095970
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id228
+          example: &id230
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id228
+          - *id230
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -91676,7 +91260,7 @@ components:
       properties:
         logs:
           description: Function logs.
-          example: &id229
+          example: &id231
           - Message: ' 2022/03/02 15:04:03 192.168.171.79:41386 "GET / HTTP/1.1" 200 python-requests/2.25.1'
             Pod: function-78-5f5ddf5454-n6s94
             Time: '2022-03-02T15:04:03.208677349Z'
@@ -91684,7 +91268,7 @@ components:
             Pod: function-78-5f5ddf5454-n6s94
             Time: '2022-03-02T15:04:05.208677349Z'
           examples:
-          - *id229
+          - *id231
           items:
             additionalProperties:
               type: string
@@ -91854,13 +91438,13 @@ components:
       properties:
         fields:
           description: List of field configurations that customize the protection parameters for this profile
-          example: &id230
+          example: &id232
           - base_field: 10
             field_value:
             - 45046
             - 45047
           examples:
-          - *id230
+          - *id232
           items:
             $ref: '#/components/schemas/CreateClientProfileFieldSerializer'
           title: Fields
@@ -92017,10 +91601,10 @@ components:
           title: Envs
         functions:
           description: Namespace functions.
-          example: &id231
+          example: &id233
           - name: function-name
           examples:
-          - *id231
+          - *id233
           items:
             $ref: '#/components/schemas/FunctionSerializer'
           title: Functions
@@ -92029,10 +91613,10 @@ components:
           additionalProperties:
             type: integer
           description: Deploy status of namespace functions.
-          example: &id232
+          example: &id234
             deployed: 1
           examples:
-          - *id232
+          - *id234
           title: Functions Deploy Status
           type: object
         name:
@@ -92174,12 +91758,12 @@ components:
           title: Subnets
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id233
+          example: &id235
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id233
+          - *id235
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -92355,11 +91939,11 @@ components:
           type: boolean
         subnets:
           description: List of subnetworks
-          example: &id234
+          example: &id236
           - f00624ab-41bc-4d54-a723-1673ce32d997
           - 41e0f698-4d39-483b-b77a-18eb070e4c09
           examples:
-          - *id234
+          - *id236
           items:
             format: uuid4
             type: string
@@ -92367,12 +91951,12 @@ components:
           type: array
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id235
+          example: &id237
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id235
+          - *id237
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -92546,7 +92130,7 @@ components:
           type: boolean
         subnets:
           description: List of subnets associated with the network
-          example: &id236
+          example: &id238
           - available_ips: 65432
             cidr: 10.0.0.0/16
             created_at: 2019-07-18T12:07:00+0000
@@ -92584,19 +92168,19 @@ components:
             total_ips: 256
             updated_at: 2019-07-22T15:15:05+0000
           examples:
-          - *id236
+          - *id238
           items:
             $ref: '#/components/schemas/SubnetSerializer'
           title: Subnets
           type: array
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id237
+          example: &id239
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id237
+          - *id239
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -92677,7 +92261,7 @@ components:
       title: New floating IP
       type: object
     NewInterfaceAnySubnetFipSerializerPydantic:
-      example: &id238
+      example: &id240
         floating_ip:
           existing_floating_id: 57be69f6-6f6a-4f03-a4ad-8eb86c69ec0a
           source: existing
@@ -92686,7 +92270,7 @@ components:
         network_id: 59905c8e-2619-420a-b046-536096473370
         type: any_subnet
       examples:
-      - *id238
+      - *id240
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -92738,12 +92322,12 @@ components:
       type: object
     NewInterfaceExternalSerializerPydantic:
       description: Instance will be attached to default external network
-      example: &id239
+      example: &id241
         interface_name: eth0
         ip_family: ipv4
         type: external
       examples:
-      - *id239
+      - *id241
       properties:
         interface_name:
           description: Interface name. Defaults to `null` and is returned as `null` in the API response if not set.
@@ -92792,14 +92376,14 @@ components:
       title: NewInterfaceFloatingIpPydanticSerializer
       type: object
     NewInterfaceReservedFixedIpFipSerializerPydantic:
-      example: &id240
+      example: &id242
         floating_ip:
           source: new
         interface_name: my-interface
         port_id: 59905c8e-2619-420a-b046-536096473370
         type: reserved_fixed_ip
       examples:
-      - *id240
+      - *id242
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -92842,7 +92426,7 @@ components:
         The instance will get an IP address from the selected network.
         If you choose to add a floating IP, the instance will be reachable from the internet.
         Otherwise, it will only have a private IP within the network.
-      example: &id241
+      example: &id243
         floating_ip:
           existing_floating_id: 57be69f6-6f6a-4f03-a4ad-8eb86c69ec0a
           source: existing
@@ -92850,7 +92434,7 @@ components:
         subnet_id: e3c6ee77-48cb-416b-b204-11b492cc776e3
         type: subnet
       examples:
-      - *id241
+      - *id243
       properties:
         floating_ip:
           description: Allows the instance to have a public IP that can be reached from the internet.
@@ -93094,10 +92678,10 @@ components:
           additionalProperties:
             type: string
           description: Tags associated with the volume. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF.
-          example: &id242
+          example: &id244
             key1: value1
           examples:
-          - *id242
+          - *id244
           title: Tags
           type: object
         type:
@@ -93121,6 +92705,11 @@ components:
       - plan
       - region
       title: NotAvailableReason
+      type: string
+    OIDCAudienceMatchPolicyEnum:
+      enum:
+      - MatchAny
+      title: OIDCAudienceMatchPolicyEnum
       type: string
     OIDCSigningAlgorithmEnum:
       enum:
@@ -93266,6 +92855,7 @@ components:
       title: PGConfValidateResponseSerializer
       type: object
     PGConfValidationRequestSerializer:
+      additionalProperties: false
       properties:
         pg_conf:
           description: PostgreSQL configuration
@@ -93341,11 +92931,11 @@ components:
       properties:
         command:
           description: Command to be executed inside the running container.
-          example: &id243
+          example: &id245
           - ls
           - -l
           examples:
-          - *id243
+          - *id245
           items:
             type: string
           title: Command
@@ -93358,10 +92948,10 @@ components:
           additionalProperties:
             type: string
           description: HTTP headers to be sent with the request.
-          example: &id244
+          example: &id246
             Authorization: Bearer token 123
           examples:
-          - *id244
+          - *id246
           title: Headers
           type: object
         host:
@@ -93574,6 +93164,7 @@ components:
       title: PatchInferenceInstanceProbesSerializerV2
       type: object
     PatchLaasStatusSerializer:
+      additionalProperties: false
       properties:
         is_initialized:
           description: Boolean showing whether client is initialized with LaaS
@@ -93736,6 +93327,7 @@ components:
       title: PatchLbHealthMonitorSerializer
       type: object
     PatchLbHealthMonitorSerializerV2:
+      additionalProperties: false
       properties:
         admin_state_up:
           description: Administrative state of the resource. Omit to leave unchanged; `false` disables the resource so it will not process traffic.
@@ -93957,6 +93549,7 @@ components:
       title: PatchLbListenerSerializer
       type: object
     PatchLbPoolMemberSerializer:
+      additionalProperties: false
       properties:
         admin_state_up:
           description: Administrative state of the member. Omit to leave unchanged; `false` disables the member so it receives no traffic.
@@ -94113,6 +93706,7 @@ components:
       title: PatchLbPoolSerializer
       type: object
     PatchNetworkSerializer:
+      additionalProperties: false
       properties:
         name:
           description: Name.
@@ -94192,21 +93786,23 @@ components:
       properties:
         allowed_address_pairs:
           description: A set of zero or more allowed port address pair and/or subnet masks. Replaces the full set of allowed address pairs. Send `[]` to clear; omit the field to leave existing pairs unchanged.
-          example: &id245
+          example: &id247
           - ip_address: 192.168.123.20
           - ip_address: 192.168.0.0/17
           examples:
-          - *id245
+          - *id247
           items:
             $ref: '#/components/schemas/PatchAllowedAddressPairsSerializer'
           maxItems: 10
           title: Allowed Address Pairs
           type: array
+          uniqueItems: true
         ip_assignments:
           description: IP assignments on the port. Replaces the full set. Subnets must belong to the port's network, and a port an instance holds supports one subnet per IP version. An entry without `ip_address` keeps an address the port already has in that subnet, in the order the port reports them, or takes a free one when the port has none. Addresses that no entry keeps are released. A reserved fixed IP takes one address of each IP version, except on a dedicated public network.
           items:
             $ref: '#/components/schemas/IpAssignmentRequestSerializer'
           maxItems: 64
+          minItems: 1
           title: Ip Assignments
           type: array
         port_security_enabled:
@@ -94215,16 +93811,17 @@ components:
           type: boolean
         security_group_ids:
           description: List of security group IDs. Replaces the full set of security groups attached to the port. Send `[]` to detach all groups; omit the field to leave existing groups unchanged.
-          example: &id246
+          example: &id248
           - 351b0dd7-ca09-431c-be53-935db3785067
           examples:
-          - *id246
+          - *id248
           items:
             format: uuid4
             type: string
           maxItems: 10
           title: Security Group Ids
           type: array
+          uniqueItems: true
         tags:
           anyOf:
           - $ref: '#/components/schemas/UpdateTagsSerializer'
@@ -94295,6 +93892,7 @@ components:
       title: PatchReservedFixedIPSerializer
       type: object
     PatchRouterSerializer:
+      additionalProperties: false
       properties:
         external_gateway_info:
           anyOf:
@@ -94350,11 +93948,11 @@ components:
           type: string
         routes:
           description: List of custom routes.
-          example: &id247
+          example: &id249
           - destination: 10.0.3.0/24
             nexthop: 10.0.0.13
           examples:
-          - *id247
+          - *id249
           items:
             $ref: '#/components/schemas/RouteInSerializer'
           title: Routes
@@ -94505,6 +94103,7 @@ components:
       title: PatchServerSettingsInputSerializer
       type: object
     PatchSubnetSerializer:
+      additionalProperties: false
       properties:
         dns_nameservers:
           anyOf:
@@ -94631,10 +94230,10 @@ components:
           type: string
         role_attributes:
           description: User's attributes
-          example: &id248
+          example: &id250
           - INHERIT
           examples:
-          - *id248
+          - *id250
           items:
             enum:
             - BYPASSRLS
@@ -94671,10 +94270,10 @@ components:
           type: string
         role_attributes:
           description: User's attributes
-          example: &id249
+          example: &id251
           - INHERIT
           examples:
-          - *id249
+          - *id251
           items:
             enum:
             - BYPASSRLS
@@ -94743,10 +94342,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id250
+          example: &id252
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id250
+          - *id252
           items:
             type: string
           title: Tasks
@@ -95097,10 +94696,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id251
+          example: &id253
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id251
+          - *id253
           items:
             type: string
           title: Tasks
@@ -95114,11 +94713,12 @@ components:
     PortDetailSerializer:
       properties:
         allowed_address_pairs:
-          description: List of allowed address pairs. Sorted by `ip_address` for stable client refreshes.
+          description: List of allowed address pairs.
           items:
             $ref: '#/components/schemas/AllowedAddressPairsResponseSerializer'
           title: Allowed Address Pairs
           type: array
+          uniqueItems: true
         attached_to:
           anyOf:
           - $ref: '#/components/schemas/PortAttachmentSerializer'
@@ -95179,36 +94779,37 @@ components:
           title: Port Security Enabled
           type: boolean
         security_group_ids:
-          description: List of security group IDs applied to the port. Sorted lexicographically for stable client refreshes.
-          example: &id252
+          description: List of security group IDs applied to the port.
+          example: &id254
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id252
+          - *id254
           items:
             format: uuid4
             type: string
           title: Security Group Ids
           type: array
+          uniqueItems: true
         system_tags:
           additionalProperties:
             type: string
           description: Read-only key-value tags on the port, set by the platform and not modifiable by the user
-          example: &id253
+          example: &id255
             image_name: ubuntu-22.04
             os_type: linux
           examples:
-          - *id253
+          - *id255
           title: System Tags
           type: object
         tags:
           additionalProperties:
             type: string
           description: Key-value tags on the port
-          example: &id254
+          example: &id256
             env: prod
             team: platform
           examples:
-          - *id254
+          - *id256
           title: Tags
           type: object
         updated_at:
@@ -95237,14 +94838,15 @@ components:
       title: PortDetailSerializer
       type: object
     PortIDsForVIPSerializer:
+      additionalProperties: false
       properties:
         port_ids:
           description: List of port IDs that will share one VIP
-          example: &id255
+          example: &id257
           - 351b0dd7-ca09-431c-be53-935db3785067
           - bc688791-f1b0-44eb-97d4-07697294b1e1
           examples:
-          - *id255
+          - *id257
           items:
             format: uuid4
             type: string
@@ -95376,10 +94978,10 @@ components:
       properties:
         ip_assignments:
           description: IP addresses to assign. All subnets must belong to the same network. Repeat a subnet to get several addresses from it. Omit the field to get one address from an IPv4 subnet.
-          example: &id256
+          example: &id258
           - subnet_id: b39792c3-3160-4356-912e-ba396c95cdcf
           examples:
-          - *id256
+          - *id258
           items:
             $ref: '#/components/schemas/IpAssignmentRequestSerializer'
           maxItems: 64
@@ -95484,11 +95086,11 @@ components:
           title: Port Id
         security_group_names:
           description: List of security group names
-          example: &id257
+          example: &id259
           - name1
           - name2
           examples:
-          - *id257
+          - *id259
           items:
             pattern: ^[a-zA-Z0-9][a-zA-Z 0-9._\-]{1,61}[a-zA-Z0-9._]$
             type: string
@@ -95503,13 +95105,13 @@ components:
       properties:
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id258
+          example: &id260
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id258
+          - *id260
           items:
             $ref: '#/components/schemas/PortIpSubnetIdSerializer'
           title: Ip Assignments
@@ -95832,10 +95434,10 @@ components:
           type: array
         volume_ids:
           description: List of volume IDs.
-          example: &id259
+          example: &id261
           - 3ed9e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id259
+          - *id261
           items:
             format: uuid4
             type: string
@@ -96371,11 +95973,11 @@ components:
           type: string
         protocols:
           description: List of network protocols enabled on the specified port
-          example: &id260
+          example: &id262
           - TCP
           - HTTP
           examples:
-          - *id260
+          - *id262
           items:
             type: string
           title: Protocols
@@ -96399,10 +96001,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id261
+          example: &id263
           - 92.33.34.127
           examples:
-          - *id261
+          - *id263
           items:
             format: ipvanyinterface
             type: string
@@ -96425,10 +96027,10 @@ components:
       properties:
         acl:
           description: Allowed IPs and subnets for incoming traffic
-          example: &id262
+          example: &id264
           - 92.33.34.127
           examples:
-          - *id262
+          - *id264
           items:
             format: ipvanyinterface
             type: string
@@ -96464,6 +96066,7 @@ components:
       title: PublicNetworkOut
       type: object
     PullSecretCreateSerializer:
+      additionalProperties: false
       properties:
         login:
           description: Pull secret login
@@ -96570,6 +96173,7 @@ components:
       title: PullSecretSerializer
       type: object
     PullSecretUpdateSerializer:
+      additionalProperties: false
       properties:
         login:
           anyOf:
@@ -96610,13 +96214,13 @@ components:
       type: object
     PutLbPoolMembersSerializer:
       description: New sequence of load balancer pool members. If members are the same (by address + port), they will be kept as is without recreation and downtime.
-      example: &id263
+      example: &id265
       - address: 192.168.1.101
         instance_id: a7e7e8d6-0bf7-4ac9-8170-831b47ee2ba9
         protocol_port: 8000
         weight: 2
       examples:
-      - *id263
+      - *id265
       items:
         $ref: '#/components/schemas/CreateLbPoolMemberSerializer'
       title: PutLbPoolMembersSerializer
@@ -96754,6 +96358,7 @@ components:
       title: RebuildBaremetalSerializer
       type: object
     RebuildClusterSerializer:
+      additionalProperties: false
       properties:
         image_id:
           anyOf:
@@ -96820,11 +96425,11 @@ components:
       properties:
         capacity:
           description: List of capacities by flavor.
-          example: &id264
+          example: &id266
           - capacity: 42
             flavor_name: inference-16vcpu-232gib-1xh100-80gb
           examples:
-          - *id264
+          - *id266
           items:
             $ref: '#/components/schemas/CapacityDetailsSerializer'
           title: Capacity
@@ -98576,12 +98181,12 @@ components:
           additionalProperties:
             $ref: '#/components/schemas/RegionComponentStatus'
           description: Mapping of component names to their status in the region
-          example: &id265
+          example: &id267
             model:
               error: ''
               status: Active
           examples:
-          - *id265
+          - *id267
           title: Components
           type: object
         region_id:
@@ -100259,7 +99864,7 @@ components:
           type: integer
         tags:
           description: Artifact tags
-          example: &id266
+          example: &id268
           - artifact_id: 1
             id: 1
             name: v0.0.1
@@ -100273,7 +99878,7 @@ components:
             pushed_at: '2024-06-18T09:36:53.335000Z'
             repository_id: 5
           examples:
-          - *id266
+          - *id268
           items:
             $ref: '#/components/schemas/RegistryTagSerializer'
           title: Tags
@@ -100290,15 +99895,16 @@ components:
       title: RegistryArtifactSerializer
       type: object
     RegistryBatchUsersCreateSerializer:
+      additionalProperties: false
       properties:
         users:
           description: Set of users
-          example: &id267
+          example: &id269
           - duration: -1
             name: user1
             read_only: false
           examples:
-          - *id267
+          - *id269
           items:
             $ref: '#/components/schemas/RegistryUserCreateSerializer'
           title: Users
@@ -100329,6 +99935,7 @@ components:
       title: RegistryCollectionSerializer
       type: object
     RegistryCreateSerializer:
+      additionalProperties: false
       properties:
         name:
           description: |-
@@ -100727,6 +100334,7 @@ components:
       title: RegistryUserCreateResponseSerializer
       type: object
     RegistryUserCreateSerializer:
+      additionalProperties: false
       properties:
         duration:
           description: User account operating time, days
@@ -100884,6 +100492,7 @@ components:
       title: RegistryUserUpdateResponseSerializer
       type: object
     RegistryUserUpdateSerializer:
+      additionalProperties: false
       properties:
         duration:
           description: User account operating time, days
@@ -100939,13 +100548,14 @@ components:
       title: RemoteConsoleSerializer
       type: object
     RemoveScheduleSerializer:
+      additionalProperties: false
       properties:
         schedule_ids:
           description: List of schedule IDs.
-          example: &id268
+          example: &id270
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id268
+          - *id270
           items:
             type: string
           title: Schedule Ids
@@ -101006,7 +100616,7 @@ components:
       type: string
     ReservationCostReportTotalsRequestSerializer:
       additionalProperties: false
-      example: &id269
+      example: &id271
         regions:
         - 4
         - 5
@@ -101031,16 +100641,16 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id269
+      - *id271
       properties:
         regions:
           description: List of region IDs.
-          example: &id270
+          example: &id272
           - 1
           - 2
           - 3
           examples:
-          - *id270
+          - *id272
           items:
             type: integer
           title: Regions
@@ -101151,11 +100761,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id271
+          example: &id273
           - egress_traffic
           - instance
           examples:
-          - *id271
+          - *id273
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -101323,26 +100933,26 @@ components:
       properties:
         allowed_address_pairs:
           description: Group of subnet masks and/or IP addresses that share the current IP as VIP
-          example: &id272
+          example: &id274
           - ip_address: 192.168.123.20
             mac_address: 00:16:3e:f2:87:16
           - ip_address: 192.168.0.2
             mac_address: 00:16:3e:f2:87:89
           examples:
-          - *id272
+          - *id274
           items:
             $ref: '#/components/schemas/AllowedAddressPairsSerializer'
           title: Allowed Address Pairs
           type: array
         attachments:
           description: Reserved fixed IP attachment entities
-          example: &id273
+          example: &id275
           - resource_id: e3c6ee77-48cb-416b-b204-11b492cc776e3
             resource_type: instance
           - resource_id: e73a4dbd-da04-4b6e-8ef9-07e8742001b7
             resource_type: ai_cluster
           examples:
-          - *id273
+          - *id275
           items:
             $ref: '#/components/schemas/AttachmentSerializer'
           title: Attachments
@@ -101514,6 +101124,7 @@ components:
       title: ReservedFixedIPSerializer
       type: object
     ResizeAIClusterGPUSerializerV1:
+      additionalProperties: false
       properties:
         instances_count:
           description: Resized (total) number of instances
@@ -101525,6 +101136,7 @@ components:
       title: ResizeAIClusterGPUSerializerV1
       type: object
     ResizeLoadBalancer:
+      additionalProperties: false
       properties:
         flavor:
           description: Name of the desired flavor to resize to.
@@ -101539,6 +101151,7 @@ components:
       title: ResizeLoadBalancer
       type: object
     ResizeSfsSerializer:
+      additionalProperties: false
       properties:
         size:
           description: File Share new size in GiB.
@@ -101553,6 +101166,7 @@ components:
       title: ResizeSfsSerializer
       type: object
     ResizeVirtualGPUClusterSerializer:
+      additionalProperties: false
       properties:
         action:
           const: resize
@@ -102123,11 +101737,14 @@ components:
           title: Billing Value
           type: number
         billing_value_unit:
-          const: gbminutes
           description: Unit of billing value
+          enum:
+          - gbminutes
+          - gibminutes
           example: gbminutes
           examples:
           - gbminutes
+          - gibminutes
           title: Billing Value Unit
           type: string
         first_seen:
@@ -102241,11 +101858,14 @@ components:
           title: Billing Value
           type: number
         billing_value_unit:
-          const: gbminutes
           description: Unit of billing value
+          enum:
+          - gbminutes
+          - gibminutes
           example: gbminutes
           examples:
           - gbminutes
+          - gibminutes
           title: Billing Value Unit
           type: string
         cost:
@@ -104812,6 +104432,7 @@ components:
           example: file_share_t_standard_gbm
           examples:
           - file_share_t_standard_gbm
+          - file_share_t_ddn_gib_mul_min
           title: Billing Metric Name
           type: string
         billing_value:
@@ -104822,11 +104443,14 @@ components:
           title: Billing Value
           type: number
         billing_value_unit:
-          const: gbminutes
           description: Unit of billing value
+          enum:
+          - gbminutes
+          - gibminutes
           example: gbminutes
           examples:
           - gbminutes
+          - gibminutes
           title: Billing Value Unit
           type: string
         file_share_type:
@@ -104949,6 +104573,7 @@ components:
           example: file_share_t_standard_gbm
           examples:
           - file_share_t_standard_gbm
+          - file_share_t_ddn_gib_mul_min
           title: Billing Metric Name
           type: string
         billing_value:
@@ -104959,11 +104584,14 @@ components:
           title: Billing Value
           type: number
         billing_value_unit:
-          const: gbminutes
           description: Unit of billing value
+          enum:
+          - gbminutes
+          - gibminutes
           example: gbminutes
           examples:
           - gbminutes
+          - gibminutes
           title: Billing Value Unit
           type: string
         cost:
@@ -107961,7 +107589,7 @@ components:
       type: object
     ResourcesPricingResponseV2Serializer:
       description: Pricing scheme for various resources
-      example: &id274
+      example: &id276
         instances:
         - currency_code: USD
           discount_percent: 0.16
@@ -107999,7 +107627,7 @@ components:
           price_without_discount_per_month: 604.8
           tax_percent: 17
       examples:
-      - *id274
+      - *id276
       properties:
         instances:
           items:
@@ -108292,6 +107920,7 @@ components:
       title: RouterExternalGatewayPatchSerializer
       type: object
     RouterExternalManualGwSerializer:
+      additionalProperties: false
       properties:
         enable_snat:
           default: true
@@ -108331,10 +107960,10 @@ components:
           - public
         ip_addresses:
           description: IP addresses of the port
-          example: &id275
+          example: &id277
           - 10.0.0.1
           examples:
-          - *id275
+          - *id277
           items:
             format: ipvanyaddress
             type: string
@@ -108447,6 +108076,7 @@ components:
       title: RouterMetricsCollectionSerializer
       type: object
     RouterMetricsRequestSerializer:
+      additionalProperties: false
       properties:
         time_interval:
           description: Time interval
@@ -108656,14 +108286,14 @@ components:
               type: string
             type: array
           description: FaaS runtimes.
-          example: &id276
+          example: &id278
             go:
             - go1.16.6
             python:
             - python2.7.18
             - python3.7.12
           examples:
-          - *id276
+          - *id278
           title: Runtimes
           type: object
       required:
@@ -108888,10 +108518,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id277
+          example: &id279
           - bm3-ai-1xlarge-h100-80-8
           examples:
-          - *id277
+          - *id279
           items:
             type: string
           title: Values
@@ -108924,10 +108554,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id278
+          example: &id280
           - g3-ai-32-192-1500-l40s-48-1
           examples:
-          - *id278
+          - *id280
           items:
             type: string
           title: Values
@@ -108962,10 +108592,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id279
+          example: &id281
           - '10'
           examples:
-          - *id279
+          - *id281
           items:
             type: string
           title: Values
@@ -108990,10 +108620,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id280
+          example: &id282
           - bm2-hf-medium
           examples:
-          - *id280
+          - *id282
           items:
             type: string
           title: Values
@@ -109018,10 +108648,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id281
+          example: &id283
           - g2s-shared-1-2-25
           examples:
-          - *id281
+          - *id283
           items:
             type: string
           title: Values
@@ -109053,10 +108683,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id282
+          example: &id284
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id282
+          - *id284
           items:
             type: string
           title: Values
@@ -109081,10 +108711,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id283
+          example: &id285
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id283
+          - *id285
           items:
             type: string
           title: Values
@@ -109116,10 +108746,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id284
+          example: &id286
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id284
+          - *id286
           items:
             type: string
           title: Values
@@ -109144,10 +108774,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id285
+          example: &id287
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id285
+          - *id287
           items:
             type: string
           title: Values
@@ -109172,10 +108802,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id286
+          example: &id288
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id286
+          - *id288
           items:
             type: string
           title: Values
@@ -109200,10 +108830,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id287
+          example: &id289
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id287
+          - *id289
           items:
             type: string
           title: Values
@@ -109245,10 +108875,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id288
+          example: &id290
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id288
+          - *id290
           items:
             type: string
           title: Values
@@ -109283,10 +108913,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id289
+          example: &id291
           - 10.100.178.92
           examples:
-          - *id289
+          - *id291
           items:
             type: string
           title: Values
@@ -109320,10 +108950,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id290
+          example: &id292
           - '10'
           examples:
-          - *id290
+          - *id292
           items:
             type: string
           title: Values
@@ -109356,10 +108986,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id291
+          example: &id293
           - 10.100.178.92
           examples:
-          - *id291
+          - *id293
           items:
             type: string
           title: Values
@@ -109391,10 +109021,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id292
+          example: &id294
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id292
+          - *id294
           items:
             type: string
           title: Values
@@ -109426,10 +109056,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id293
+          example: &id295
           - '10'
           examples:
-          - *id293
+          - *id295
           items:
             type: string
           title: Values
@@ -109461,10 +109091,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id294
+          example: &id296
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id294
+          - *id296
           items:
             type: string
           title: Values
@@ -109497,10 +109127,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id295
+          example: &id297
           - '10'
           examples:
-          - *id295
+          - *id297
           items:
             type: string
           title: Values
@@ -109533,10 +109163,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id296
+          example: &id298
           - 066e202a-fc9a-43f2-a74d-be34afbee5c9
           examples:
-          - *id296
+          - *id298
           items:
             type: string
           title: Values
@@ -109569,10 +109199,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id297
+          example: &id299
           - g1-standard-1-2
           examples:
-          - *id297
+          - *id299
           items:
             type: string
           title: Values
@@ -109605,10 +109235,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id298
+          example: &id300
           - lb1-1-2
           examples:
-          - *id298
+          - *id300
           items:
             type: string
           title: Values
@@ -109641,10 +109271,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id299
+          example: &id301
           - '10'
           examples:
-          - *id299
+          - *id301
           items:
             type: string
           title: Values
@@ -109679,10 +109309,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id300
+          example: &id302
           - '10'
           examples:
-          - *id300
+          - *id302
           items:
             type: string
           title: Values
@@ -109717,10 +109347,10 @@ components:
           type: string
         values:
           description: List of field values to filter
-          example: &id301
+          example: &id303
           - '10'
           examples:
-          - *id301
+          - *id303
           items:
             type: string
           title: Values
@@ -110127,12 +109757,12 @@ components:
           type: array
         tags_v2:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id302
+          example: &id304
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id302
+          - *id304
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags V2
@@ -110242,13 +109872,13 @@ components:
       properties:
         instances:
           description: The list of instances in this placement group.
-          example: &id303
+          example: &id305
           - instance_id: 6d14f194-6c1e-49b3-9fc7-50dc8401eb74
             instance_name: my-instance-1
           - instance_id: 142988bb-291e-4862-bffb-b1cf20036c27
             instance_name: my-instance-2
           examples:
-          - *id303
+          - *id305
           items:
             $ref: '#/components/schemas/InstanceBriefSerializer'
           title: Instances
@@ -110416,12 +110046,12 @@ components:
       properties:
         client_ids:
           description: List of client IDs to access
-          example: &id304
+          example: &id306
           - 1
           - 22
           - 333
           examples:
-          - *id304
+          - *id306
           items:
             type: integer
           title: Client Ids
@@ -110496,6 +110126,7 @@ components:
       title: SessionPersistenceTypeEnum
       type: string
     ShareKeypairSerializer:
+      additionalProperties: false
       properties:
         shared_in_project:
           description: Data for share(True)/unshare(False) Keypair between all users in project
@@ -110570,6 +110201,7 @@ components:
       title: SingleCreateSecurityGroupSerializer
       type: object
     SizeSerializer:
+      additionalProperties: false
       properties:
         size:
           description: New volume size in GiB
@@ -110605,10 +110237,10 @@ components:
       title: SnapshotCollectionSerializer
       type: object
     SnapshotPricingRequestSerializer:
-      example: &id305
+      example: &id307
         volume_id: c23fb11d-4748-489e-a659-e888e121e825
       examples:
-      - *id305
+      - *id307
       properties:
         volume_id:
           description: Volume ID
@@ -110697,12 +110329,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id306
+          example: &id308
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id306
+          - *id308
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -110774,6 +110406,7 @@ components:
       title: SnapshottableVolumeTypeChoices
       type: string
     SoftRebootGPUClusterSerializer:
+      additionalProperties: false
       properties:
         action:
           const: soft_reboot
@@ -110845,6 +110478,7 @@ components:
       title: StartActionInstanceSerializer
       type: object
     StartGPUClusterSerializer:
+      additionalProperties: false
       properties:
         action:
           const: start
@@ -110889,6 +110523,7 @@ components:
       title: Status
       type: object
     StopGPUClusterSerializer:
+      additionalProperties: false
       properties:
         action:
           const: stop
@@ -111124,12 +110759,12 @@ components:
           type: string
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id307
+          example: &id309
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id307
+          - *id309
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -111169,6 +110804,7 @@ components:
       title: SubnetDetailsSerializer
       type: object
     SubnetIdSerializer:
+      additionalProperties: false
       properties:
         subnet_id:
           description: Target IP is identified by it's subnet
@@ -111206,10 +110842,10 @@ components:
           type: boolean
         security_groups:
           description: Security group UUIDs applied to this interface. If omitted (or empty), the top-level `security_groups` value applies; if both are omitted, the project's default security group is applied.
-          example: &id308
+          example: &id310
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id308
+          - *id310
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -111348,11 +110984,11 @@ components:
           title: Creator Task Id
         dns_nameservers:
           description: List IP addresses of a DNS resolver reachable from the network
-          example: &id309
+          example: &id311
           - 8.8.8.8
           - 8.8.4.4
           examples:
-          - *id309
+          - *id311
           items:
             format: ipvanyaddress
             type: string
@@ -111393,9 +111029,9 @@ components:
           type: boolean
         host_routes:
           description: List of custom static routes to advertise via DHCP.
-          example: &id310 []
+          example: &id312 []
           examples:
-          - *id310
+          - *id312
           items:
             $ref: '#/components/schemas/RouteOutSerializer'
           title: Host Routes
@@ -111452,12 +111088,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id311
+          example: &id313
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id311
+          - *id313
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -111663,7 +111299,7 @@ components:
           description: Specifies whether conditions are combined using OR (default) or AND logic.
         conditions:
           description: A list of tag filtering conditions defining how tags should match.
-          example: &id312
+          example: &id314
           - key: os_version
             strict: true
             value: '9'
@@ -111674,7 +111310,7 @@ components:
             strict: true
             value: centos
           examples:
-          - *id312
+          - *id314
           items:
             $ref: '#/components/schemas/TagsFilterConditionSerializer'
           maxItems: 10
@@ -111730,10 +111366,10 @@ components:
             List of task IDs representing asynchronous operations. Use these IDs to monitor operation progress:
               - `GET /v1/tasks/{task_id}` - Check individual task status and details
               Poll task status until completion (`FINISHED`/`ERROR`) before proceeding with dependent operations.
-          example: &id313
+          example: &id315
           - d478ae29-dedc-4869-82f0-96104425f565
           examples:
-          - *id313
+          - *id315
           items:
             type: string
           title: Tasks
@@ -112285,11 +111921,14 @@ components:
           title: Billing Value
           type: number
         billing_value_unit:
-          const: gbminutes
           description: Unit of billing value
+          enum:
+          - gbminutes
+          - gibminutes
           example: gbminutes
           examples:
           - gbminutes
+          - gibminutes
           title: Billing Value Unit
           type: string
         cost:
@@ -113792,6 +113431,7 @@ components:
           example: file_share_t_standard_gbm
           examples:
           - file_share_t_standard_gbm
+          - file_share_t_ddn_gib_mul_min
           title: Billing Metric Name
           type: string
         billing_value:
@@ -113802,11 +113442,14 @@ components:
           title: Billing Value
           type: number
         billing_value_unit:
-          const: gbminutes
           description: Unit of billing value
+          enum:
+          - gbminutes
+          - gibminutes
           example: gbminutes
           examples:
           - gbminutes
+          - gibminutes
           title: Billing Value Unit
           type: string
         file_share_type:
@@ -113858,6 +113501,7 @@ components:
           example: file_share_t_standard_gbm
           examples:
           - file_share_t_standard_gbm
+          - file_share_t_ddn_gib_mul_min
           title: Billing Metric Name
           type: string
         billing_value:
@@ -113868,11 +113512,14 @@ components:
           title: Billing Value
           type: number
         billing_value_unit:
-          const: gbminutes
           description: Unit of billing value
+          enum:
+          - gbminutes
+          - gibminutes
           example: gbminutes
           examples:
           - gbminutes
+          - gibminutes
           title: Billing Value Unit
           type: string
         cost:
@@ -115554,6 +115201,7 @@ components:
       title: UpdateBareMetalClusterSerializer
       type: object
     UpdateBareMetalServerSerializer:
+      additionalProperties: false
       properties:
         name:
           description: Name
@@ -115720,6 +115368,7 @@ components:
       title: UpdateFileShareSerializer
       type: object
     UpdateGpuImageSerializer:
+      additionalProperties: false
       properties:
         min_disk:
           description: Minimal boot volume required (GB)
@@ -115856,6 +115505,7 @@ components:
       title: UpdateInstanceSerializer
       type: object
     UpdateL7PolicyRedirectPrefixSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REDIRECT_PREFIX
@@ -115908,10 +115558,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id314
+          example: &id316
           - test_tag
           examples:
-          - *id314
+          - *id316
           items:
             type: string
           title: Tags
@@ -115922,6 +115572,7 @@ components:
       title: UpdateL7PolicyRedirectPrefixSerializer
       type: object
     UpdateL7PolicyRedirectToPoolSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REDIRECT_TO_POOL
@@ -115956,10 +115607,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id315
+          example: &id317
           - test_tag
           examples:
-          - *id315
+          - *id317
           items:
             type: string
           title: Tags
@@ -115970,6 +115621,7 @@ components:
       title: UpdateL7PolicyRedirectToPoolSerializer
       type: object
     UpdateL7PolicyRedirectToUrlSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REDIRECT_TO_URL
@@ -116022,10 +115674,10 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id316
+          example: &id318
           - test_tag
           examples:
-          - *id316
+          - *id318
           items:
             type: string
           title: Tags
@@ -116036,6 +115688,7 @@ components:
       title: UpdateL7PolicyRedirectToUrlSerializer
       type: object
     UpdateL7PolicyRejectSerializer:
+      additionalProperties: false
       properties:
         action:
           const: REJECT
@@ -116063,10 +115716,10 @@ components:
           type: integer
         tags:
           description: A list of simple strings assigned to the resource. Cannot contain characters above U+FFFF.
-          example: &id317
+          example: &id319
           - test_tag
           examples:
-          - *id317
+          - *id319
           items:
             type: string
           title: Tags
@@ -116090,6 +115743,7 @@ components:
       - $ref: '#/components/schemas/UpdateL7PolicyRejectSerializer'
       title: UpdateL7PolicySerializer
     UpdateL7RuleSerializer:
+      additionalProperties: false
       properties:
         compare_type:
           $ref: '#/components/schemas/CompareTypeEnum'
@@ -116114,11 +115768,11 @@ components:
           type: string
         tags:
           description: A list of simple strings assigned to the l7 rule. Cannot contain characters above U+FFFF.
-          example: &id318
+          example: &id320
           - test_tag_1
           - test_tag_2
           examples:
-          - *id318
+          - *id320
           items:
             type: string
           title: Tags
@@ -116140,6 +115794,7 @@ components:
       title: UpdateL7RuleSerializer
       type: object
     UpdateLifecyclePolicySerializer:
+      additionalProperties: false
       properties:
         name:
           description: Name of the lifecycle policy.
@@ -116267,6 +115922,7 @@ components:
       title: UpdateSecurityGroupSerializerV2
       type: object
     UpdateSnapshotSerializer:
+      additionalProperties: false
       properties:
         name:
           description: Display name for the snapshot (3-63 chars). Used in customer portal and API. Does not affect snapshot data.
@@ -116386,6 +116042,7 @@ components:
       title: UpdateVastFileShareSettingsSerializer
       type: object
     UpdateVolumeSerializer:
+      additionalProperties: false
       properties:
         name:
           description: Name
@@ -116585,7 +116242,7 @@ components:
       type: object
     UsageReportRequestSerializer:
       additionalProperties: false
-      example: &id319
+      example: &id321
         limit: 50
         offset: 0
         order_by:
@@ -116619,7 +116276,7 @@ components:
         - egress_traffic
         - instance
       examples:
-      - *id319
+      - *id321
       properties:
         enable_last_day:
           default: false
@@ -116651,11 +116308,11 @@ components:
           default:
           - project.asc
           description: List of sorting criteria in 'field.direction' format.
-          example: &id320
+          example: &id322
           - project.asc
           - region.desc
           examples:
-          - *id320
+          - *id322
           items:
             $ref: '#/components/schemas/CostReportOrderByChoices'
           title: Order By
@@ -116677,12 +116334,12 @@ components:
           title: Projects
         regions:
           description: List of region IDs.
-          example: &id321
+          example: &id323
           - 1
           - 2
           - 3
           examples:
-          - *id321
+          - *id323
           items:
             type: integer
           title: Regions
@@ -116788,11 +116445,11 @@ components:
           type: string
         types:
           description: List of resource types to be filtered in the report.
-          example: &id322
+          example: &id324
           - egress_traffic
           - instance
           examples:
-          - *id322
+          - *id324
           items:
             $ref: '#/components/schemas/PrebillingResourceTypes'
           title: Types
@@ -116933,10 +116590,11 @@ components:
       title: UsageReportResponseSerializer
       type: object
     UsageReportSortingRequestSerializer:
-      example: &id323
+      additionalProperties: false
+      example: &id325
       - region: asc
       examples:
-      - *id323
+      - *id325
       properties:
         billing_value:
           $ref: '#/components/schemas/SortingDirections'
@@ -117061,6 +116719,7 @@ components:
           - inference_api_key
           - inference_application
           - inference_instance
+          - inference_public_model_api_key
           - inference_registry_credentials
           - inference_secret
           - instance
@@ -117483,6 +117142,7 @@ components:
       title: UserAction subscription scheme on webhook
       type: object
     UserActionSubscriptionUpdateSerializer:
+      additionalProperties: false
       properties:
         connection_string:
           description: Connection string of the following structure "scheme://username:password@host:port/virtual_host". The scheme must be amqp or amqps, the port must be a valid TCP port, and the host must resolve to a public address (private, loopback, link-local and metadata addresses are rejected with a 400).
@@ -117868,11 +117528,11 @@ components:
           type: integer
         servers_ids:
           description: List of cluster nodes
-          example: &id324
+          example: &id326
           - b4522653-fbcd-44a0-a949-541570a52281
           - e56192de-ed28-452a-b775-eeeacc795e3b
           examples:
-          - *id324
+          - *id326
           items:
             format: uuid4
             type: string
@@ -117887,12 +117547,12 @@ components:
           - active
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id325
+          example: &id327
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id325
+          - *id327
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -118015,11 +117675,11 @@ components:
           title: Currency Code
         discount_details:
           description: Discount details per resource.
-          example: &id326
+          example: &id328
             discount: '0.5'
             resource: ssd_hiiops
           examples:
-          - *id326
+          - *id328
           items:
             $ref: '#/components/schemas/ResourceDiscountSerializer'
           title: Discount Details
@@ -118179,13 +117839,13 @@ components:
           type: array
         ip_assignments:
           description: IP addresses assigned to this port
-          example: &id327
+          example: &id329
           - ip_address: 192.168.123.20
             subnet_id: 351b0dd7-ca09-431c-be53-935db3785067
           - ip_address: 192.168.120.16
             subnet_id: 0a641ef8-62dc-4146-91e5-6ab4b464df6d
           examples:
-          - *id327
+          - *id329
           items:
             $ref: '#/components/schemas/PortIpAssignmentSerializer'
           title: Ip Assignments
@@ -118458,14 +118118,14 @@ components:
       type: object
     VirtualInstanceCreateBodySerializer:
       additionalProperties: false
-      example: &id328
+      example: &id330
         boot_volume_id: aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee
         flavor_name: g2-standard-32-64
         interfaces:
         - port_id: bbbbbbbb-cccc-dddd-eeee-ffffffffffff
         region_id: 7
       examples:
-      - *id328
+      - *id330
       properties:
         boot_volume_id:
           description: Pre-created boot volume UUID.
@@ -118636,10 +118296,10 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Use per-interface `security_groups` inside `interfaces[]` instead. Cannot be combined with per-interface `security_groups`. If omitted everywhere, the project's default security group is applied.
-          example: &id329
+          example: &id331
           - id: b4849ffa-89f2-45a1-951f-0ae5b7809d98
           examples:
-          - *id329
+          - *id331
           items:
             $ref: '#/components/schemas/MandatoryIdSerializerPydantic'
           title: Security Groups
@@ -118694,11 +118354,11 @@ components:
         security_groups:
           deprecated: true
           description: Deprecated. Deduplicated union of security groups across all interfaces; the actual assignment may differ per interface. Use `interfaces[].security_groups` for the authoritative per-interface list.
-          example: &id330
+          example: &id332
           - id: ae74714c-c380-48b4-87f8-758d656cdad6
             name: default
           examples:
-          - *id330
+          - *id332
           items:
             $ref: '#/components/schemas/GroupSecurityGroupSerializer'
           title: Security Groups
@@ -118860,13 +118520,14 @@ components:
       title: VolumeDataForLifecyclePolicySerializer
       type: object
     VolumeIdsSerializer:
+      additionalProperties: false
       properties:
         volume_ids:
           description: List of volume IDs.
-          example: &id331
+          example: &id333
           - 1488e2ce-f906-47fb-ba32-c25a3f63df4f
           examples:
-          - *id331
+          - *id333
           items:
             type: string
           title: Volume Ids
@@ -118914,12 +118575,12 @@ components:
       title: VolumeLimiterStatsSerializer
       type: object
     VolumeOrSnapshotPricingRequestSerializer:
-      example: &id332
+      example: &id334
         size: 1000
         source: new-volume
         type_name: standard
       examples:
-      - *id332
+      - *id334
       properties:
         size:
           anyOf:
@@ -118995,12 +118656,12 @@ components:
           type: integer
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id333
+          example: &id335
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id333
+          - *id335
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags
@@ -119213,12 +118874,12 @@ components:
       properties:
         volumes:
           description: Prices of volumes per type over the specified period of time.
-          example: &id334
+          example: &id336
             discount: 0.1
             price: 78
             type: cold
           examples:
-          - *id334
+          - *id336
           items:
             anyOf:
             - $ref: '#/components/schemas/VolumePriceWithDiscountSerializer'
@@ -119230,6 +118891,7 @@ components:
       title: VolumePricingWithDiscountPerPeriodSerializer
       type: object
     VolumeRetypeSerializer:
+      additionalProperties: false
       description: Volume retype request body schema
       properties:
         volume_type:
@@ -119341,12 +119003,12 @@ components:
           - available
         tags:
           description: List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-          example: &id335
+          example: &id337
           - key: my-tag
             read_only: false
             value: my-tag-value
           examples:
-          - *id335
+          - *id337
           items:
             $ref: '#/components/schemas/TagSerializer'
           title: Tags

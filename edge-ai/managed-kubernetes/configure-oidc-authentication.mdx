@@ -59,7 +59,7 @@ export CLUSTER_NAME="{YOUR_CLUSTER_NAME}"
 
 ## Configure OIDC
 
-<p>Pass the identity provider settings under `authentication.oidc`. Only `issuer_url` and `client_id` are typically required — all other fields are optional.</p>
+<p>Pass one identity provider under `authentication.oidc`. Only `issuer_url` and `client_id` are required. All other fields are optional. To trust more than one provider, pass `authentication.oidc_providers` instead. A request cannot set both fields.</p>
 
 | Field | Description |
 |-------|-------------|
@@ -166,9 +166,90 @@ export CLUSTER_NAME="{YOUR_CLUSTER_NAME}"
   </Tab>
 </Tabs>
 
+<p>Each `authentication.oidc_providers` item requires `issuer.url`, `issuer.audiences`, and `claim_mappings.username`. When `claim_mappings.username.claim` is set, `claim_mappings.username.prefix` is also required. The list accepts at most 64 items, and two items cannot use the same `issuer.url`. GET and list return the configured providers. Set the list to `null` or to an empty list to remove them. An update that omits `authentication` keeps the configured providers.</p>
+
+| Field | Description |
+|-------|-------------|
+| `issuer.url` | Issuer URL of the identity provider |
+| `issuer.audiences` | Accepted values of the `aud` claim |
+| `claim_mappings.username.claim` | JWT claim used as the Kubernetes username |
+| `claim_mappings.username.prefix` | Prefix prepended to the username |
+
+```bash
+curl -X PATCH "https://api.gcore.com/cloud/v2/k8s/clusters/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD_REGION_ID/$CLUSTER_NAME" \
+  -H "Authorization: APIKey $GCORE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "authentication": {
+      "oidc_providers": [
+        {
+          "issuer": {
+            "url": "https://accounts.provider.example",
+            "audiences": ["kubernetes"]
+          },
+          "claim_mappings": {
+            "username": {
+              "claim": "sub",
+              "prefix": "oidc:"
+            }
+          }
+        },
+        {
+          "issuer": {
+            "url": "https://login.provider.example",
+            "audiences": ["kubernetes-2"]
+          },
+          "claim_mappings": {
+            "username": {
+              "claim": "sub",
+              "prefix": "oidc:"
+            }
+          }
+        }
+      ]
+    }
+  }'
+```
+
+```python
+import os
+import gcore
+
+client = gcore.Gcore()
+cluster_name = os.environ["CLUSTER_NAME"]
+
+cluster = client.cloud.k8s.clusters.update_and_poll(
+    cluster_name=cluster_name,
+    authentication={
+        "oidc_providers": [
+            {
+                "issuer": {
+                    "url": "https://accounts.provider.example",
+                    "audiences": ["kubernetes"],
+                },
+                "claim_mappings": {
+                    "username": {"claim": "sub", "prefix": "oidc:"},
+                },
+            },
+            {
+                "issuer": {
+                    "url": "https://login.provider.example",
+                    "audiences": ["kubernetes-2"],
+                },
+                "claim_mappings": {
+                    "username": {"claim": "sub", "prefix": "oidc:"},
+                },
+            },
+        ]
+    },
+)
+
+print(f"OIDC configured for cluster: {cluster.name}")
+```
+
 ## Remove OIDC
 
-<p>Set `authentication.oidc` to `null` to remove the OIDC configuration and return to kubeconfig-based authentication.</p>
+<p>Set `authentication.oidc` to `null` to remove the OIDC configuration and return to kubeconfig-based authentication. The same request also removes providers configured with `authentication.oidc_providers`.</p>
 
 <Tabs>
   <Tab title="Python SDK">

@@ -1,0 +1,427 @@
+---
+title: Configure load balancing and failover
+sidebarTitle: Load balancing
+description: Configure CDN origin group load balancing, backup origins, and failover retry conditions.
+---
+
+import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
+
+<MethodSwitch>
+  <MethodSection id="portal" label="Customer Portal">
+
+<p>A group with more than one origin can send requests to every active origin and fail over when an origin fails. The [origin&nbsp;group](/cdn/origin-groups/create-an-origin-group) must already exist.</p>
+
+<Steps>
+  <Step title="Open the origin group">
+    In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **CDN** > **Origin groups** and click the group name.
+  </Step>
+
+  <Step title="Add a second origin">
+    Click **+ Add origin** and enter the second origin. Load balancing and failover settings apply when the group has more than one origin.
+
+    <Frame>![Active origin with the On toggle and Active role selected](/images/docs/cdn/origin-groups/configure-load-balancing-and-failover/origin-active.png)</Frame>
+  </Step>
+
+  <Step title="Set origin roles">
+    Leave **Active** selected for origins that share regular traffic in round-robin order.
+
+    Select **Use origin as a backup** to keep an origin out of regular balancing until an active origin meets a failover condition. At least one origin must stay active.
+
+    <Frame>![Backup origin with Use origin as a backup selected](/images/docs/cdn/origin-groups/configure-load-balancing-and-failover/origin-backup.png)</Frame>
+  </Step>
+
+  <Step title="Set origin availability">
+    Leave **On** selected so the CDN can pull content from that origin. Turn the toggle off to take the origin out of load balancing; requests stop reaching it within 15 minutes.
+
+    The last enabled active origin cannot be turned off, marked as a backup, or deleted.
+  </Step>
+
+  <Step title="Set retry conditions">
+    Select **Use next upstream** so the CDN retries the next origin when the current origin matches a selected error. The form then selects `error`, `timeout`, `invalid_header`, `http_404`, `http_500`, `http_502`, `http_503`, and `http_504`.
+
+    Add `http_403` or `http_429` in **Choose an error type**, or click **Use default errors** to restore that set.
+
+    <Frame>![Use next upstream with error, timeout, and HTTP 500 selected](/images/docs/cdn/origin-groups/configure-load-balancing-and-failover/next-upstream.png)</Frame>
+  </Step>
+
+  <Step title="Save the origin group">
+    Click **Save changes**.
+  </Step>
+</Steps>
+
+## Request behavior
+
+<p>The CDN chooses the next origin from the roles, the **On** state, and **Use next upstream**. If no origin is available, the CDN serves the last origin's response.</p>
+
+| Case | CDN request behavior |
+| --- | --- |
+| **Use next upstream** off; all origins active | The CDN returns the active origin's error response to the client without retrying |
+| **Use next upstream** off; active and backup origins present | After a 5 s timeout or 5xx response from an active origin, the CDN tries the backup origins in list order. For a 4xx response, it returns the error to the client |
+| **Use next upstream** selected; no backup origins | After a selected retry condition, the CDN tries the remaining active origins in list order. If all active origins fail, the CDN serves the last origin's response |
+| **Use next upstream** selected; active and backup origins present | After a selected retry condition, the CDN tries the remaining active origins first, then backup origins, in list order |
+
+<Warning>
+Enable **Use next upstream** only when every origin in the group serves the exact same content. A retry can otherwise return a different file from the next origin.
+</Warning>
+
+</MethodSection>
+  <MethodSection id="api" label="REST API">
+
+<p>Set backup roles, origin availability, and retry conditions on an existing origin group. The [change&nbsp;origin&nbsp;group](/api-reference/cdn/origins/patch-origin-group) request replaces the `sources` array sent in the call.</p>
+
+<Info>
+An [API&nbsp;token](/account-settings/api-tokens) is required.
+</Info>
+
+```bash
+export GCORE_API_KEY="{YOUR_API_KEY}"
+```
+
+## Backup origins
+
+<p>Set `backup` to `true` on an origin that should stay out of regular balancing. The group must keep at least one origin with `backup` set to `false`.</p>
+
+<p>A create request that omits `use_next` stores `true` and `proxy_next_upstream` as `error` and `timeout`.</p>
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `sources[].backup` | No | `true` keeps the origin unused until an active origin becomes unavailable |
+| `sources[].enabled` | No | `true` lets the CDN pull from the origin |
+| `use_next` | No | Retry the next origin when the current origin matches `proxy_next_upstream` |
+| `proxy_next_upstream` | No | Retry conditions. Default is `error` and `timeout` |
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    og = client.cdn.origin_groups.update(
+        10001,
+        name="my-origin-group",
+        sources=[
+            {"source": "example.com", "enabled": True, "backup": False},
+            {"source": "www.example.com", "enabled": True, "backup": True},
+        ],
+        use_next=True,
+        proxy_next_upstream=["error", "timeout"],
+    )
+    print([(source.source, source.backup) for source in og.sources])
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        og, err := client.CDN.OriginGroups.Update(ctx, 10001, cdn.OriginGroupUpdateParams{
+            OfNoneAuth: &cdn.OriginGroupUpdateParamsBodyNoneAuth{
+                Name:              "my-origin-group",
+                UseNext:           gcore.Bool(true),
+                ProxyNextUpstream: []string{"error", "timeout"},
+                Sources: []cdn.OriginGroupUpdateParamsBodyNoneAuthSourceUnion{
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "example.com",
+                        Enabled: gcore.Bool(true),
+                        Backup:  gcore.Bool(false),
+                    }},
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "www.example.com",
+                        Enabled: gcore.Bool(true),
+                        Backup:  gcore.Bool(true),
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.UseNext, og.Sources[1].Backup)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cdn/origin_groups/10001" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group",
+        "use_next": true,
+        "proxy_next_upstream": ["error", "timeout"],
+        "sources": [
+          {"source": "example.com", "enabled": true, "backup": false},
+          {"source": "www.example.com", "enabled": true, "backup": true}
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 200 with `backup` set to `true` on the second origin. A request that marks every origin as a backup returns HTTP 400.</p>
+  </Tab>
+</Tabs>
+
+## Origin availability
+
+<p>Set `enabled` to `false` to stop the CDN from pulling content from that origin. The group must keep at least one enabled active origin.</p>
+
+<p>A request that disables every origin returns HTTP 400.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    og = client.cdn.origin_groups.update(
+        10001,
+        name="my-origin-group",
+        sources=[
+            {"source": "example.com", "enabled": True, "backup": False},
+            {"source": "www.example.com", "enabled": False, "backup": True},
+        ],
+    )
+    print([(source.source, source.enabled) for source in og.sources])
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        og, err := client.CDN.OriginGroups.Update(ctx, 10001, cdn.OriginGroupUpdateParams{
+            OfNoneAuth: &cdn.OriginGroupUpdateParamsBodyNoneAuth{
+                Name: "my-origin-group",
+                Sources: []cdn.OriginGroupUpdateParamsBodyNoneAuthSourceUnion{
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "example.com",
+                        Enabled: gcore.Bool(true),
+                        Backup:  gcore.Bool(false),
+                    }},
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "www.example.com",
+                        Enabled: gcore.Bool(false),
+                        Backup:  gcore.Bool(true),
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.Sources[1].Enabled)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cdn/origin_groups/10001" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group",
+        "sources": [
+          {"source": "example.com", "enabled": true, "backup": false},
+          {"source": "www.example.com", "enabled": false, "backup": true}
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 200 with `enabled` set to `false` on the second origin.</p>
+  </Tab>
+</Tabs>
+
+## Retry conditions
+
+<p>`proxy_next_upstream` accepts `error`, `timeout`, `invalid_header`, `http_403`, `http_404`, `http_429`, `http_500`, `http_502`, `http_503`, and `http_504`. Send the array together with `use_next` when you change the retry list.</p>
+
+<Tabs>
+  <Tab title="Python SDK">
+    ```python
+    from gcore import Gcore
+
+    client = Gcore()
+
+    og = client.cdn.origin_groups.update(
+        10001,
+        name="my-origin-group",
+        sources=[
+            {"source": "example.com", "enabled": True, "backup": False},
+            {"source": "www.example.com", "enabled": True, "backup": True},
+        ],
+        use_next=True,
+        proxy_next_upstream=["error", "timeout", "http_500"],
+    )
+    print(og.use_next, og.proxy_next_upstream)
+    ```
+  </Tab>
+  <Tab title="Go SDK">
+    ```go
+    package main
+
+    import (
+        "context"
+        "fmt"
+
+        gcore "github.com/G-Core/gcore-go"
+        "github.com/G-Core/gcore-go/cdn"
+    )
+
+    func main() {
+        client := gcore.NewClient()
+        ctx := context.Background()
+
+        og, err := client.CDN.OriginGroups.Update(ctx, 10001, cdn.OriginGroupUpdateParams{
+            OfNoneAuth: &cdn.OriginGroupUpdateParamsBodyNoneAuth{
+                Name:              "my-origin-group",
+                UseNext:           gcore.Bool(true),
+                ProxyNextUpstream: []string{"error", "timeout", "http_500"},
+                Sources: []cdn.OriginGroupUpdateParamsBodyNoneAuthSourceUnion{
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "example.com",
+                        Enabled: gcore.Bool(true),
+                        Backup:  gcore.Bool(false),
+                    }},
+                    {OfHostSource: &cdn.OriginGroupUpdateParamsBodyNoneAuthSourceHostSource{
+                        Source:  "www.example.com",
+                        Enabled: gcore.Bool(true),
+                        Backup:  gcore.Bool(true),
+                    }},
+                },
+            },
+        })
+        if err != nil {
+            panic(err)
+        }
+        fmt.Println(og.UseNext, og.ProxyNextUpstream)
+    }
+    ```
+  </Tab>
+  <Tab title="curl">
+    ```bash
+    curl -X PATCH "https://api.gcore.com/cdn/origin_groups/10001" \
+      -H "Authorization: APIKey $GCORE_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "my-origin-group",
+        "use_next": true,
+        "proxy_next_upstream": ["error", "timeout", "http_500"],
+        "sources": [
+          {"source": "example.com", "enabled": true, "backup": false},
+          {"source": "www.example.com", "enabled": true, "backup": true}
+        ]
+      }'
+    ```
+
+    <p>The API returns HTTP 200 with `http_500` included in `proxy_next_upstream`.</p>
+  </Tab>
+</Tabs>
+
+</MethodSection>
+  <MethodSection id="terraform" label="Terraform">
+
+<p>Set origin roles and retry conditions on [`gcore_cdn_origin_group`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.3/docs/resources/cdn_origin_group) with the [Terraform&nbsp;provider](/developer-tools/terraform/overview) v2. Change the resource block and run `terraform apply`.</p>
+
+## Backup origins
+
+<p>Set `backup` to `true` on an origin that should stay out of regular balancing. Keep at least one origin with `backup` set to `false`.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "example" {
+  name     = "my-origin-group"
+  use_next = true
+
+  proxy_next_upstream = ["error", "timeout"]
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+      backup  = false
+    },
+    {
+      source  = "www.example.com"
+      enabled = true
+      backup  = true
+    }
+  ]
+}
+```
+
+## Origin availability
+
+<p>Set `enabled` to `false` to take an origin out of load balancing. Keep at least one enabled active origin.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "example" {
+  name     = "my-origin-group"
+  use_next = true
+
+  proxy_next_upstream = ["error", "timeout"]
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+      backup  = false
+    },
+    {
+      source  = "www.example.com"
+      enabled = false
+      backup  = true
+    }
+  ]
+}
+```
+
+## Retry conditions
+
+<p>Add values to `proxy_next_upstream` when the CDN should retry after those origin responses. Enable this only when every origin serves the exact same content.</p>
+
+```hcl
+resource "gcore_cdn_origin_group" "example" {
+  name     = "my-origin-group"
+  use_next = true
+
+  proxy_next_upstream = ["error", "timeout", "http_500"]
+
+  sources = [
+    {
+      source  = "example.com"
+      enabled = true
+      backup  = false
+    },
+    {
+      source  = "www.example.com"
+      enabled = true
+      backup  = true
+    }
+  ]
+}
+```
+
+</MethodSection>
+</MethodSwitch>

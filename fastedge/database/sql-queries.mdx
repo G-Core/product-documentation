@@ -1,0 +1,68 @@
+---
+title: SQL queries
+sidebarTitle: SQL queries
+description: Run PostgreSQL queries and batches from a FastEdge HTTP application, and read SQLSTATE errors.
+---
+
+After connecting a database to a FastEdge HTTP application, you can execute PostgreSQL statements through `SqlDatabase`. Queries support parameters and return rows in object or array format. Use `batch` when several statements must execute in one transaction.
+
+Connect the database in [Create&nbsp;and&nbsp;use](/fastedge/database/create-and-use-a-database).
+
+```javascript
+import { SqlDatabase } from 'fastedge::db/sql';
+
+addEventListener('fetch', (event) => {
+  event.respondWith((async () => {
+    const db = SqlDatabase.open('main');
+    const { rows } = await db.query(
+      'select id, email from users where email = $1',
+      ['user@example.com'],
+    );
+    return Response.json(rows);
+  })());
+});
+```
+
+`query` returns rows as objects keyed by column name. Set `rowMode` to `array` to get each row as an array, in column order. Call `readRows` from the handler after `SqlDatabase.open('main')`:
+
+```javascript
+async function readRows(db) {
+  const { rows } = await db.query(
+    'select id, email from users where email = $1',
+    ['user@example.com'],
+    { rowMode: 'array' },
+  );
+  return rows;
+}
+```
+
+Each `query` call commits on its own. Do not rely on `SET` or a temporary table in the next call.
+
+## Run a batch
+
+`batch` runs the statements in one transaction. If a statement fails, nothing is committed. A later `query` call is its own transaction. After a timeout, or a connection failure once the batch was sent, the transaction may or may not have committed.
+
+```javascript
+async function recordOrder(db) {
+  await db.batch([
+    { sql: 'insert into orders (user_id, total) values ($1, $2)', params: [42, 1999] },
+    { sql: 'update stats set value = value + 1 where name = $1', params: ['orders'] },
+  ]);
+}
+```
+
+Call `recordOrder` from the handler after `SqlDatabase.open('main')`.
+
+## Read an error
+
+A failed call throws `SqlError`. `kind` is the failure class. `code` is the PostgreSQL SQLSTATE when the database reports one. `timeout`, `connection`, and `limit` come from the host and do not carry a SQLSTATE.
+
+| `kind` | Meaning |
+| --- | --- |
+| `config` | The Binding is unknown, or the connection settings are wrong |
+| `access-denied` | The application cannot use this database |
+| `connection` | The database could not be reached |
+| `timeout` | The call exceeded the host's time limit. The statement may or may not have been applied |
+| `limit` | A host or backend limit was exceeded |
+| `query` | The database rejected the statement. `code` is its SQLSTATE |
+| `internal` | FastEdge could not complete the call |
