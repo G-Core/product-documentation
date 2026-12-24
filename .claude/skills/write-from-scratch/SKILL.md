@@ -162,7 +162,9 @@ Follow the paragraph formulas in `style-guide.md`:
 
 ### Portal steps
 
-For `<MethodSection id="portal">`:
+If the article has only Customer Portal steps, write a normal numbered list. Do not add `MethodSwitch` and do not add a Customer Portal tab.
+
+For `<MethodSection id="portal">` in a tabbed article:
 - Numbered steps wrapped in `<p>`: `<p>1. Click **Save**.</p>`, with a blank line between steps
 - Bold for UI element names: Click **Create**, In the **Name** field
 - Wrap every standalone prose paragraph in `<p>` tags
@@ -312,9 +314,10 @@ maximum. Curly braces, slashes, and colons break the Mintlify build. Rules:
 Run the tools from `.agents/references/review-process.md`, Step 1, and fix every real violation. Then check:
 
 **MDX:**
-- [ ] Import line includes `.jsx` extension: `from "/snippets/method-switch.jsx"`
-- [ ] `<MethodSwitch>` wraps both sections, `label` is on `<MethodSection>`
-- [ ] All prose and every numbered step inside `<MethodSection>` wrapped in `<p>` tags; bullet lists not wrapped
+- [ ] Portal-only article has no `MethodSwitch` and no Customer Portal tab
+- [ ] If `MethodSwitch` is used: import line includes `.jsx` extension: `from "/snippets/method-switch.jsx"`
+- [ ] If `MethodSwitch` is used: it wraps both sections, `label` is on `<MethodSection>`
+- [ ] If `MethodSwitch` is used: all prose and every numbered step inside `<MethodSection>` wrapped in `<p>` tags; bullet lists not wrapped
 - [ ] No `{identifier}` in inline backtick spans — use `<code>` with `&nbsp;`
 - [ ] No `####` headings inside `<MethodSection>`
 - [ ] Closing `</MethodSection>` tags at column 0 (not indented after a list)

@@ -12,6 +12,9 @@ Load this file when a skill tells you to. Do not load it proactively.
 REST API, Terraform, CLI) in a single MDX file. It is the only approved way to cover
 multiple methods in one article — never create separate files.
 
+Use `MethodSwitch` only when the article has two or more methods. A portal-only
+article has no `MethodSwitch` and no Customer Portal tab.
+
 ### Import line
 
 Always import with the full `.jsx` extension:
