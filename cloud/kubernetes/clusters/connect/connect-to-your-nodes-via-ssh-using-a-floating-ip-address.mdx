@@ -1,10 +1,10 @@
 ---
 title: Connect to your nodes via SSH
 sidebarTitle: SSH connection
-description: Attach a floating IP address to a Kubernetes worker node and allow inbound SSH to connect using the cluster SSH key.
+description: Connect to a Kubernetes worker node over SSH with a floating IP address and the cluster SSH key.
 ---
 
-To connect to a Kubernetes worker node over SSH, attach a floating IP address to the node, allow inbound SSH on the node security group, then connect with the SSH key configured for the cluster.
+To connect to a Kubernetes worker node over SSH, attach a floating IP address to the node, then connect with the SSH key configured for the cluster. On a Virtual Machine worker, also allow inbound SSH on the node security group. A Bare Metal worker has no security group on the node.
 
 ## Assign a floating IP address
 
@@ -20,7 +20,7 @@ To connect to a Kubernetes worker node over SSH, attach a floating IP address to
 
 ### Create a new floating IP
 
-Enable the **Attach to existing resource** toggle, select **Virtual machine** as the resource type, select the node and the interface, then click **Create a new floating IP**.
+Enable the **Attach to existing resource** toggle. For a Virtual Machine worker, select **Virtual machine** as the resource type. For a Bare Metal worker, select **Bare Metal**. Select the node and the interface, then click **Create a new floating IP**.
 
 <Info>
 Floating IPs are not recommended for high-traffic workloads. Sustained traffic may impact network stability.
@@ -32,13 +32,19 @@ Floating IPs are not recommended for high-traffic workloads. Sustained traffic m
 
 Find the address in the list below the form and click **Instance** next to **Attach to**. In **Attach floating IP**, select the node.
 
-The floating IP is now attached to the node. SSH still requires an inbound rule on the node security group.
+The floating IP is now attached to the node. On a Virtual Machine worker, SSH still requires an inbound rule on the node security group. On a Bare Metal worker, SSH is reachable after the floating IP is attached.
 
 ## Connect to a node via SSH
 
-Managed Kubernetes attaches a security group to each worker node. The group name joins the cluster name, the region ID, and the project ID with hyphens and ends in `-worker`. Inbound rules on this group do not include SSH, so a floating IP alone does not make the node reachable.
+On a Virtual Machine worker, Managed Kubernetes attaches a security group. The group name joins the cluster name, the region ID, and the project ID with hyphens and ends in `-worker`. Inbound rules on this group do not include SSH, so a floating IP alone does not make the node reachable.
 
-In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **Cloud** > **Networking** > **Security Groups** and open that group. Click **Add rule** and select **SSH**.
+1. In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **Cloud** > **Networking** > **Security Groups**.
+
+2. Open the `-worker` group for the cluster.
+
+3. Click **Add rule** and select **SSH**.
+
+A Bare Metal cluster also has a group whose name ends in `-worker`, but that group is not attached to the Bare Metal node. After the floating IP is attached, connect with SSH.
 
 Run the following command, replacing `[floating IP address]` with the node's floating IP and `[path to the private SSH key]` with the path to the private key:
 
