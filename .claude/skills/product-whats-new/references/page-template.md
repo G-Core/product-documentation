@@ -6,10 +6,10 @@ Adapt frontmatter, URL, heading hierarchy, and MDX syntax to the existing reposi
 ---
 title: What's new
 sidebarTitle: What's new
-description: New capabilities and important changes to [Product].
+description: Newly documented capabilities and important article changes for [Product].
 ---
 
-Follow important [Product] updates here. Each entry links to documentation explaining how to use the change.
+Follow important [Product] documentation updates here. Each entry links to the articles that now describe the change.
 
 ## October 2026
 
@@ -20,4 +20,4 @@ Follow important [Product] updates here. Each entry links to documentation expla
 **Learn more:** [Specific guide](/actual/product/path), [Relevant reference](/actual/reference/path).
 ```
 
-The example month and paths are placeholders, not evidence of a release. Put the newest confirmed changes first. Do not force a monthly entry if there are no meaningful changes. Do not add an extra overview paragraph to every entry. Keep one public entry per underlying change, even when several guides or tickets are involved. Only link to pages that exist in the current repository or are part of the same approved change.
+The example month and paths are placeholders. Put the newest article changes first. The month is the month the articles first named the change, not the month the feature shipped. Do not force a monthly entry if there are no meaningful article changes. Do not add an extra overview paragraph to every entry. Keep one public entry per underlying article change, even when several guides or tickets are involved. Only link to pages that exist in the current repository or are part of the same approved change.
