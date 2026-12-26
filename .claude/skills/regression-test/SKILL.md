@@ -754,6 +754,8 @@ fresh and before any fixes are applied.
 redone after a partial run), do NOT create a duplicate ticket. Use the existing
 ticket number and continue directly to Phase 5.
 
+The only Jira host is `https://gcore.atlassian.net`.
+
 Open `c:\Projects\docops-agent2\scripts\hosting-audit\create_edge_cloud_regression_ticket.py`
 and fill in `SUMMARY`, `DESCRIPTION`, `EPIC`, and `ORG_UNIT` using:
 - `SUMMARY` and `DESCRIPTION` — article name and findings from Phase 2

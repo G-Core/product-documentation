@@ -22,6 +22,7 @@ the type of change, find the affected article, and produce a clear brief.
 3. `.agents/references/mcp-tools/jira.md` — Jira operations and status reference
 4. `.agents/references/mcp-tools/confluence.md` — only if Jira ticket links to Confluence pages
 5. The scanner precedent base — before Phase 3. Recall it with the command in "Record the run". A matching situation is the check that was done. Run those steps on this ticket. The verdict stands only when the steps come back the same way. Do not copy a verdict whose steps you did not run. Do not invent a situation the recall did not return.
+6. The missing-answer rule in this file, section "A missing answer is not a cancel". Read it before any `CANCEL`.
 
 This skill produces a brief. It does not make changes to documentation. When the decision is `CANCEL`, it does change the Jira ticket: status Cancelled, and one comment with the decision.
 
@@ -31,20 +32,34 @@ Phase 2c may search the published OpenAPI files and search `.mdx` files for a pa
 
 Two kinds of ticket text. Decide which one this ticket is before reading the articles.
 
-An agent created the DOC ticket when it has the label `docops-agent-v2` or `ai-enhanced`, or the description says an agent requested or drafted it. The description and every agent comment on that ticket are a claim. Do not copy the claim into an article. A developer ticket is not a person asking for the change. Acceptance criteria, a description, or a comment on the developer ticket do not make a missing sentence into work.
+An agent wrote the text when the ticket has the label `docops-agent-v2` or `ai-enhanced`, or the description says an agent requested or drafted it. That text is a claim. Check it against the linked developer ticket and the articles. Do not copy the claim into an article. Do not cancel only because no sentence is false. A comment from a person that asks for the same change is the request, and the agent draft stops being the source.
 
-A person asks for the work only when both are true. A human wrote the request in the DOC ticket description or in a DOC ticket comment, and an agent did not create the DOC ticket. The request names the article and the customer fact to state. That request is the work.
+A person asks for the work when the description or a comment names the article and the customer fact to state, and an agent did not draft that request. That request is the work. Do it.
 
 Then read the `.mdx` articles the ticket names:
 
 - An article that already states that fact needs no edit.
 - An article that states a different fact is updated on that sentence.
-- For a person's request, articles that do not state the fact are the work. The decision is `PROCEED`, and the brief names the article and the missing sentence.
-- For an agent-created DOC ticket, `PROCEED` only when a published sentence is false. The developer ticket or a live check supplies the correct fact for that sentence. If no published sentence is false, `CANCEL`. Do not add a sentence because the developer ticket states a fact the article does not state.
-
-A readiness comment that says the change is on preproduction, or not yet in production, is not a stop. Read the articles anyway. For an agent-created DOC ticket, production does not change the decision. If no published sentence is false now, none becomes false after the deploy. A missing sentence stays missing. The decision is `CANCEL`. Do not leave the ticket open until the deploy.
+- Articles that do not state the fact are the work. For a person's request the decision is `PROCEED`, and the brief names the article and the missing sentence. For an agent claim, `PROCEED` only when the linked developer ticket or the live check states that fact. Do not cancel because no sentence is false.
 
 A developer ticket that adds or changes an OpenAPI file, a Swagger page, or a route the service serves is that team's work. Do not request that page. Do not report its status code. Do not write that the page is open, missing, or already the documentation. The customer documentation in this repository is the `.mdx` articles. Phase 2c still searches the mounted spec only to decide whether a new article would publish an API the docs site does not show. That search is not a sentence in the brief.
+
+## A missing answer is not a cancel
+
+A customer or prospect ticket exists because the public documentation does not answer the question. "The page does not say this", "Slack says Not answered", "no developer ticket states the charge", and "no published sentence is false" are not reasons to cancel.
+
+Cancel only when the question is already answered in full by a published `.mdx` article, or when a gate in this skill says the work is not customer documentation: unpublished API, `[BUG]` product fix, internal-only stakeholders, `api-reference/` YAML, refactor with zero customer-facing effect. Quote the published answer in the cancel reason. A partial answer is not a full answer.
+
+When the fact is missing:
+
+1. Do not cancel. Do not change the Jira status.
+2. Read the description, every comment, and every ticket the description names.
+3. Search the published `.mdx` articles, the product pricing page the articles already link, and the live Customer Portal or public product page when the ticket names a customer-facing charge, limit, or behavior.
+4. Separate what is already public from what is not. State the public part with the article path.
+5. If the search finds the fact, that fact is the work. The decision is `PROCEED` when the article does not yet state it.
+6. If the search does not find the fact, the decision is `BLOCKED`. Name who must confirm it. The ticket already names that person when it does. Do not invent the missing fact. Do not write the article sentence until the fact is confirmed.
+
+A stored precedent that cancels because no sentence is false, or because Slack or Sales did not answer, does not apply. Run the search above. Do not copy that cancel.
 
 ---
 
@@ -60,9 +75,9 @@ Before Phase 3, recall what is already stored. From `C:\doc_writer\ai-docops`:
 
 `NO MATCH` means no stored situation shares those words. A printed row is the check, not the decision. Run the steps it prints on this ticket. Verdict `no` is `CANCEL`, and verdict `yes` is `PROCEED`, only when those steps come back the same way. When a step comes back different, decide from that result. Do not record a second row when the steps come back the same.
 
-A stored check that cancels because no published sentence is false does not apply when a person asked, in a DOC ticket an agent did not create, to state a fact the articles do not state. That result is the missing sentence. The decision is `PROCEED`. Do not copy that cancel.
+A stored check that cancels because no published sentence is false does not apply to a person's request to state a fact the articles do not state. That result is the missing sentence. The decision is `PROCEED`. Do not copy that cancel. An agent claim is still a claim: the stored cancel is not copied, and the claim is not copied either.
 
-An agent-created DOC ticket is a claim. The developer ticket stating the same fact is not that request. If no published sentence is false, the decision is `CANCEL`. Do not copy the claim into the article.
+A stored check that cancels because the answer is missing, Slack says Not answered, or no developer ticket states a charge, does not apply. Follow "A missing answer is not a cancel". Find the fact. If it is still missing, `BLOCKED`. Do not cancel.
 
 After the decision and before the chat brief:
 
@@ -124,17 +139,15 @@ Check the ticket status against this table:
 | Backlog | YES |
 | To Do | YES |
 | Reopened | YES |
-| In Progress | YES when the assignee is the owner of the Jira API token. NO when the assignee is a different person or the ticket has no assignee. |
+| In Progress | YES |
 | In Review | NO — already submitted for review |
-| Blocked | NO — on hold |
-| BLOCKED- Need Info | NO — waiting for SME answer |
+| Blocked | YES |
+| BLOCKED- Need Info | YES |
 | In SEO review | NO — treat as In Review |
 | Done | NO — already completed |
 | Cancelled | NO |
 
 **If status is not in the YES list — do not classify the ticket.**
-
-In Progress is decided by the assignee, not by the status name. The owner of the Jira API token is the `accountId` from `atlassianUserInfo` on the Atlassian connection for this site. Compare it with the assignee `accountId`. The same account means classify the ticket and start the work. A different account, or no assignee, means do not classify. Do not use JQL `currentUser()`: `jira_search_jql_tool` returns HTTP 410 on this server.
 
 Append a row: Category `-`, Decision `BLOCKED`, Reason the status reason. Then report to the user:
 ```
@@ -143,14 +156,17 @@ Status: [status]
 Cannot start: [reason]
 ```
 
-**Also scan all comments** for a person who says to wait:
+**Also scan all comments** for blocking signals before proceeding:
 - "wait for..." / "waiting for..."
-- "on hold"
+- "not ready" / "on hold"
 - "blocked by..." / "depends on..."
 
-A person saying that is `BLOCKED`. Report it and leave the status unchanged.
+If one of those is found — append a row with Decision `BLOCKED` and the signal as Reason, then report to the user.
 
-An agent readiness comment is not that person. "not ready", "feature not released", "not in production", and "preproduction only" in that comment are not a stop. Continue to the article check. If no published sentence is false, `CANCEL`. Production does not make the missing sentence false.
+A comment that the change is on preprod only, or that it is "not in production" or "feature not released", is not a blocker by itself. The date of that comment is the check. Nobody adds a later comment to say the change reached production. The release is in the ticket's **Development** section: the pull requests, builds, and deploys. Read that section.
+
+- The comment is less than 7 days old: report `BLOCKED` and do not classify.
+- The comment is 7 days old or older: do not stop. Read Development. Then check the behavior on production yourself. Classify from that check and from Development. A stale preprod comment does not outrank either one.
 
 ---
 
@@ -267,6 +283,8 @@ If **none checked** → likely NOT_DOCUMENTABLE or INTERNAL_DOC. Verify with the
 
 **Rule 5:** If no existing article exists AND the ticket has fewer than 3 sentences of useful customer-facing information AND stakeholders are internal → NOT_DOCUMENTABLE.
 
+**Rule 6:** A missing answer is not `NOT_DOCUMENTABLE` and not `CANCEL`. Follow "A missing answer is not a cancel".
+
 ### Red flags (verify carefully before proceeding)
 
 | Signal | Likely category |
@@ -334,7 +352,7 @@ Determine the action needed:
 - Phase 2c found the operation in the published spec, or an existing article already documents that operation. If neither is true, return to Phase 2c and cancel. Do not open a new article to introduce an unpublished API.
 - Does the ticket describe a clear customer use case?
 - Are there enough technical details to write accurately?
-- If info is sparse (< 3 useful sentences) → BLOCKED, ask user for more context
+- If info is sparse (< 3 useful sentences) → do not cancel. Search as in "A missing answer is not a cancel". If the fact is still missing → BLOCKED, name who must confirm it.
 
 ---
 

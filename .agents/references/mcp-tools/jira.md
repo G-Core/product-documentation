@@ -53,10 +53,10 @@ not in the description.
 | Backlog | To Do | **YES** |
 | To Do | To Do | **YES** |
 | Reopened | To Do | **YES** — treat as To Do |
-| In Progress | In Progress | **YES** when the assignee is the owner of the Jira API token. **NO** when the assignee is a different person or the ticket has no assignee. |
+| In Progress | In Progress | **YES** |
 | In Review | In Progress | NO — already submitted |
-| Blocked | In Progress | NO — on hold |
-| BLOCKED- Need Info | In Progress | NO — waiting for SME answer |
+| Blocked | In Progress | **YES** |
+| BLOCKED- Need Info | In Progress | **YES** |
 | In SEO review | In Progress | NO — treat as In Review |
 | Done | Done | NO — already completed |
 | Cancelled | Done | NO |
@@ -64,20 +64,21 @@ not in the description.
 **If the status is not in the YES list — stop immediately.** Do not read the article,
 do not make changes. Report the status and why work cannot start.
 
-In Progress is decided by the assignee, not by the status name. The owner of the Jira API token is the `accountId` from `atlassianUserInfo` on the Atlassian connection for this site. Compare it with the assignee `accountId`. The same account means start the work. A different account, or no assignee, means stop. Do not use JQL `currentUser()`: `jira_search_jql_tool` returns HTTP 410 on this server.
-
 ---
 
 ## Blocker detection in comments
 
-Before starting work, scan all comments for a person who says to wait:
+Before starting work, scan all comments for:
 - "wait for..." / "waiting for..."
-- "on hold"
+- "not ready" / "on hold"
 - "blocked by..." / "depends on..."
 
-A person saying that means stop and report to the user.
+If one of those is found — stop and report to the user.
 
-An agent readiness comment is not that person. "not ready", "feature not released", "not in production", and "preproduction only" in that comment are not a stop. Continue. If no published sentence is false, cancel the ticket. Production does not make the missing sentence false.
+A comment that the change is on preprod only, or that it is "not in production" or "feature not released", is not a blocker by itself. The date of that comment is the check. Nobody adds a later comment to say the change reached production. The release is in the ticket's **Development** section: the pull requests, builds, and deploys. Read that section.
+
+- The comment is less than 7 days old: stop and report that.
+- The comment is 7 days old or older: do not stop. Read Development, then check the behavior on production yourself. A stale preprod comment does not outrank that check.
 
 ---
 
@@ -177,3 +178,4 @@ in `.claude/skills/jira-context/SKILL.md`. Quick rules:
 | Customer-visible error or troubleshooting | PUBLIC_TROUBLESHOOTING → proceed |
 | Doc typo, grammar, outdated screenshot | PUBLIC_PRODUCT_DOC → update |
 | `api-reference/` YAML file changes | NOT_DOCUMENTABLE → cancel (backend owns this) |
+| Slack "Not answered", no developer ticket, or the article does not state the fact | Not a cancel. Find the fact. If it is still missing, BLOCKED and name who must confirm it. |
