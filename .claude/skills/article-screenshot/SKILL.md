@@ -11,7 +11,7 @@ description: >-
   text.
 ---
 
-Take a screenshot that shows what one step of an article describes, and nothing that distracts from it.
+Take a screenshot that helps the customer find the screen and do the step. A screenshot is navigation help, not decoration.
 
 ## Inputs
 
@@ -31,9 +31,11 @@ Take a screenshot that shows what one step of an article describes, and nothing 
 
 ## Choose the area
 
-**One rule: show what the step is talking about at this moment.** If the step text mentions something, it must be in the frame. If the text does not mention it, leave it out. This applies to every part of the portal, including the sidebar and any side panel.
+**First screenshot in the article.** The first `<Frame>` in the article is a general view. The customer does not yet know where this screen is. Show the portal sidebar with the current product and the named menu item, and show the page the step is about: the page title, the action the step names, and the list or form that identifies the topic. Do not crop the first screenshot to one control, one filter row, or one table header. Later screenshots can be tighter.
 
-Choose the smallest functional block that contains everything the step names, plus the context a reader needs to recognise the screen. A single field is almost never enough on its own.
+**One rule: show what the step is talking about at this moment.** If the step text mentions something, it must be in the frame. If the text does not mention it, leave it out. This applies to every part of the portal, including the sidebar and any side panel. The first screenshot is the exception: it always includes the sidebar and the topic of the article.
+
+Choose the smallest functional block that contains everything the step names, plus the context a reader needs to recognise the screen. A single field is almost never enough on its own. The first screenshot uses the general view above, not the smallest block.
 
 | The step is about | Area to show | Example in this repo |
 |---|---|---|
@@ -50,8 +52,9 @@ Choose the smallest functional block that contains everything the step names, pl
 Leave out the portal top bar and the account menu.
 
 **The sidebar.** The portal sidebar is very large, and a customer can get lost in it. The one rule above decides when it appears:
+- The screenshot is the first one in the article: the sidebar is in the frame, with the current product and the menu item for this topic visible, together with the page. Scroll the sidebar if needed so those items are in the frame.
 - The step mentions a sidebar item or a navigation path (product, section, subsection): the sidebar is in the frame with every named item visible. Scroll the sidebar if needed so all named items are in the frame.
-- The step does not mention the sidebar: it is not in the frame. The customer already knows where they are, so show only the area the step is about.
+- A later screenshot whose step does not mention the sidebar: it is not in the frame. Show the area the step is about.
 - Never collapse or change the sidebar to make room. Choose what to include by cropping, not by changing the page.
 
 **Context test:** looking only at the image, could a reader find the described control in the real portal? If the image shows only the control and nothing that identifies the screen (a heading, a section label, neighbouring controls), widen the area.
