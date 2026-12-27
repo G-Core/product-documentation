@@ -339,35 +339,31 @@ print(f"Found {page.count} instances tagged env=production")
 </MethodSection>
 <MethodSection id="terraform" label="Terraform">
 
-<p>In the [Gcore&nbsp;Terraform&nbsp;provider](https://registry.terraform.io/providers/G-Core/gcore/latest/docs), Cloud tags are configured through the `metadata_map` attribute. This is the provider-level name for what the Customer Portal and API expose as tags.</p>
-
-<Note>
-`metadata_map` is a Terraform provider attribute, not an API field. It maps to the `tags` field in the Gcore API. The deprecated API field is `metadata` (without `_map`), which is unrelated.
-</Note>
+<p>Set tags on a Cloud resource with the `tags` map on [`gcore_cloud_instance`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_instance) and the other resources that accept that map. The keys and values are the same tags shown in the Customer Portal and returned by the API.</p>
 
 <Info>
-An [API&nbsp;token](/account-settings/api-tokens) is required. Configure the [Gcore&nbsp;Terraform&nbsp;provider](https://registry.terraform.io/providers/G-Core/gcore/latest/docs) with a project ID and region ID before running the examples below.
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and a [region&nbsp;ID](/api-reference/cloud/regions/list-regions).
 </Info>
 
 ## Configure the provider
 
-<p>Add the provider block and define the project and region before declaring any resources:</p>
+<p>Add the provider block before declaring any resources.</p>
 
 ```hcl
 terraform {
   required_providers {
     gcore = {
       source  = "G-Core/gcore"
-      version = ">= 0.3.0"
+      version = "~> 2.0"
     }
   }
 }
 
 provider "gcore" {
-  api_token = var.api_token
+  api_key = var.api_key
 }
 
-variable "api_token" {
+variable "api_key" {
   type      = string
   sensitive = true
 }
@@ -375,37 +371,34 @@ variable "api_token" {
 
 ## Add tags to an instance
 
-<p>Specify tags using the `metadata_map` attribute. Each key-value pair becomes a searchable tag on the resource — the same tags visible in the Customer Portal and filterable via the API.</p>
+<p>Create the boot volume and the public port, then set `tags` on the instance. Each key-value pair becomes a searchable tag on the resource.</p>
 
 ```hcl
-data "gcore_project" "project" {
-  name = "Default"
+resource "gcore_cloud_volume" "boot" {
+  project_id = var.project_id
+  region_id  = var.region_id
+  name       = "my-boot-volume"
+  source     = "image"
+  image_id   = var.image_id
+  size       = 10
+  type_name  = "standard"
 }
 
-data "gcore_region" "region" {
-  name = "Luxembourg-3"
+resource "gcore_cloud_port" "public" {
+  project_id = var.project_id
+  region_id  = var.region_id
 }
 
-resource "gcore_instance" "tagged_instance" {
-  project_id = data.gcore_project.project.id
-  region_id  = data.gcore_region.region.id
+resource "gcore_cloud_instance" "tagged_instance" {
+  project_id     = var.project_id
+  region_id      = var.region_id
+  flavor_name    = "g3a-standard-1-2"
+  boot_volume_id = gcore_cloud_volume.boot.id
+  interfaces = [{
+    port_id = gcore_cloud_port.public.id
+  }]
 
-  name      = "my-instance"
-  flavor_id = "g2-standard-2-4"
-
-  volume {
-    source     = "image"
-    image_id   = "your-image-id"
-    size       = 10
-    type_name  = "standard"
-    boot_index = 0
-  }
-
-  interface {
-    type = "external"
-  }
-
-  metadata_map = {
+  tags = {
     env  = "production"
     team = "backend"
   }
@@ -414,17 +407,16 @@ resource "gcore_instance" "tagged_instance" {
 
 ## Add tags to other resources
 
-<p>The `metadata_map` attribute is supported on most Cloud resources. The pattern is identical regardless of resource type:</p>
+<p>Set the same `tags` map on a [network](/cloud/networking/create-and-manage-a-network).</p>
 
 ```hcl
-resource "gcore_loadbalancerv2" "tagged_lb" {
-  project_id = data.gcore_project.project.id
-  region_id  = data.gcore_region.region.id
+resource "gcore_cloud_network" "tagged_network" {
+  project_id = var.project_id
+  region_id  = var.region_id
+  name       = "my-network"
+  type       = "vxlan"
 
-  name   = "my-lb"
-  flavor = "lb1-1-2"
-
-  metadata_map = {
+  tags = {
     env  = "production"
     team = "backend"
   }
@@ -433,16 +425,11 @@ resource "gcore_loadbalancerv2" "tagged_lb" {
 
 ## Apply and verify
 
-<p>Apply the configuration and verify the tags were set:</p>
+<p>Run `terraform apply`. After apply, the resource `tags` map holds the keys from the configuration.</p>
 
 ```bash
 terraform init
 terraform apply
-
-# Verify tags via the Gcore API after apply
-curl "https://api.gcore.com/cloud/v1/projects/${PROJECT_ID}/instances/$(terraform output -raw instance_id)" \
-  -H "Authorization: APIKey ${GCORE_API_KEY}" \
-  | python -c "import sys,json; print(json.load(sys.stdin)['tags'])"
 ```
 
 </MethodSection>

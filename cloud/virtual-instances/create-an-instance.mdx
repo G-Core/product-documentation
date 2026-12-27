@@ -847,7 +847,7 @@ curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$GCORE_CLOUD
   </MethodSection>
   <MethodSection id="terraform" label="Terraform">
 
-<p>Declare the boot volume and the instance together. The [Terraform&nbsp;provider](/developer-tools/terraform/overview) creates [`gcore_cloud_volume`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_volume) first, then [`gcore_cloud_instance`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_instance).</p>
+<p>Declare the boot volume, the port, and the instance together. The [Terraform&nbsp;provider](/developer-tools/terraform/overview) creates [`gcore_cloud_volume`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_volume) and [`gcore_cloud_port`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_port) first, then [`gcore_cloud_instance`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_instance).</p>
 
 
 ## Add an SSH key
@@ -864,7 +864,7 @@ resource "gcore_cloud_ssh_key" "my_key" {
 
 ## Create a VM
 
-<p>Set <code>project_id</code>, <code>region_id</code>, and <code>image_id</code> for the image in that region. The boot volume uses <code>image_id</code>. The instance uses the key from the resource above and a public IPv4 interface.</p>
+<p>Set <code>project_id</code>, <code>region_id</code>, and <code>image_id</code> for the image in that region. The boot volume uses <code>image_id</code>. A port without <code>network_id</code> receives a public IPv4 address. The instance uses that port and the key from the resource above.</p>
 
 <p>One way to choose an Ubuntu 22.04 image is the [Images&nbsp;API](/api-reference/cloud/images/list-images):</p>
 
@@ -884,18 +884,20 @@ resource "gcore_cloud_volume" "boot" {
   type_name  = "ssd_hiiops"
 }
 
+resource "gcore_cloud_port" "public" {
+  project_id = var.project_id
+  region_id  = var.region_id
+}
+
 resource "gcore_cloud_instance" "example" {
-  project_id   = var.project_id
-  region_id    = var.region_id
-  flavor       = "g2-standard-2-4"
-  name         = "my-vm"
-  ssh_key_name = gcore_cloud_ssh_key.my_key.name
-
-  volumes = [{ volume_id = gcore_cloud_volume.boot.id }]
-
+  project_id     = var.project_id
+  region_id      = var.region_id
+  flavor_name    = "g2-standard-2-4"
+  name           = "my-vm"
+  ssh_key_id     = gcore_cloud_ssh_key.my_key.id
+  boot_volume_id = gcore_cloud_volume.boot.id
   interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
+    port_id = gcore_cloud_port.public.id
   }]
 }
 
@@ -903,8 +905,8 @@ output "instance_id" {
   value = gcore_cloud_instance.example.id
 }
 
-output "addresses" {
-  value = gcore_cloud_instance.example.addresses
+output "public_ip" {
+  value = gcore_cloud_port.public.ip_assignments[0].ip_address
 }
 ```
 
@@ -912,24 +914,24 @@ output "addresses" {
 terraform apply
 ```
 
-<p><code>addresses</code> lists the addresses on the instance. Log in with the private key and the user for <code>image_id</code>. For an Ubuntu image, the login is <code>ssh -i ~/.ssh/my-key ubuntu@203.0.113.42</code>.</p>
+<p>Log in with the private key and the user for <code>image_id</code>. For an Ubuntu image, the login is <code>ssh -i ~/.ssh/my-key ubuntu@203.0.113.42</code>.</p>
 
 <Warning>
-The boot volume stays when only the instance is removed from the configuration. Delete a VM removes both resources.
+The boot volume and the port stay when only the instance is removed from the configuration.
 </Warning>
 
 ## Optional fields
 
-<p>These attributes change first boot, access, the power state, and the name.</p>
+<p>These attributes change first boot, access, extra volumes, and tags.</p>
 
 | Field | Description |
 |-------|-------------|
-| `user_data` | Base64-encoded cloud-init script that runs at first boot. |
-| `security_groups` | List of security group IDs. If omitted, the default security group is applied. |
-| `username` / `password_wo` | Creates a Linux user or sets the Windows Admin password at boot. |
-| `vm_state` | `"active"` (default) to start immediately; `"stopped"` to keep the VM off. |
+| `user_data` | Cloud-init script that runs at first boot. |
+| `password_wo` | Sets the password of the default user. A Windows image needs a password. |
+| `data_volume_ids` | Pre-created data volumes to attach. |
+| `placement_group_id` | Placement group for affinity or anti-affinity. |
 | `tags` | Map of key-value labels attached to the instance. |
-| `name_template` | Auto-generates the name from the public IP, e.g. `"my-vm-{ip_octets}"`. Use instead of `name` when dynamic naming is required. |
+| `ssh_key_id` | SSH key added to the default user. |
 
 <p>Example with `user_data` and `tags`:</p>
 
@@ -955,21 +957,24 @@ resource "gcore_cloud_instance" "example" {
 ## Delete a VM
 
 <Warning>
-  `gcore_cloud_volume` is an independent resource. Removing `gcore_cloud_instance.example` from the configuration does not delete its boot volume. To deprovision both, remove `gcore_cloud_volume.boot` from the configuration as well, then run `terraform apply`.
+  `gcore_cloud_volume` and `gcore_cloud_port` are independent resources. Removing `gcore_cloud_instance.example` from the configuration does not delete its boot volume or its port. To deprovision them, remove those blocks as well, then run `terraform apply`.
 </Warning>
 
-<p>Remove both `gcore_cloud_instance.example` and `gcore_cloud_volume.boot` from the configuration, then run `terraform apply` — Terraform deletes the instance first, then the volume.</p>
+<p>Remove `gcore_cloud_instance.example`, `gcore_cloud_volume.boot`, and `gcore_cloud_port.public` from the configuration, then run `terraform apply`. Terraform deletes the instance first, then the volume and the port.</p>
 
 ```hcl
-# Remove or comment out both blocks:
+# Remove or comment out these blocks:
 # resource "gcore_cloud_instance" "example" {
-#   name       = "my-vm"
-#   flavor     = "g2-standard-2-4"
+#   name        = "my-vm"
+#   flavor_name = "g2-standard-2-4"
 #   ...
 # }
 # resource "gcore_cloud_volume" "boot" {
 #   name      = "my-boot-volume"
 #   source    = "image"
+#   ...
+# }
+# resource "gcore_cloud_port" "public" {
 #   ...
 # }
 ```
@@ -980,14 +985,15 @@ terraform apply
 
 ## Import a VM
 
-<p>Import the instance and the boot volume as two resources.</p>
+<p>Import the instance, the boot volume, and each attached port.</p>
 
 ```bash
-terraform import gcore_cloud_instance.example '<project_id>/<region_id>/<instance_id>'
+terraform import gcore_cloud_instance.example '<project_id>/<instance_id>'
 terraform import gcore_cloud_volume.boot '<project_id>/<region_id>/<volume_id>'
+terraform import gcore_cloud_port.public '<project_id>/<port_id>'
 ```
 
-<p>The volume ID is <code>boot_volume_id</code> on the instance.</p>
+<p>The volume ID is <code>boot_volume_id</code> on the instance. The port ID is in <code>interfaces</code>.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/$INSTANCE_ID" \

@@ -688,4 +688,67 @@ export SECURITY_GROUP_ID="{SECURITY_GROUP_ID}"
 </Tabs>
 
 </MethodSection>
+<MethodSection id="terraform" label="Terraform">
+
+<p>Create a port with [`gcore_cloud_port`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_port).</p>
+
+## Create a public port
+
+<p>Omit <code>network_id</code>. The port receives a public IPv4 address from the region pool.</p>
+
+```hcl
+resource "gcore_cloud_port" "public" {
+  project_id = var.project_id
+  region_id  = var.region_id
+}
+
+output "port_id" {
+  value = gcore_cloud_port.public.id
+}
+
+output "public_ip" {
+  value = gcore_cloud_port.public.ip_assignments[0].ip_address
+}
+```
+
+## Create a private port
+
+<p>Set <code>network_id</code> and the subnet in <code>ip_assignments</code>. The port receives one address on that subnet.</p>
+
+```hcl
+resource "gcore_cloud_port" "private" {
+  project_id = var.project_id
+  region_id  = var.region_id
+  network_id = var.network_id
+  ip_assignments = [{
+    subnet_id = var.subnet_id
+  }]
+}
+```
+
+## Delete a port
+
+<p>Detach the port from every resource first. Then remove the resource block and run <code>terraform apply</code>.</p>
+
+```hcl
+# Remove or comment out this block:
+# resource "gcore_cloud_port" "public" {
+#   project_id = var.project_id
+#   region_id  = var.region_id
+# }
+```
+
+```bash
+terraform apply
+```
+
+## Import a port
+
+<p>Import a port that was created outside this configuration.</p>
+
+```bash
+terraform import gcore_cloud_port.public '{PROJECT_ID}/{PORT_ID}'
+```
+
+</MethodSection>
 </MethodSwitch>

@@ -774,11 +774,11 @@ export PRIVATE_PORT_ID="{YOUR_PRIVATE_PORT_ID}"
 </MethodSection>
 <MethodSection id="terraform" label="Terraform">
 
-<p>Create the server with [`gcore_cloud_baremetal_server`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_baremetal_server).</p>
+<p>Create the server with [`gcore_cloud_baremetal_server`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_baremetal_server).</p>
 
 ## Create a Bare Metal server
 
-<p>Set <code>project_id</code>, <code>region_id</code>, <code>flavor_id</code>, and <code>image_id</code> for the region where the server will run. <code>flavor_id</code> and <code>image_id</code> belong to that region. Read them from the create form in the Customer Portal. This provider has no data source that lists Bare Metal flavors or images. Leave <code>name</code> unset. A name you choose is rejected, and Gcore assigns the name. The configuration below creates one server with a public IPv4 interface and the SSH key <code>my-keypair</code>. Run <code>terraform apply</code>, then read the assigned addresses from the <code>addresses</code> output and use a public address to connect.</p>
+<p>Set <code>project_id</code>, <code>region_id</code>, <code>flavor_name</code>, and <code>image_id</code> for the region where the server will run. <code>flavor_name</code> and <code>image_id</code> belong to that region. The data sources <code>gcore_cloud_baremetal_flavors</code> and <code>gcore_cloud_baremetal_images</code> list them. Leave <code>name</code> unset. A name you choose is rejected, and Gcore assigns the name. The configuration below creates one public port, then one server on that port with the SSH key <code>my-keypair</code>. Run <code>terraform apply</code>, then read the public address from the port and use it to connect.</p>
 
 ```hcl
 variable "project_id" {
@@ -789,7 +789,7 @@ variable "region_id" {
   type = number
 }
 
-variable "flavor_id" {
+variable "flavor_name" {
   type = string
 }
 
@@ -797,21 +797,30 @@ variable "image_id" {
   type = string
 }
 
+variable "ssh_key_id" {
+  type = string
+}
+
+resource "gcore_cloud_port" "public" {
+  project_id         = var.project_id
+  region_id          = var.region_id
+  security_group_ids = []
+}
+
 resource "gcore_cloud_baremetal_server" "example" {
-  project_id   = var.project_id
-  region_id    = var.region_id
-  flavor       = var.flavor_id   # region-specific; find with the Customer Portal or flavors API
-  image_id     = var.image_id    # region-specific; find with the Customer Portal or images API
-  ssh_key_name = "my-keypair"
+  project_id  = var.project_id
+  region_id   = var.region_id
+  flavor_name = var.flavor_name
+  image_id    = var.image_id
+  ssh_key_id  = var.ssh_key_id
 
   interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
+    port_id = gcore_cloud_port.public.id
   }]
 }
 
-output "addresses" {
-  value = gcore_cloud_baremetal_server.example.addresses
+output "public_ip" {
+  value = gcore_cloud_port.public.ip_assignments[0].ip_address
 }
 ```
 
@@ -835,23 +844,32 @@ resource "gcore_cloud_network_subnet" "bm_subnet" {
   cidr       = "192.168.10.0/24"
 }
 
+resource "gcore_cloud_port" "public" {
+  project_id         = var.project_id
+  region_id          = var.region_id
+  security_group_ids = []
+}
+
+resource "gcore_cloud_port" "private" {
+  project_id         = var.project_id
+  region_id          = var.region_id
+  network_id         = gcore_cloud_network.bm_net.id
+  security_group_ids = []
+  ip_assignments = [{
+    subnet_id = gcore_cloud_network_subnet.bm_subnet.id
+  }]
+}
+
 resource "gcore_cloud_baremetal_server" "example" {
-  project_id   = var.project_id
-  region_id    = var.region_id
-  flavor       = var.flavor_id
-  image_id     = var.image_id
-  ssh_key_name = "my-keypair"
+  project_id  = var.project_id
+  region_id   = var.region_id
+  flavor_name = var.flavor_name
+  image_id    = var.image_id
+  ssh_key_id  = var.ssh_key_id
 
   interfaces = [
-    {
-      type      = "external"
-      ip_family = "ipv4"
-    },
-    {
-      type       = "subnet"
-      network_id = gcore_cloud_network.bm_net.id
-      subnet_id  = gcore_cloud_network_subnet.bm_subnet.id
-    },
+    { port_id = gcore_cloud_port.public.id },
+    { port_id = gcore_cloud_port.private.id },
   ]
 }
 ```

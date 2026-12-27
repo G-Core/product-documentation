@@ -425,7 +425,7 @@ If the file is absent, check `/var/log/cloud-init.log` and `/var/log/cloud-init-
 </MethodSection>
 <MethodSection id="terraform" label="Terraform">
 
-<p>Automate Virtual Machine setup on first boot by passing a cloud-init YAML document through `user_data` on [`gcore_cloud_instance`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_instance). No Terraform-specific syntax required — standard [cloud-init directives](https://cloudinit.readthedocs.io/en/latest/reference/modules.html) apply.</p>
+<p>Automate Virtual Machine setup on first boot by passing a cloud-init YAML document through `user_data` on [`gcore_cloud_instance`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_instance). Standard [cloud-init&nbsp;directives](https://cloudinit.readthedocs.io/en/latest/reference/modules.html) apply.</p>
 
 <Warning>
 `user_data` runs on first boot only — changes to an existing configuration take effect only when the instance is recreated.
@@ -433,14 +433,13 @@ If the file is absent, check `/var/log/cloud-init.log` and `/var/log/cloud-init-
 
 ```hcl
 resource "gcore_cloud_instance" "example" {
-  project_id   = var.project_id
-  region_id    = var.region_id
-  flavor       = "g2-standard-2-4"
-  name         = "my-vm"
-  ssh_key_name = "my-keypair"
-
-  volumes    = [{ volume_id = gcore_cloud_volume.boot.id }]
-  interfaces = [{ type = "external", ip_family = "ipv4" }]
+  project_id     = var.project_id
+  region_id      = var.region_id
+  flavor_name    = "g2-standard-2-4"
+  name           = "my-vm"
+  ssh_key_id     = var.ssh_key_id
+  boot_volume_id = gcore_cloud_volume.boot.id
+  interfaces     = [{ port_id = gcore_cloud_port.public.id }]
 
   user_data = base64encode(<<-EOF
     #cloud-config
