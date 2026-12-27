@@ -4,146 +4,145 @@ sidebarTitle: Troubleshooting
 description: Diagnose video delivery issues such as 403 and 410 errors, buffering, 504 timeouts, live MPEG-DASH 404s, and CDN caching problems.
 ---
 
-This guide covers the video delivery problems your viewers are most likely to report.
-
-## First, is it the CDN or the origin?
-
-Before changing anything, find out where the problem is. Two quick checks usually answer this:
-
-- **Browser DevTools (Network tab).** Play the video, open a failing request, and look at the response: the status code (`200`, `403`, `404`, `504`…) and the `Cache` response header (`HIT` or `MISS`). See [How to check your cache hit ratio](/cdn/video-cdn/improve-video-delivery-speed#how-to-check-your-cache-hit-ratio).
-- **Customer Portal → Reports → Statistics.** Select your CDN resource and compare two metrics:
-  - **Response classes** — counts of `2xx`/`3xx`/`4xx`/`5xx` returned to viewers.
-  - **Upstream response time** — the average time the CDN waited for your origin. A high or rising value points to an origin problem.
+A video that fails to start, buffers, or returns an error can fail at the player, the CDN edge, or the origin. Check the status code and the `Cache` header before changing CDN settings.
 
 <Note>
-A reliable test for any "is it the CDN?" question: request the failing URL **directly from your origin**, bypassing the CDN. If it also fails, the problem is on the origin side.
+These checks apply to a custom CDN resource with its own video origin. When the CDN resource is linked to Gcore Streaming, Gcore Streaming controls almost all of its settings, and the [streaming&nbsp;CDN](/streaming/interaction-with-cdn/get-started-streaming-cdn) guide applies instead.
 </Note>
 
-## Issues your viewers may report
+## CDN or origin
 
-### Video doesn't start, or fails only for some viewers (403 / 410)
+Request the failing URL from the origin, bypassing the CDN. If the origin returns the same error, investigate the origin. A matching status code does not by itself prove the same cause. A direct origin request can also fail when the origin expects a specific `Host` header, authentication, or a network path that the CDN already uses.
 
-**What viewers see:** the video won't start or fails randomly — often for mobile users or viewers in a specific region — while it works fine for others on the same network. Player logs show `403 Forbidden` or `410 Gone`.
+Two CDN checks show where a request that does reach the CDN was served from.
 
-**Why it happens:** these resources are protected with a [secure token](/cdn/video-cdn/secure-token). The token is tied to the viewer's IP address. On mobile networks that use CGNAT, a viewer's public IP can change between requests within the same session, so a token signed for one IP is rejected when the next request arrives from a different one. A `410` means the token has expired (its TTL elapsed, or a viewer reused an old link).
+1. Play the video, open DevTools, and select the **Network** tab.
 
-**What to do:**
+2. Open a failing request. Read the status code and the `Cache` response header (`HIT` or `MISS`).
 
-1. Confirm the status code in DevTools or raw logs: `403` = token rejected (often an IP mismatch), `410` = token expired.
-2. For CGNAT/mobile audiences, change the IP truncation prefix to `/16` with help of support team.
-3. Apply correct TTL settings. 
-4. Verify the `expires` value is a future timestamp and that viewers aren't loading cached pages with stale URLs.
+The same checks, including the Statistics chart, are in [video&nbsp;delivery](/cdn/video-cdn/improve-video-delivery-speed).
 
-See [Secure token for video](/cdn/video-cdn/secure-token) and [Configure and use Secure Token](/cdn/cdn-resource-options/security/use-a-secure-token/configure-and-use-secure-token) for the full token rules. Don't disable secure token to "fix" the errors — that removes your content protection.
+The cache hit ratio and origin wait for the resource are on the Statistics page.
 
-### Video buffers or is slow to start
+1. Log in to the [Gcore Customer Portal](https://portal.gcore.com) and open **CDN**.
 
-**What viewers see:** the player spins or stalls before playback, segments load slowly, and the first view of a title is always slow.
+2. Navigate to **Reports** > **Statistics**.
 
-**Why it happens:** the segment isn't in the edge cache, so the CDN fetches it from your origin on demand (a cache MISS). This is expected for content with low or uneven traffic, where segments are evicted between views.
+3. Select the CDN resource.
 
-**What to do:**
+4. Compare **Response classes** and **Upstream response time**.
 
-1. In DevTools, check the `Cache` header on segment requests. Repeated `MISS` across page loads means a cold cache.
-2. Confirm your cache hit ratio in **Reports → Statistics** and compare it against the [expected benchmarks](/cdn/video-cdn/improve-video-delivery-speed#what-cache-hit-ratio-to-expect).
-3. [Enable origin shielding](/cdn/video-cdn/origin-shielding-for-video) so edge misses are absorbed by a shared shield instead of your origin.
-4. Verify [cache TTLs](/cdn/cdn-resource-options/cache/specify-cache-lifetime-on-a-cdn-resource-or-origin) are long enough for segments, and [prefetch](/cdn/load-the-content-to-cdn-before-users-request-it) titles you expect to be popular.
+**Response classes** counts `2xx`, `3xx`, `4xx`, and `5xx` responses returned to viewers. **Upstream response time** is the average time the CDN waited for upstream content. A high or rising value indicates delay while the CDN fetches that content. With Origin Shielding, the wait can be the edge-to-shield fetch or the shield-to-origin fetch.
 
-For the full walkthrough, see [Improve video delivery speed](/cdn/video-cdn/improve-video-delivery-speed).
+## Viewer reports
 
-### Live MPEG-DASH players get 404 for segments "from the future"
+The reports below start from the status code the player shows.
 
-**What viewers see:** intermittent `404 Not Found` on live MPEG-DASH segments (`.m4s`/`.mp4`), with the player stalling or rebuffering right at the live edge. The same event delivered over HLS is unaffected.
+### Token errors
 
-**Why it happens:** a live DASH player works out which segment to request by combining the manifest timeline with the current wall-clock time. If the player is asking for a segment that **hasn't been generated and published to your origin yet** — because the player's clock is ahead of the packager, or the live-edge delay is too small — it requests a segment "from the future." The CDN forwards the request to origin, origin has no such segment yet, and the viewer gets a `404`.
+`403 Forbidden` means the CDN rejected the secure token. `410 Gone` means the token has expired.
 
-**What to do:**
+A [secure&nbsp;token](/cdn/video-cdn/secure-token) can be bound to the viewer IP address. On a mobile network that uses carrier-grade NAT, the public IP can change between requests in the same session, so a token signed for one address is rejected on the next.
 
-1. Synchronize clocks. Run NTP on your encoder/packager, and add a `<UTCTiming>` element to the MPD so players sync to a time source instead of trusting the device clock.
-2. Increase the live-edge delay so players stay safely behind the newest segment: raise `suggestedPresentationDelay` (and/or `timeShiftBufferDepth`) to roughly 2–3× your segment duration.
-3. Make sure your packager uploads each segment to origin **before** it announces that segment in the manifest — never advertise a segment that isn't available yet.
-4. Avoid caching the `404`: use a very short negative-cache TTL (or none) so a momentary miss doesn't persist after the segment becomes available.
-5. To confirm it's timing and not the CDN, request the failing segment URL directly from origin at the moment of failure — if origin also returns `404`, the segment genuinely doesn't exist yet.
+1. Confirm the status code in DevTools or in raw logs. `403` means the token was rejected. `410` means the token expired.
 
-## Technical issues
+2. Confirm that `expires` is a future timestamp and that viewers are not loading a cached page with a stale URL.
 
-These the most common cases where monitoring systems report an issue.
+3. Confirm whether the token is bound to the viewer IP. The token rules are in [token&nbsp;setup](/cdn/cdn-resource-options/security/use-a-secure-token/configure-and-use-secure-token).
 
-### 504 Gateway Timeout on newly uploaded or published files
+Disabling the secure token removes that protection. It is not the fix for a rejected or expired token.
 
-**What you see:** `504 Gateway Timeout` for videos you just uploaded or published, while older content on the same resource plays fine.
+### Slow start
 
-**Why it's the origin:** the CDN opens a connection to your origin, but the origin doesn't return response headers within the timeout. This usually means the new file is still transcoding, hasn't finished propagating in storage, or the origin is slow to serve content it hasn't prepared yet.
+The player stalls before playback, segments load slowly, and the first view of a rarely requested title is slower than later views of the same file from the same edge.
 
-**What to do:**
+The segment is not in that edge cache, so the CDN fetches it from upstream. That is a cache miss. It does not by itself mean the origin is slow.
 
-1. Request the failing file directly from origin (bypass the CDN). If it also times out, the issue is confirmed origin-side.
-2. Compare the file's publish/upload time with the first failure. If failures cluster right after upload, let transcoding and storage propagation finish before sharing the link.
-3. Make sure your origin returns the first byte well within a second; move heavy processing off the request path.
-4. After publishing, [prefetch](/cdn/load-the-content-to-cdn-before-users-request-it) the file to warm the cache before viewers arrive.
-5. Consider [Gcore Object Storage](/storage/use-storage-as-the-origin-for-your-cdn-resource) or [Video Streaming](/streaming/video-hosting/upload-a-video-and-embed-it-to-your-app) as your origin to remove this class of problem entirely.
+1. In DevTools, check the `Cache` header and how long each segment takes to start. Repeated `MISS` across page loads means the edge cache is cold for those files. If a later request for the same file from the same edge returns `HIT` and starts faster, the earlier delay was the uncached fetch.
 
-### 5xx errors during live events or traffic peaks
+2. Read the cache hit ratio on the Statistics page.
 
-**What you see:** bursts of `5xx` errors when a popular live event starts or traffic spikes, which clear up once the event ends.
+3. After that check shows that playback waits on uncached segments, turn on [video&nbsp;shielding](/cdn/video-cdn/origin-shielding-for-video) when many edges pull the same file from the origin. An edge can still return `MISS` when the shield already holds the object. Judge shielding by origin traffic, not by the edge miss count alone.
 
-**Why it's the origin:** at peak, your origin (or an upstream CDN you pull from) can't keep up and returns `5xx`, which the CDN passes through to viewers. Origins that rate-limit by IP can also throttle the CDN's shield, producing the same symptom.
+4. Set a [cache&nbsp;lifetime](/cdn/cdn-resource-options/cache/specify-cache-lifetime-on-a-cdn-resource-or-origin) long enough for the next request, and use [Prefetch](/cdn/load-the-content-to-cdn-before-users-request-it) for a small set of MP4 files expected to receive traffic.
 
-**What to do:**
+### Live DASH 404s
 
-1. In **Reports → Statistics**, line up **Response classes** (`5xx`) against **Upstream response time**. If upstream time rises with the errors, the origin is the bottleneck.
-2. [Enable origin shielding](/cdn/video-cdn/origin-shielding-for-video) so thousands of concurrent edge misses collapse into a single origin request per object.
-3. Provision origin capacity and bandwidth for the event ahead of time, and pre-warm popular content.
-4. Remove or raise any origin rate limits that throttle CDN requests, and allowlist Gcore's servers on your origin.
-5. Use short-but-cacheable TTLs for live manifests so they can be served from cache instead of hitting origin on every refresh.
+Intermittent `404 Not Found` on live MPEG-DASH segments (`.m4s` or `.mp4`) appears at the live edge. The same event delivered over HLS can stay unaffected.
 
-See [CDN 5xx response troubleshooting](/cdn/troubleshooting/5xx-error-how-to-solve-server-issues) for the full origin checklist.
+A live DASH player chooses the next segment from the manifest timeline and the current clock. If the player asks for a segment the origin has not published yet, the CDN forwards the request and the origin returns `404`.
 
-### The CDN "won't cache" your video
+1. Run NTP on the encoder and packager, and add a `<UTCTiming>` element to the MPD so players use a shared time source.
 
-**What you see:** the cache hit ratio stays low and segments are served as `MISS` even with steady, repeated traffic — so it looks like the CDN is ignoring its cache.
+2. Increase `suggestedPresentationDelay` so the player stays behind the newest published segment. `timeShiftBufferDepth` is the window of segments the player can still request. It does not set that delay. Confirm that the requested segment is already available on the origin.
 
-**Why it's the origin:** your origin is sending response headers that tell the CDN not to cache — typically `Cache-Control: no-store`, `no-cache`, `private`, or `max-age=0`, but also `Set-Cookie` or an overly broad `Vary` header on video segments.
+3. Publish each segment to the origin before the manifest advertises it.
 
-**What to do:**
+4. Keep the cache lifetime for `404` responses short, or do not cache them, so a momentary miss does not remain after the segment exists.
 
-1. Inspect the origin's response headers: `curl -I https://<your-cdn-domain>/path/to/segment.ts` and look at `Cache-Control`, `Expires`, `Pragma`, `Set-Cookie`, and `Vary`.
-2. Fix the origin to send cacheable headers for video segments (a positive `max-age`, no `no-store`/`no-cache`, no per-request `Set-Cookie`).
-3. If you can't change the origin, override the cache lifetime on the CDN resource so segments are cached regardless of origin headers — see [Specify cache lifetime](/cdn/cdn-resource-options/cache/specify-cache-lifetime-on-a-cdn-resource-or-origin).
-4. [Purge the cache](/cdn/clear-cdn-resource-cache-by-url-pattern-or-all) and re-check the hit ratio after the change.
+5. Request the failing segment URL from the origin at the moment of failure. If the origin also returns `404`, the segment is unavailable at the origin.
 
-For more detail, see [Cache hit ratio is low](/cdn/troubleshooting/cache-percentage-is-low-how-to-solve-the-issue).
+## Monitoring reports
 
-## When to contact support
+Monitoring can report a timeout, a burst of `5xx`, or a cache hit ratio that stays low while the same files are requested repeatedly.
 
-If you've worked through the relevant steps and delivery is still failing, contact [Support](mailto:support@gcore.com) and include:
+### New file timeouts
 
-- The exact failing URL (the CDN segment or manifest URL, not the player page).
-- The status code and `Cache` header from DevTools, and a screenshot of **Response classes** and **Upstream response time** from **Reports → Statistics**.
-- Whether the content is **Live or VOD**, and **HLS or DASH**.
-- The affected region, ISP, and device type (mobile, desktop, Smart TV).
-- The time window (in UTC) when the problem occurred.
-- The output of `https://gcore.com/.well-known/cdn-debug/json` opened from the affected viewer's network — see [When to contact support](/cdn/video-cdn/improve-video-delivery-speed#when-to-contact-support) for what this snapshot contains.
+`504 Gateway Timeout` appears for a video that was uploaded or published recently, while older files on the same resource play.
 
-## Scope: CDN with its own video origin
+The CDN opened a connection to the origin, and the origin did not return response headers before the timeout. The file can still be transcoding, still propagating in storage, or slow to serve because it has not been prepared.
 
-<Note>
-The settings on this page apply to a custom CDN resource with its own video origin. When the CDN resource is linked to Gcore Streaming, Gcore Streaming controls almost all of its settings, and the [streaming&nbsp;CDN&nbsp;guide](/streaming/interaction-with-cdn/get-started-streaming-cdn) applies instead.
-</Note>
+1. Request the failing file from the origin. If the origin also times out, investigate the origin.
 
-## Related pages
+2. Compare the publish time with the first failure. If failures cluster immediately after upload, wait until transcoding and storage propagation finish before sharing the link.
 
-<CardGroup cols={2}>
-  <Card title="Improve video delivery speed" icon="gauge" href="/cdn/video-cdn/improve-video-delivery-speed">
-    Diagnose buffering and a low cache hit ratio
-  </Card>
-  <Card title="Origin shielding for video" icon="shield" href="/cdn/video-cdn/origin-shielding-for-video">
-    Absorb edge misses and protect your origin during peaks
-  </Card>
-  <Card title="Secure token for video" icon="key" href="/cdn/video-cdn/secure-token">
-    Protect HLS and DASH streams and fix 403/410 token errors
-  </Card>
-  <Card title="CDN error status codes" icon="triangle-exclamation" href="/cdn/troubleshooting/gcore-error-status-codes">
-    Look up what a specific status code means
-  </Card>
-</CardGroup>
+3. Move heavy processing off the request path so the origin returns response headers before the CDN times out.
+
+4. After publishing, use Prefetch to load the file into the CDN cache before viewers request it.
+
+### Live event errors
+
+`5xx` responses rise when a live event starts or traffic spikes, then fall after the event.
+
+The origin, or an upstream CDN the resource pulls from, can fail to keep up and return `5xx`. An origin that rate-limits by IP can also throttle the shield and produce the same symptom.
+
+1. On the Statistics page, compare **Response classes** for `5xx` with **Upstream response time**. If upstream time rises with the errors, the delay is in the upstream fetch. That pair does not by itself name which component failed.
+
+2. Turn on video shielding so repeated edge misses can be served from the shield cache instead of each edge contacting the origin.
+
+3. Provision origin capacity for the event, and load popular files into the cache before the event starts.
+
+4. Remove or raise origin rate limits that throttle CDN requests, and allowlist Gcore CDN addresses on the origin.
+
+Origin-side failures are listed in the [5xx&nbsp;errors](/cdn/troubleshooting/5xx-error-how-to-solve-server-issues) article. Status code meanings are in [status&nbsp;codes](/cdn/troubleshooting/gcore-error-status-codes).
+
+### Uncached segments
+
+The cache hit ratio stays low and segments return `MISS` even when the same files are requested repeatedly.
+
+The origin can send headers that tell the CDN not to cache the response: `Cache-Control: no-store`, `no-cache`, `private`, or `max-age=0`, a `Set-Cookie` header, or a broad `Vary` header on video segments.
+
+1. Replace `https://cdn.example.com/path/to/segment.ts` with the URL of the problematic segment and inspect the response headers:
+   ```sh
+   curl -I https://cdn.example.com/path/to/segment.ts
+   ```
+   Read `Cache-Control`, `Expires`, `Pragma`, `Set-Cookie`, and `Vary`.
+
+2. Send cacheable headers for video segments: a positive `max-age`, no `no-store` or `no-cache`, and no per-request `Set-Cookie`.
+
+3. If the origin headers cannot change, [CDN&nbsp;controlled](/cdn/cdn-resource-options/cache/specify-cache-lifetime-on-a-cdn-resource-or-origin) cache lifetime uses the lifetime set on the resource. Use that override only when the segments are meant to be stored on a shared cache. `private` or `no-store` can be intentional for user-specific content.
+
+4. Request the same test segment again and check whether the `Cache` header is `HIT`. A purge removes the cached copy, so the next request is a `MISS`.
+
+Other causes of a low ratio are in the [cache&nbsp;hit&nbsp;ratio](/cdn/troubleshooting/cache-percentage-is-low-how-to-solve-the-issue) article.
+
+## Support request
+
+If delivery still fails after the matching checks, contact [Support](mailto:support@gcore.com) and include:
+
+- The failing URL. Use the CDN segment or manifest URL, not the player page.
+- The status code and `Cache` header from DevTools, and a screenshot of **Response classes** and **Upstream response time**.
+- Whether the content is live or VOD, and HLS or DASH.
+- The affected region, ISP, and device type.
+- The UTC time window when the problem occurred.
+- The output of `https://cdn.example.com/.well-known/cdn-debug/json`, with `cdn.example.com` replaced by the CDN hostname, opened from the affected viewer's network.
