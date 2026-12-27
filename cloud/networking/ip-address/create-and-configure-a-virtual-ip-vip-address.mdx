@@ -801,7 +801,7 @@ Listing connected VMs confirms which ports share the VIP and returns the instanc
 
 <MethodSection id="terraform" label="Terraform">
 
-<p>Reserve a Virtual IP that can be shared across multiple VM ports for failover scenarios. Set `is_vip = true` on [`gcore_cloud_reserved_fixed_ip`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_reserved_fixed_ip) — port attachments are handled separately through the Portal or API.</p>
+<p>A Virtual IP is an address on one [`gcore_cloud_port`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_port). Each other port that should answer for that address lists it in <code>allowed_address_pairs</code>.</p>
 
 <Info>
 An [API token](/account-settings/api-tokens) is required, along with a [project ID](/api-reference/cloud/projects/list-projects) and a [region ID](/api-reference/cloud/regions/list-regions).
@@ -815,74 +815,66 @@ project_id = {YOUR_PROJECT_ID}
 region_id  = {YOUR_REGION_ID}
 ```
 
-
 ## Reserve a virtual IP address
 
-<p>Setting `is_vip = true` reserves the IP with VIP mode already active.</p>
+<p>Create the port that holds the shared address first. Then create each node port on the same subnet and add that address as an allowed address pair.</p>
 
 ```hcl
-resource "gcore_cloud_reserved_fixed_ip" "vip" {
+resource "gcore_cloud_port" "vip" {
   project_id = var.project_id
   region_id  = var.region_id
-  type       = "external"
-  ip_family  = "ipv4"
-  is_vip     = true
+  network_id = var.network_id
+  ip_assignments = [{
+    subnet_id = var.subnet_id
+  }]
+}
+
+resource "gcore_cloud_port" "node" {
+  project_id = var.project_id
+  region_id  = var.region_id
+  network_id = var.network_id
+  ip_assignments = [{
+    subnet_id = var.subnet_id
+  }]
+  allowed_address_pairs = [{
+    ip_address = gcore_cloud_port.vip.ip_assignments[0].ip_address
+  }]
 }
 
 output "vip_port_id" {
-  value = gcore_cloud_reserved_fixed_ip.vip.port_id
+  value = gcore_cloud_port.vip.id
 }
 
 output "vip_address" {
-  value = gcore_cloud_reserved_fixed_ip.vip.fixed_ip_address
+  value = gcore_cloud_port.vip.ip_assignments[0].ip_address
 }
 ```
 
-<p>`port_id` is the identifier used in all subsequent operations — keep it in the Terraform output or pass it to the API.</p>
-
-## Enable or disable VIP mode
-
-<p>Changing `is_vip` is an in-place update — the resource is not recreated:</p>
-
-```hcl
-resource "gcore_cloud_reserved_fixed_ip" "vip" {
-  project_id = var.project_id
-  region_id  = var.region_id
-  type       = "external"
-  ip_family  = "ipv4"
-  is_vip     = false  # Set to true to re-enable
-}
-```
-
-<p>Run `terraform apply` after the change.</p>
+<p>Attach the node port to the instance. Leave the VIP port unattached.</p>
 
 ## Delete a virtual IP address
 
-<Warning>
-The API rejects delete requests while `is_vip = true`. Before removing the resource block, set `is_vip = false` and run `terraform apply`. Then remove the block and apply again.
-</Warning>
+<p>Remove the allowed address pair from every node port, then remove the VIP port block and apply.</p>
 
 ```hcl
-# Step 1 — disable VIP mode
-resource "gcore_cloud_reserved_fixed_ip" "vip" {
-  ...
-  is_vip = false
-}
-# terraform apply
+# Remove or comment out this block:
+# resource "gcore_cloud_port" "vip" {
+#   project_id = var.project_id
+#   region_id  = var.region_id
+# }
+```
 
-# Step 2 — remove the block entirely and apply to delete
-# terraform apply
+```bash
+terraform apply
 ```
 
 ## Import
 
-<p>To bring an existing VIP under Terraform management:</p>
+<p>Import the port that holds the Virtual IP.</p>
 
 ```bash
-terraform import gcore_cloud_reserved_fixed_ip.vip '{PROJECT_ID}/{REGION_ID}/{PORT_ID}'
+terraform import gcore_cloud_port.vip '{PROJECT_ID}/{PORT_ID}'
 ```
-
-<p>Replace `{PROJECT_ID}`, `{REGION_ID}`, and `{PORT_ID}` with the values from the Customer Portal or from the reserved IPs API response.</p>
 
 </MethodSection>
 

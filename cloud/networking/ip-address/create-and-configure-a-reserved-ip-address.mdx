@@ -734,57 +734,54 @@ Retrieving the reserved IP confirms the allocated address and shows its current 
 </MethodSection>
 <MethodSection id="terraform" label="Terraform">
 
-<p>Allocate a static IP that outlives individual Virtual Machines using [`gcore_cloud_reserved_fixed_ip`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_reserved_fixed_ip). The address persists until explicitly destroyed and can be reassigned to any VM in the same region.</p>
-
+<p>Create a [`gcore_cloud_port`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_port) to reserve an address. The port keeps the address until the port is destroyed, and another instance in the same region can use that port later.</p>
 
 ## Reserve a public IP address
 
-<p>Setting `type = "external"` reserves a public address from the region pool. The address is exclusively allocated to the project until the resource is destroyed.</p>
+<p>A port without <code>network_id</code> takes a public address from the region pool. The address stays in the project until the port is destroyed.</p>
 
 ```hcl
-resource "gcore_cloud_reserved_fixed_ip" "example" {
+resource "gcore_cloud_port" "example" {
   project_id = var.project_id
   region_id  = var.region_id
-  type       = "external"
-  ip_family  = "ipv4"
 }
 
 output "fixed_ip_address" {
-  value = gcore_cloud_reserved_fixed_ip.example.fixed_ip_address
+  value = gcore_cloud_port.example.ip_assignments[0].ip_address
 }
 
 output "port_id" {
-  value = gcore_cloud_reserved_fixed_ip.example.port_id
+  value = gcore_cloud_port.example.id
 }
 ```
 
-<p>After `terraform apply`:</p>
+<p>After <code>terraform apply</code>:</p>
 
 ```bash
-fixed_ip_address = "85.234.84.181"
+fixed_ip_address = "203.0.113.10"
 port_id          = "616c00c0-e0d5-46bf-93c9-d4bc08912b45"
 ```
 
-<p>`port_id` and `id` contain the same UUID. This is the identifier passed to a Virtual Machine's interface configuration.</p>
-
 ## Reserve a private IP address
 
-<p>Setting `type = "subnet"` and providing `subnet_id` allocates a private address from a specific subnet's CIDR range.</p>
+<p>Set <code>network_id</code> and a subnet in <code>ip_assignments</code> to take a private address from that subnet.</p>
 
 ```hcl
-resource "gcore_cloud_reserved_fixed_ip" "private" {
+resource "gcore_cloud_port" "private" {
   project_id = var.project_id
   region_id  = var.region_id
-  type       = "subnet"
-  subnet_id  = "{SUBNET_ID}"
+  network_id = var.network_id
+  ip_assignments = [{
+    subnet_id = var.subnet_id
+  }]
 }
 ```
 
-<p>To request a specific address within the subnet, add `ip_address = "192.168.1.100"` and change `type` to `"ip_address"` with `network_id` instead of `subnet_id`.</p>
+<p>To request a specific address, set <code>ip_address</code> in the same <code>ip_assignments</code> item.</p>
 
 ## Use with a Virtual Machine
 
-<p>Create the boot volume in the same configuration, then pass <code>port_id</code> to the instance interface. Set <code>image_id</code> to an image in that region.</p>
+<p>Create the boot volume in the same configuration, then pass the port ID to the instance interface. Set <code>image_id</code> to an image in that region.</p>
 
 ```hcl
 resource "gcore_cloud_volume" "boot" {
@@ -798,33 +795,29 @@ resource "gcore_cloud_volume" "boot" {
 }
 
 resource "gcore_cloud_instance" "example" {
-  project_id = var.project_id
-  region_id  = var.region_id
-  flavor     = "g2-standard-2-4"
-
-  volumes    = [{ volume_id = gcore_cloud_volume.boot.id }]
+  project_id     = var.project_id
+  region_id      = var.region_id
+  flavor_name    = "g2-standard-2-4"
+  boot_volume_id = gcore_cloud_volume.boot.id
   interfaces = [{
-    type    = "reserved_fixed_ip"
-    port_id = gcore_cloud_reserved_fixed_ip.example.port_id
+    port_id = gcore_cloud_port.example.id
   }]
 }
 ```
 
-<p>Remove the port from the first instance and apply before another instance uses it. One port cannot be listed on two instances in the same configuration. After the first apply, set that <code>port_id</code> on the new instance and apply again. Destroying the instance does not release the reserved address.</p>
+<p>Remove the port from the first instance and apply before another instance uses it. Destroying the instance leaves the port and its address in the project.</p>
 
 <p>A shared address is configured as a [virtual&nbsp;IP](/cloud/networking/ip-address/create-and-configure-a-virtual-ip-vip-address) on the ports that should claim it.</p>
 
 ## Delete a reserved IP
 
-<p>Detach the address from every resource first. Then remove the resource block. Terraform releases the address and stops billing on the next <code>terraform apply</code>.</p>
+<p>Detach the port from every resource first. Then remove the port block. Terraform releases the address on the next <code>terraform apply</code>.</p>
 
 ```hcl
 # Remove or comment out this block:
-# resource "gcore_cloud_reserved_fixed_ip" "example" {
+# resource "gcore_cloud_port" "example" {
 #   project_id = var.project_id
 #   region_id  = var.region_id
-#   type       = "external"
-#   ip_family  = "ipv4"
 # }
 ```
 
@@ -834,10 +827,10 @@ terraform apply
 
 ## Import an existing reserved IP
 
-<p>Import a reserved IP that was created outside this configuration.</p>
+<p>Import the port that holds the reserved address.</p>
 
 ```bash
-terraform import gcore_cloud_reserved_fixed_ip.example '{PROJECT_ID}/{REGION_ID}/{PORT_ID}'
+terraform import gcore_cloud_port.example '{PROJECT_ID}/{PORT_ID}'
 ```
 
 </MethodSection>

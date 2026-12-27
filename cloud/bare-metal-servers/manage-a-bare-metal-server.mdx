@@ -771,7 +771,7 @@ Deletion removes the server and the data on its local disk. The data cannot be r
 </MethodSection>
   <MethodSection id="terraform" label="Terraform">
 
-<p>Change a [`gcore_cloud_baremetal_server`](https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/cloud_baremetal_server) that is already in state, or import a server that was created outside Terraform.</p>
+<p>Change a [`gcore_cloud_baremetal_server`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_baremetal_server) that is already in state, or import a server that was created outside Terraform.</p>
 
 ## Update name and tags
 
@@ -783,11 +783,11 @@ Changing `image_id` or `user_data` rebuilds the server and erases the disks. The
 
 ```hcl
 resource "gcore_cloud_baremetal_server" "example" {
-  project_id = var.project_id
-  region_id  = var.region_id
-  flavor     = var.flavor_id
-  name       = "updated-server-name"
-  image_id   = var.image_id
+  project_id  = var.project_id
+  region_id   = var.region_id
+  flavor_name = var.flavor_name
+  name        = "updated-server-name"
+  image_id    = var.image_id
 
   tags = {
     env  = "production"
@@ -795,8 +795,7 @@ resource "gcore_cloud_baremetal_server" "example" {
   }
 
   interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
+    port_id = var.port_id
   }]
 }
 ```
@@ -815,15 +814,14 @@ Rebuilding wipes the data on the disks. Back up any data before applying.
 
 ```hcl
 resource "gcore_cloud_baremetal_server" "example" {
-  project_id = var.project_id
-  region_id  = var.region_id
-  flavor     = var.flavor_id
-  name       = "my-bare-metal"
-  image_id   = var.new_image_id  # changed — triggers OS reinstall and disk wipe
+  project_id  = var.project_id
+  region_id   = var.region_id
+  flavor_name = var.flavor_name
+  name        = "my-bare-metal"
+  image_id    = var.new_image_id  # changed — triggers OS reinstall and disk wipe
 
   interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
+    port_id = var.port_id
   }]
 }
 ```
@@ -847,25 +845,24 @@ terraform apply
 
 ## Import a server
 
-<p>Use this when the server was created outside Terraform. <code>flavor</code> and <code>interfaces</code> are required. Set them, and set <code>image_id</code>, to the server you are importing.</p>
+<p>Use this when the server was created outside Terraform. <code>flavor_name</code>, <code>image_id</code>, and <code>interfaces</code> are required. Set them to the server you are importing.</p>
 
 ```hcl
 resource "gcore_cloud_baremetal_server" "example" {
-  project_id = var.project_id
-  region_id  = var.region_id
-  flavor     = var.flavor_id
-  name       = "my-bare-metal"
-  image_id   = var.image_id
+  project_id  = var.project_id
+  region_id   = var.region_id
+  flavor_name = var.flavor_name
+  name        = "my-bare-metal"
+  image_id    = var.image_id
 
   interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
+    port_id = var.port_id
   }]
 }
 ```
 
 ```bash
-terraform import gcore_cloud_baremetal_server.example '<project_id>/<region_id>/<server_id>'
+terraform import gcore_cloud_baremetal_server.example '<project_id>/<server_id>'
 ```
 
 <p>After <code>terraform import</code>, run <code>terraform plan</code> and make the configuration match the server before you apply. A difference is a change Terraform will propose. The first apply can record <code>image_id</code> and <code>user_data</code> that the import left empty, and that recording does not rebuild the server. Change either value later only when you intend to reinstall the operating system.</p>
