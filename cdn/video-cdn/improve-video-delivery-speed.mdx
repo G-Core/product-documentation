@@ -1,321 +1,167 @@
 ---
-title: Improve video delivery speed for low-traffic accounts
-sidebarTitle: Improve delivery speed
-description: Speed up video delivery for low-traffic accounts by warming the CDN cache, prefetching popular content, and tuning cache TTL settings.
+title: Improve delivery of rarely requested video
+sidebarTitle: Rarely requested video
+description: Improve CDN delivery of rarely requested video by checking cache misses, cache lifetime, Prefetch, and Origin Shielding.
 ---
 
-<Frame>
+A rarely requested video can start slowly when the requested segment is not in the CDN edge cache. The edge then fetches that segment from the origin, and the start time depends on how quickly the origin answers.
 
-![Video player buffering](/images/docs/cdn/video-cdn/improve-video-delivery-speed/player_buffering.gif)
+<Note>
+These settings apply to a custom CDN resource with its own video origin. When the CDN resource is linked to Gcore Streaming, Gcore Streaming controls almost all of its settings, and the [streaming&nbsp;CDN](/streaming/interaction-with-cdn/get-started-streaming-cdn) guide applies instead.
+</Note>
 
-</Frame>
+<Frame>![Video player buffering](/images/docs/cdn/video-cdn/improve-video-delivery-speed/player_buffering.gif)</Frame>
 
-If your video buffers like this, the most likely cause is that the CDN is not serving content from cache — every segment is being fetched from your origin server on demand. This guide explains why that happens and how to fix it.
+## Request frequency and cache
 
-## Why CDN performance depends on traffic volume
-
-
-Gcore CDN delivers content by caching files at edge servers close to your viewers. The first time a viewer requests a video segment, the CDN edge server does not have it in cache yet — it must pull the file from your origin server and cache it locally. This first request is called a **cache miss**.
-
-Every subsequent request for the same file from the same edge location is served directly from the edge cache (**cache hit**) — much faster, because it never touches the origin.
+Gcore CDN caches files at edge servers close to the viewers. The first request for a segment is a cache miss: the edge pulls the file from the origin and stores a local copy. A later request for the same file from the same edge is a cache hit, so the edge serves the file without contacting the origin.
 
 ```
 Cache MISS:  Viewer → CDN Edge → Origin
 Cache HIT :  Viewer → CDN Edge (cache)
 ```
 
-### Example: how the cache changes over time
+Three viewers of the same video show how request frequency at one edge changes that path. The first viewer finds an empty edge cache, so the CDN fetches the video from the origin. A second viewer a few minutes later can receive the stored copy. A third viewer several days later may find the edge empty again if nobody requested the video in the meantime and the edge removed the copy.
 
-To see how this works in practice, imagine three viewers watching the same video at different times:
+<Frame>![How CDN caching works](/images/docs/cdn/video-cdn/improve-video-delivery-speed/cdn-cache-heating.jpg)</Frame>
 
-- **Viewer 1 — the first request.** No edge server has the video yet, so the CDN fetches it from your origin and stores a copy at the edge. This first view is a little slower while the copy is being retrieved.
-- **Viewer 2 — a few minutes later.** The video is still warm in the edge cache, so it's delivered straight from the CDN — fast, with no trip back to your origin.
-- **Viewer 3 — several days later.** If no one watched the video in the meantime, the edge may have already removed it to make room for more frequently requested content. The CDN then fetches it from your origin again, just like the very first time.
+A cache miss means the edge did not serve the file from its own cache. The delay on that miss follows the origin response time. A nearby origin that answers quickly can still produce a short miss. A distant or loaded origin makes the same miss slow.
 
-This is completely normal: a cached copy stays at the edge only as long as the content is requested often enough to keep it warm.
+## Cache status
 
-```
-Day 0, 10:00   Viewer 1 ─► CDN edge (empty)  ─► Origin ─► copy cached at edge   [MISS · slower]
+Two checks show whether content is served from cache: one request in the browser, and the cache hit ratio for the CDN resource.
 
-Day 0, 10:05   Viewer 2 ─► CDN edge (cached) ─► delivered to viewer             [HIT · fast]
-                                │
-                                │   3–7 days pass with no requests
-                                │   → edge evicts the video to free space
-                                ▼
-Day 5, 14:00   Viewer 3 ─► CDN edge (empty again) ─► Origin ─► re-cached         [MISS · slower]
-```
+### Browser request
 
-**Scenario: few viewers, rare requests (cold cache)**
+Inspect the cache status of a video segment in the browser.
 
-Edge servers do not hold files in cache indefinitely. Cached content has a limited lifetime — once it expires or is displaced by other content, it is removed. If your video library has many titles but each title is only watched occasionally, segments expire between views and must be fetched from origin again on the next request. In practice, nearly every playback session starts with a cache miss, and viewers experience the same slow start every time — regardless of how long the CDN resource has been active.
+1. Open the page where the video is embedded.
 
-**Scenario: many viewers, frequent requests (hot cache)**
+2. Open browser DevTools: press **F12** on Windows or Linux, or **Cmd+Option+I** on macOS.
 
-When a large number of viewers watch the same content in a short window, segments are requested repeatedly before they expire. The CDN keeps them in cache continuously, so viewers after the first consistently get a cache hit — fast delivery, low latency, no origin involved.
+3. Navigate to the **Network** tab.
 
-![How CDN caching works](/images/docs/cdn/video-cdn/improve-video-delivery-speed/cdn-cache-heating.jpg)
+4. Play the video and look for requests to the CDN domain. Those files end in `.ts`, `.m4s`, `.mp4`, or `.m3u8`.
 
-**A high time-to-first-byte (TTFB) on video segments is normal when cache is cold.** TTFB values of 1,000+ ms for small segments are expected when the CDN has not yet cached the content for a given edge location. This is not a CDN malfunction — it is how CDN caching works.
+5. Click a segment request and open the **Headers** tab.
 
-For a CDN to consistently serve content fast, your content must be requested often enough to stay warm in the edge cache. If your viewer traffic is low or unevenly distributed, edge caches evict rarely-requested segments and the CDN reverts to pulling from origin on every request.
-
-## How to check your cache hit ratio
-
-There are two ways to check whether your content is being served from cache.
-
-### Check in the browser for a specific request
-
-You can inspect the cache status of any individual video segment directly in your browser:
-
-1. Open the page where your video is embedded.
-2. Open browser DevTools: press **F12** (Windows/Linux) or **Cmd+Option+I** (macOS).
-3. Go to the **Network** tab.
-4. Play the video and look for requests to your CDN domain (files ending in `.ts`, `.m4s`, `.mp4`, or `.m3u8`).
-5. Click on any segment request and open the **Headers** tab.
 6. In the **Response Headers** section, find the `Cache` header:
-   - `Cache: HIT` — the segment was served from the CDN edge cache. Fast delivery expected.
-   - `Cache: MISS` — the segment was fetched from origin. This is the cause of high TTFB.
+   - `Cache: HIT`: the segment was served from the CDN edge cache
+   - `Cache: MISS`: the edge did not have the segment in its own cache and fetched it from upstream
 
-![Cache: HIT/MISS response header](/images/docs/cdn/video-cdn/improve-video-delivery-speed/cdn-network-cache-hit.png)
+<Frame>![Cache: HIT/MISS response header](/images/docs/cdn/video-cdn/improve-video-delivery-speed/cdn-network-cache-hit.png)</Frame>
 
-If you consistently see `Cache: MISS` across multiple segments and multiple page loads, the cache is cold and the steps below will help.
+`Cache: MISS` records that the edge cache did not serve the segment. It does not by itself mean that time-to-first-byte is high. If `Cache: MISS` appears across multiple segments and multiple page loads, continue with the cache-miss checks.
 
-### Check in the Gcore Customer Portal
+### Customer Portal
 
-1. Open the [CDN Statistics](https://portal.gcore.com/cdn/reports/statistics) section in the Gcore Customer Portal.
-2. Select your CDN resource and review the **Cache hit ratio** metric.
+The cache hit ratio for a resource is on the Statistics page.
 
-![CDN cache hit ratio](/images/docs/cdn/video-cdn/improve-video-delivery-speed/cdn-reports-cache-hit-ratio.png)
+1. Log in to the [Gcore Customer Portal](https://portal.gcore.com) and open **CDN**.
 
-The chart above shows two examples. The orange line stays at 100% — every viewer request is served from cache, meaning fast delivery at all times. The purple line drops repeatedly to 0% — the cache empties between bursts of traffic, so many requests go back to the origin server and viewers experience slow playback until the cache fills again.
+2. Navigate to **Reports** > **Statistics**.
 
-### What cache hit ratio to expect
+3. Select the CDN resource and review the **Cache hit ratio** metric.
 
-The figures below are **average, typical values** — not guarantees or thresholds Gcore sets for you. Your actual ratio depends on your content, audience size, TTLs, and configuration. Use them to gauge where you stand and to decide which actions to take. **Improving the ratio is driven by your own decisions** — choosing TTLs, enabling features, and sizing your setup. Gcore provides the tools (origin shielding, cache lifetime controls, and larger shield cache for enterprise customers on a committed plan); which ones you apply is up to you.
+<Frame>![CDN cache hit ratio](/images/docs/cdn/video-cdn/improve-video-delivery-speed/cdn-reports-cache-hit-ratio.png)</Frame>
 
-VOD and live streaming behave differently, so judge them against different baselines.
+The chart shows two patterns. A line that stays near 100% means most viewer requests are served from cache. A line that drops toward 0% means many requests are not served from cache. A drop can come from new URLs, requests to different edge locations, cache lifetime, or content that is requested too rarely to stay in cache.
 
-**VOD (video on demand)**
+Live manifests (`.m3u8`, `.mpd`) often have a lower hit ratio than segments, because players re-request them frequently. Judge live delivery by the segment requests as well as the overall figure. The ratio that is acceptable depends on the content, the audience, and the cache settings.
 
-Static content should cache well, so VOD ratios are high on average.
+## Cache miss causes
 
-| Typical ratio | What it usually means | Actions you can take |
-|---------------|-----------------------|----------------------|
-| **90–100%** | Hot content is served from edge cache mainly | If you plan to increase traffic, consider additional optimization |
-| **70–90%** | Warm content is served from cache and origin, some requests are forwarded to origin | Analyze which content is being served from origin, and if it is possible to increase TTLs and use CDN shield cache |
-| **50–70%** | Cold content with the occasional appearance of frequent requests | Your content is rarely requested, or is requested from different locations across the region/world. If you're confident you have a large number of users, then connecting to a Shield will help. If you have a small number of users, then this is normal behavior for cold content. |
-| **Below 50%** | A sign of low number of requests | See the section below for how to optimize hit-ratio |
-
-**Live streaming**
-
-Live runs with lower hit ratio by design: playlists and manifests (`.m3u8`, `.mpd`) carry a very short TTL and are re-requested every few seconds, so they almost always MISS.
-
-<Note>
-Manifests will always show a low or near-zero hit ratio. That is expected and not something to fix — don't include them when assessing live cache performance.
-</Note>
-
-So, evaluate the **segment** hit ratio only, not the overall figure.
-
-| Typical ratio of segments | What it usually means | Actions you can take |
-|---------------|-----------------------|----------------------|
-| **70–99% (segments)** | Normal for live streaming | No action needed — this is expected behavior for live. |
-| **Below 70% (segments)** | Segments are being re-fetched more than expected | See the section below for how to optimize hit-ratio |
-
-
-## How to improve delivery speed
-
-### 1. Check what files are frequently requested from the origin
-
-If you see a high number of cache misses, the first step is to understand which files are being re-fetched from the origin. You can find this information in the CDN statistics and logs.
-
-First, check the Response statistics. If you see a large number of non-200 responses, clients may be requesting non-existent content or the origin can't find the requested content. Check why the origin can't find the content.
-
-<Frame>![Response statistics](/images/docs/cdn/video-cdn/improve-video-delivery-speed/response-classes-aliases.png)</Frame>
-
-Then check what content is being requested and check the advanced analytics.
-
-<Frame>![Advanced analytics](/images/docs/cdn/video-cdn/improve-video-delivery-speed/advanced-directories-aliases.png)</Frame>
-
-And if you need more detail or a breakdown down to each request, check the logs page. You can filter by status codes (200, 404, etc.) and by caching status for MISS.
+To identify which video files repeatedly miss the cache, open CDN logs and filter requests by `MISS`. Check the affected URLs and their response codes.
 
 <Frame>![Logs page](/images/docs/cdn/video-cdn/improve-video-delivery-speed/logs-miss-aliases.png)</Frame>
 
-### 2. Allow the cache to warm up naturally
+If those requests fail, use **Response statistics** to see whether `404` or `5xx` responses are isolated or widespread. A `206 Partial Content` response is a normal range request and is not an error.
 
-After a CDN resource is created or new content is uploaded, it takes time for edge servers to populate their caches as real viewers request files. In most cases, wait for steady viewer traffic before evaluating delivery performance.
+<Frame>![Response statistics](/images/docs/cdn/video-cdn/improve-video-delivery-speed/response-classes-aliases.png)</Frame>
 
-If your viewer traffic is consistently low (fewer than a few hundred requests per day per title), natural cache warmup may never produce a meaningfully high cache hit ratio — use the options below instead.
+Advanced analytics can show how those requests are distributed across directories when the log list is too long to scan by hand.
 
-### 3. Pre-load popular content with Prefetch
+<Frame>![Advanced analytics](/images/docs/cdn/video-cdn/improve-video-delivery-speed/advanced-directories-aliases.png)</Frame>
 
-If you have a set of video files that you expect to receive significant traffic, you can push them into the CDN cache before viewers request them using the Prefetch feature. This eliminates cold-start latency for those specific files.
+A `404 Not Found` is a missing file, not a cold cache. Changing TTL or Prefetch does not create a file that the origin cannot serve. Origin path checks are in [4xx&nbsp;errors](/cdn/troubleshooting/4xx-error-how-to-solve-cdn-issues-with-the-limited-access-and-content-non-existence). Live player requests for segments outside the live window are in [video&nbsp;troubleshooting](/cdn/video-cdn/troubleshoot-video-delivery).
 
-<Info>
-Prefetch is recommended for MP4 files. HLS and MPEG-DASH streams consist of a manifest file (`.m3u8` or `.mpd`) plus hundreds of individual segments (`.ts`, `.mp4`, `.m4s`, `.m4v`, `.m4a`, etc.). To fully pre-load a single title you would need to prefetch the manifest and every segment file separately — for a large video library this quickly becomes impractical. For HLS/DASH content, natural warmup or origin shielding are better alternatives.
-</Info>
+## Delivery settings
 
-See [Load content to CDN before users request it](/cdn/load-the-content-to-cdn-before-users-request-it) for instructions.
+The setting to change depends on why the requested files leave the edge cache.
 
-### 4. Verify cache TTL settings
+### Cache lifetime
 
-If your CDN resource is configured with very short or zero cache TTLs, segments are evicted quickly and the cache never stays warm. Check that your cache settings allow segments to be stored for a reasonable duration:
+TTL is the maximum time a file can stay in cache. If the CDN resource uses a very short or zero cache TTL, a stored segment expires quickly and the next request misses again. An edge can also evict a less-requested file to free space, or a cache purge can remove it, before the TTL ends. A high TTL improves the chance of a cache hit and does not guarantee that content stays cached. Cache TTLs for video VOD and live are set in the [cache&nbsp;lifetime](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming#quick-setup) section of the video CDN resource.
 
-<Note>
-TTL is the **maximum** time a file can stay in cache. In practice, content may be removed earlier — for example, when an edge server evicts less-requested files to make room for new ones, or when a cache purge is triggered. Setting a high TTL improves the chance of a cache hit but does not guarantee content will always be cached.
-</Note>
+### Prefetch
 
-To review and configure cache TTLs, see [Specify cache lifetime on a CDN resource for video VOD and/or Live](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming#quick-setup).
-
-### 5. Verify CDN resource settings
-
-Check that the CDN resource is properly configured for video delivery.
-
-Apply these [recommended settings](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming#quick-setup) for better performance and delivery.
-
-### 6. Enable origin shielding
-
-Origin shielding is the most effective way to improve cache hit ratio for low-traffic content. It inserts a dedicated **shield (precache) server** between your origin and all CDN edge servers.
-
-Instead of every edge location independently pulling the same segment from your origin, all edge servers pull from the shield — which itself caches the content. Once a segment is cached on the shield, any edge server worldwide can retrieve it from the shield rather than from origin, dramatically increasing effective cache reuse.
+If a small set of MP4 files is expected to receive traffic, load them into the CDN cache with [Prefetch](/cdn/load-the-content-to-cdn-before-users-request-it) before viewers request them. A later request can then be served from cache when that Prefetch reached the edge that receives the request.
 
 <Info>
-Origin shielding is a paid option. It stays off until you turn it on for the CDN resource.
+Prefetch is recommended for MP4 files. HLS and MPEG-DASH streams consist of a manifest file (`.m3u8` or `.mpd`) plus hundreds of individual segments (`.ts`, `.mp4`, `.m4s`, `.m4v`, `.m4a`). To fully pre-load a single title, prefetch the manifest and every segment file separately. For a large video library that quickly becomes impractical. For HLS and DASH content, viewer traffic or Origin Shielding is the usual path.
 </Info>
 
-Set the shield location in [origin&nbsp;shielding](/cdn/cdn-resource-options/general/enable-and-configure-origin-shielding).
+### Origin Shielding
 
-**Recommended shield location**: choose the location geographically closest to your origin server.
+Origin Shielding places a shield server between the origin and the CDN edge servers. Edges request missing content from the shield. The shield caches the content and contacts the origin only when the shield cache does not have the file. Repeated pulls from many edges can then stop at the shield.
 
-### 7. Slice very large single-file videos
+An edge can still return `Cache: MISS` when the shield already holds the object. The edge `MISS` describes the edge cache only. Judge Origin Shielding by origin request count and origin traffic, not by the edge miss count alone.
 
-If you deliver video as **large single MP4 files** (progressive download, not split into segments), enable [Large File Delivery Optimization](/cdn/cdn-resource-options/optimize-large-file-delivery). The CDN then fetches the file from origin in 10 MB chunks and caches each chunk independently, so viewers can start playback and seek without waiting for the whole file to be pulled.
+<Info>
+Origin Shielding is a paid option. It stays off until it is turned on for the CDN resource.
+</Info>
+
+Set the shield location in [Origin&nbsp;Shielding](/cdn/cdn-resource-options/general/enable-and-configure-origin-shielding). Choose the location geographically closest to the origin server.
+
+### Large MP4 files
+
+If video is delivered as large single MP4 files, with progressive download and no segment split, enable [file&nbsp;slicing](/cdn/cdn-resource-options/optimize-large-file-delivery). The CDN then fetches the file from the origin in chunks and caches each chunk independently, so viewers can start playback and seek without waiting for the whole file.
 
 <Note>
-This applies only to **large single-file MP4** delivery. **HLS and MPEG-DASH don't need slicing** — those formats are already split into small segments that the CDN caches individually. For how chunked origin fetching works, see [Example of large file slicing](/cdn/cdn-resource-options/optimize-large-file-delivery).
+This applies only to large single-file MP4 delivery. HLS and MPEG-DASH are already split into small segments that the CDN caches individually.
 </Note>
 
-### 8. More help
+If the cache hit ratio stays low after these settings, the remaining causes are in the [cache&nbsp;hit&nbsp;ratio](/cdn/troubleshooting/cache-percentage-is-low-how-to-solve-the-issue) troubleshooting article.
 
-See [Cache hit ratio is low](/cdn/troubleshooting/cache-percentage-is-low-how-to-solve-the-issue) for more information.
+## Origin response time
 
-## How to improve 404 (Not Found) errors
+If uncached video segments load slowly, check **Upstream response time** to see whether the delay occurs while the CDN waits for upstream content. With Origin Shielding, that wait can be the edge-to-shield fetch or the shield-to-origin fetch.
 
-### 1. Check origin mapping for 404s
+On the Statistics page, select the CDN resource:
 
-When the CDN forwards a segment request to the origin and the origin returns `404 Not Found`, check origin access logs and error logs for the exact URL path shown in CDN logs. If the segment is expected to exist, fix the origin mapping before tuning cache settings.
-
-| Origin type | Checks |
-|-------------|--------|
-| S3-compatible object storage | Confirm that the object key matches the request path exactly, including bucket prefix, capitalization, file extension, and URL encoding. Check that the CDN uses the correct bucket endpoint and Host header, and that the origin has read access to the objects. |
-| Web server origin, including NGINX | Confirm that `root`, `alias`, and rewrite rules map the CDN path to the real file path. Check file permissions for the web server process and confirm that `access_log` and `error_log` entries show the same `404` path. |
-| Media server origin, including Wowza, Flussonic, or Nimble Streamer | Confirm that the VOD content directory, storage location, application name, and playback URL format match the requested stream. For live streams, confirm that the encoder is publishing the exact stream name and all expected renditions before the CDN requests the HLS or DASH segments. |
-
-For HLS and MPEG-DASH, also compare the manifest with the missing segment URL. If the manifest advertises a segment that the origin can't serve, the issue is in the packager, storage path, stream name, or file generation workflow rather than CDN caching.
-
-### 2. Check live players for 404s
-
-Live streams can generate many origin `404` responses when the player asks for a segment outside the live window. This often happens with low-latency settings, especially for MPEG-DASH, when the player calculates the live edge too aggressively and requests the nearest future segment before the origin has generated it.
-
-Open your player page in a browser, keep DevTools on the **Network** tab, and let playback run for several hours for long live events or 24/7 broadcasts. Filter by `404` and segment extensions (`.ts`, `.m4s`, `.mp4`) to see whether failed requests repeat over time, affect one rendition, or happen only near the live edge.
-
-Use the failed segment URLs to identify the pattern:
-
-| Pattern | Likely cause | Checks |
-|---------|--------------|--------|
-| The player requests segment numbers or timestamps slightly ahead of the manifest | Live delay or target latency is too low, or the player clock is ahead of the packager clock | Increase the player live delay, review low-latency mode settings, and verify DASH timing values including `suggestedPresentationDelay`, `availabilityStartTime`, and `timeShiftBufferDepth`. |
-| The player requests old segments after the tab has been open for a long time | The player fell behind the sliding live window, or the browser/CDN cached an outdated manifest | Keep manifest TTL short, confirm that the player reloads the manifest, and configure the player to return to the live edge when it falls outside the live window. |
-| Only one bitrate, audio track, or subtitle track returns 404 | The encoder or packager stopped producing one rendition, or the manifest references a file that was never written | Check encoder and packager logs for the affected rendition, then compare the manifest entries with files available on the origin. |
-
-If 404s appear only from one custom player, test the same stream in a reference player. If the reference player stays stable while the custom player keeps requesting future or expired segments, adjust the player rather than CDN cache settings.
-
-## Check CDN-to-origin connectivity
-
-When you see a high number of cache misses, the speed of the connection between CDN edge servers and your origin becomes critical. On every miss, the edge pulls the file directly from your origin — so if your origin is slow, distant, or under load, viewers feel that latency on every uncached request.
-
-**Your origin server must be fast and reliable.** It should respond in well under a second, be hosted close to your primary CDN shield location, and have no firewall rules blocking CDN server IPs. For a full checklist of origin-side issues, see [CDN 5xx response troubleshooting](/cdn/troubleshooting/5xx-error-how-to-solve-server-issues).
-
-**Alternatively, use Gcore's own infrastructure as your origin.** Gcore's storage and streaming services are co-located with the CDN network, meaning the CDN-to-origin path is internal and optimized for low latency — eliminating the origin bottleneck entirely:
-
-- **[Object Storage](/storage/create-an-s3-or-sftp-storage)** — S3-compatible storage for VOD files (MP4, HLS segments, images). Use it as a CDN origin for fast, reliable pulls with no external hops. See [Use storage as the origin for your CDN resource](/storage/use-storage-as-the-origin-for-your-cdn-resource).
-- **[Video Streaming for VOD](/streaming/video-hosting/upload-a-video-and-embed-it-to-your-app)** — upload video files and let Gcore handle transcoding, storage, and CDN delivery as a single integrated service.
-- **[Video Streaming for live streams](/streaming/live-streaming/create-a-live-stream)** — ingest live streams via RTMP, SRT, or WebRTC and deliver them globally through Gcore CDN with no external origin required.
-
-## Check response codes and origin response time
-
-Cache hit ratio tells you whether content is served from cache, but it won't tell you whether errors are coming from your origin. Two metrics in the Customer Portal help separate a delivery problem from an origin problem.
-
-Go to **Customer Portal → Reports → Statistics** and select your CDN resource:
-
-- **Response classes** — counts of `2xx`/`3xx`/`4xx`/`5xx` responses the CDN returned to viewers. A rise in `5xx` indicates delivery errors. Note that if your origin returns a `504`, it is counted here as a `5xx` — this view does **not** distinguish whether the error came from the origin or was generated by the CDN itself.
-- **Upstream response time** — the average time, in seconds, the CDN waited for a response from your origin. A high or rising value means the origin is slow or struggling, which is a common cause of buffering and `5xx` errors during traffic peaks such as live events.
+- **Response classes**: counts of `2xx`, `3xx`, `4xx`, and `5xx` responses the CDN returned to viewers. A rise in `5xx` indicates delivery errors. If the origin returns a `504`, this view counts it as a `5xx` and does not distinguish an origin error from an error generated by the CDN
+- **Upstream response time**: the average time, in seconds, the CDN waited for a response from upstream. A high or rising value indicates delays when fetching content from upstream
 
 <Frame>![Check response codes and origin response time](/images/docs/cdn/video-cdn/improve-video-delivery-speed/upstream-response-time-aliases.png)</Frame>
 
-Use the values below as operational guidelines, not as an SLA. Investigate sustained values above the threshold, especially when they happen together with low cache hit ratio, rising `5xx`, or viewer buffering.
+Then check whether the origin is far from the shield or edge, blocked by a firewall, or under load. If `5xx` errors rise together with upstream response time, the origin is a likely bottleneck. That pair of metrics does not by itself prove which component failed. Origin-side failures are listed in the [5xx&nbsp;errors](/cdn/troubleshooting/5xx-error-how-to-solve-server-issues) article.
 
-| Request type | Expected origin response time on cache MISS | Investigate when |
-|--------------|---------------------------------------------|------------------|
-| Large single MP4 files or byte-range requests | Less than 1 s for TTFB; total transfer can be longer because the file is large | TTFB is above 2 s, download speed is low, or viewers wait before playback starts. Enable Large File Delivery Optimization for large single-file MP4 delivery. |
-| VOD manifests (`.m3u8`, `.mpd`) from object storage or a media server | 100–500 ms | Average response time is above 500 ms, because manifests are small and should be returned quickly. |
-| VOD segments (`.ts`, `.m4s`) from object storage or a media server | 200–1,000 ms | Average response time is above 1 s, or segment misses show high TTFB in browser DevTools. |
-| Live manifests (`.m3u8`, `.mpd`) from a media server | 100–500 ms | Average response time is above 1 s, or manifests are slow during traffic peaks. |
-| Live regular segments (`.ts`, `.m4s`) from a media server | 100–500 ms | Average response time is above 1 s, or slow responses appear with `404`/`5xx` errors. |
-| Low-latency live manifests and segments (`.m3u8`, `.mpd`, `.m4s`) | 500–5000+ ms | Response time can be close to the video segment duration, because in low-latency manifests and segments are produced and pulled in realtime by arrays of bytes continuously.  |
+## Delivery recheck
 
+After a TTL or Prefetch change, repeat the browser `Cache` check and the cache hit ratio on the Statistics page for the same URLs and the same resource. After Origin Shielding, check origin request count, origin traffic, and delivery delay. A lower edge miss count is not the success criterion for shielding, because an edge can still return `MISS` when the shield already holds the object.
 
-<Note>
-If `5xx` errors climb during a live event **and** upstream response time rises at the same time, the bottleneck is almost certainly your origin, not the CDN. Protect it with [origin shielding](/cdn/video-cdn/origin-shielding-for-video) and verify origin capacity. For a full origin-side checklist, see [CDN 5xx response troubleshooting](/cdn/troubleshooting/5xx-error-how-to-solve-server-issues).
-</Note>
+## Support request
 
-## When to contact support
+If delivery is still slow after these checks, contact [Support](mailto:support@gcore.com) and include:
 
-If you have applied the steps above and delivery is still slow, contact [Support](mailto:support@gcore.com) and include:
+1. The affected video URL. Use the CDN segment URL, not the player page.
 
-1. Show us the affected "bad" video URL (CDN segment URL, not the player page).
-2. Show us your cache hit ratio from the Statistics section (screenshot or value).
-3. Show us response headers and timing for the slow segment. 
-  Get URL of your "bad" file, change url in command below to your url. Run this command from **the viewer's machine** where video is bad: (script works on macOS, Linux, and Windows 10+):
+2. The cache hit ratio from the Statistics section, as a screenshot or a value.
+
+3. Response headers and timing for the slow segment. Replace `https://cdn.example.com/path/to/segment.ts` with the URL of the problematic segment, then run the command for the viewer's operating system from the viewer's machine where playback is slow.
+
+   macOS and Linux:
    ```sh
-   curl -v -o /dev/null -s -w "\nspeed: %{speed_download} bytes/s\ntime_total: %{time_total}s\ntime_starttransfer: %{time_starttransfer}s\n" https://<your-cdn-domain>/path/to/segment.ts
+   curl -v -o /dev/null -s -w "\nspeed: %{speed_download} bytes/s\ntime_total: %{time_total}s\ntime_starttransfer: %{time_starttransfer}s\n" https://cdn.example.com/path/to/segment.ts
    ```
-   The `-v` flag prints the full HTTP response code and all response headers (including `Cache`, `X-ID`, `X-Cache`, and `Server`), which help support identify which edge server handled the request and whether it was a cache hit or miss.
-4. Your CDN debug snapshot. Open `https://gcore.com/.well-known/cdn-debug/json` in your browser and copy the full JSON output into your ticket. This snapshot shows:
-   - **Your public IP and geographic location** — confirms which region the request came from
-   - **Edge server IP and location** (`server_headers`) — shows which CDN PoP served you; if this is far from your actual location, it indicates a routing issue
 
-   Example output:
-   ```json
-   {
-     "request_info": { "your ip": "203.0.113.10", "host": "gcore.com", ... },
-     "client_headers": { "city": "Singapore", "country": "{'code': 'SG'}", ... },
-     "server_headers": { "server": "sin-hw-edge-gc05", "country": "{'code': 'SG'}", ... },
-     "other_headers": { "traceparent": "00-25717f...-01", ... }
-   }
+   Windows:
+   ```sh
+   curl -v -o NUL -s -w "\nspeed: %{speed_download} bytes/s\ntime_total: %{time_total}s\ntime_starttransfer: %{time_starttransfer}s\n" https://cdn.example.com/path/to/segment.ts
    ```
-5. (Optional) A [HAR file](https://toolbox.googleapps.com/apps/har_analyzer/) recorded during playback.
 
-## Scope: CDN with its own video origin
+   The `-v` flag prints the full HTTP response code and all response headers, including `Cache`, `X-ID`, and `Server`. Those headers show which edge server handled the request and whether the edge cache served it.
 
-<Note>
-The settings on this page apply to a custom CDN resource with its own video origin. When the CDN resource is linked to Gcore Streaming, Gcore Streaming controls almost all of its settings, and the [streaming&nbsp;CDN&nbsp;guide](/streaming/interaction-with-cdn/get-started-streaming-cdn) applies instead.
-</Note>
+4. The CDN debug snapshot from the CDN hostname that delivers the video, opened from the affected viewer's network. Use `https://<your-cdn-domain>/.well-known/cdn-debug/json` and copy the full JSON output into the ticket. The [CDN&nbsp;Debug](/cdn/troubleshooting/diagnose-cdn-routing-and-connectivity) page describes the same endpoint.
 
-## Next steps
-
-<CardGroup cols={2}>
-  <Card title="Origin shielding" icon="shield" href="/cdn/cdn-resource-options/general/enable-and-configure-origin-shielding">
-    Protect your origin and improve cache reuse with a precache server
-  </Card>
-  <Card title="Cache hit ratio is low" icon="chart-bar" href="/cdn/troubleshooting/cache-percentage-is-low-how-to-solve-the-issue">
-    Diagnose and fix a low cache hit ratio
-  </Card>
-  <Card title="Prefetch" icon="download" href="/cdn/load-the-content-to-cdn-before-users-request-it">
-    Pre-load popular content into CDN cache before viewers request it
-  </Card>
-  <Card title="Cache lifetime settings" icon="clock" href="/cdn/cdn-resource-options/cache/specify-cache-lifetime-on-a-cdn-resource-or-origin">
-    Configure how long CDN edge servers keep your content cached
-  </Card>
-  <Card title="Large file delivery" icon="film" href="/cdn/cdn-resource-options/optimize-large-file-delivery">
-    Serve large single-file MP4 videos in 10 MB chunks for faster start and seek
-  </Card>
-</CardGroup>
+5. Optional: a [HAR&nbsp;file](https://toolbox.googleapps.com/apps/har_analyzer/) recorded during playback.
