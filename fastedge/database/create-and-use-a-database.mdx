@@ -12,6 +12,8 @@ To access a database from a FastEdge HTTP application, connect it through the Cu
 
 ## Create a database
 
+A coding agent with the [FastEdge&nbsp;plugin](/fastedge/local-development/ai-assisted-development) can create and connect the database. By proceeding with creation through an agent, you accept the beta terms. To do it in the Customer Portal:
+
 1. In the [Gcore Customer Portal](https://portal.gcore.com), navigate to **FastEdge** > **Database**.
 
 2. Click **Create database**.
@@ -40,7 +42,7 @@ To make the database available to your application:
 
 3. Click **Connect database**.
 
-4. Select the database and enter a **Binding** (`main`).
+4. Enter a **Binding** (`main`) and select the database.
 
 5. Click **Save changes**.
 
@@ -50,11 +52,15 @@ The Binding identifies the connection within your application code. You can assi
 
 For a new application, configure the database before you click **Save and deploy**, as described in the [HTTP&nbsp;application&nbsp;guide](/fastedge/getting-started/get-started-http).
 
+To request a database in a [template](/fastedge/create-manage-templates), add a parameter of type `db`. The parameter name becomes the Binding, and the database is selected when an application is created from the template.
+
 ## Execute SQL queries
 
-Use the `fastedge::db/sql` module to execute queries from your application's request handler. Open the database inside the handler, not at the top level of the file, to avoid a build-time error.
+Use the `fastedge::db/sql` module to execute queries from your application's request handler. The module requires `@gcoredev/fastedge-sdk-js` 2.8.0 or later. Open the database inside the handler, not at the top level of the file, to avoid a build-time error.
 
-A new database has no tables. This handler checks that the Binding opens and PostgreSQL answers:
+The Rust module [`fastedge::db::sql`](https://docs.rs/fastedge/latest/fastedge/db/sql/index.html) requires the `fastedge` crate 0.5.0 or later. A full example is in [SQL&nbsp;queries](/fastedge/database/sql-queries#rust).
+
+This handler checks that the Binding opens and PostgreSQL answers:
 
 ```javascript
 import { SqlDatabase } from 'fastedge::db/sql';
@@ -68,7 +74,16 @@ addEventListener('fetch', (event) => {
 });
 ```
 
-To retrieve a record from an existing `users` table, call `readUser` from that handler after `SqlDatabase.open('main')`:
+A new database has no tables. Create the `users` table once, outside the request handler, with the [REST&nbsp;API](/api-reference/fastedge/databases/run-sql-against-a-database). Replace `DB_ID` with the database `id` returned by `GET /fastedge/v1/db`:
+
+```bash
+curl -X POST "https://api.gcore.com/fastedge/v1/db/DB_ID/query" \
+  -H "Authorization: APIKey $GCORE_API_KEY" \
+  -H "Content-Type: text/plain" \
+  --data "CREATE TABLE IF NOT EXISTS users (id serial PRIMARY KEY, email text NOT NULL UNIQUE)"
+```
+
+To retrieve a record from the `users` table, call `readUser` from that handler after `SqlDatabase.open('main')`:
 
 ```javascript
 async function readUser(db) {
@@ -83,7 +98,7 @@ async function readUser(db) {
 
 The `$1` placeholder receives the value of `userId`, keeping the value separate from the SQL statement. The returned `rows` contain the matching records as objects keyed by column name.
 
-You can use the same method for `INSERT`, `UPDATE`, `DELETE`, and other PostgreSQL statements.
+The same method runs `INSERT`, `UPDATE`, and `DELETE`. `COPY` is not supported.
 
 For query parameters, results, transactions, batch execution, and error handling, continue with [SQL&nbsp;queries](/fastedge/database/sql-queries).
 
