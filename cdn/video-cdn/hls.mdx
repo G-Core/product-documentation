@@ -6,166 +6,115 @@ description: Deliver HLS and low-latency HLS streams through Gcore CDN with cach
 
 ## Overview
 
-HLS (HTTP Live Streaming) is an HTTP-based adaptive streaming protocol that can be delivered through standard CDN infrastructure. If your live streams or videos are in HLS format, Gcore CDN can proxy them to end users worldwide, significantly improving loading times and scalability.
+HLS (HTTP Live Streaming) is an HTTP-based adaptive streaming protocol. Gcore CDN delivers HLS streams from your video origin to end users worldwide. Since HLS uses HTTP, playlists and segments can be cached and distributed through CDN edge servers.
 
-HLS works seamlessly with CDN because it's based on HTTP—the same protocol used for regular static files. This means HLS content can be cached and distributed via CDN edge servers just like images or CSS files.
-
-## When to use HLS via CDN
-
-Use Video CDN for HLS if:
-- You already have HLS streams (`.m3u8` playlists and `.ts` segments)
-- You handle transcoding on your side
-- You need global delivery at scale
-- You want CDN features like geo-blocking, secure tokens, or origin shielding
-
-Use Video Streaming Platform if:
-- You have raw video input (RTMP, SRT, MP4) that needs transcoding → Use [Video Streaming](/streaming) instead
-- You need automatic ABR (Adaptive Bitrate) ladder generation → Use [Video Streaming](/streaming) instead
+The settings on this page apply to custom CDN resources with their own video origins. If your CDN resource is linked to Gcore Streaming, most of its settings are controlled by Gcore Streaming. In this case, follow the [Streaming&nbsp;CDN&nbsp;guide](/streaming/interaction-with-cdn/get-started-streaming-cdn).
 
 ## Requirements
 
-To use HLS streaming via CDN, you must meet these conditions:
+To deliver HLS streams via Gcore CDN, you need:
 
-  * **HLS format**: Your content must be in HLS format (`.m3u8` playlists and `.ts` or `.m4s` segments)
-  * **Paid CDN plan**: Any paid subscription
+- Content in HLS format (`.m3u8` playlists and media segments).
+- Any paid CDN subscription.
 
-<Info>
-Need transcoding? If your stream is in another format (RTMP, SRT, MP4) or you need automatic quality ladder generation, use the [Video Streaming platform](/streaming) instead of Video CDN.
-</Info>
+If your video input (RTMP, SRT, or MP4) requires transcoding or you need automatic adaptive bitrate (ABR) ladder generation, use the [Video Streaming platform](/streaming) instead.
 
-## Quick setup
+## Set up HLS delivery
 
-For detailed step-by-step instructions on setting up HLS streaming via CDN, follow our comprehensive guide:
+To deliver HLS streams, [create a CDN resource for video streaming](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming) and configure cache rules. For live streams, also enable the LIVE STREAMING preset.
 
-[Create a CDN Resource for Video Streaming](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming)
+## Cache configuration
 
-This guide covers:
-- Creating and configuring your CDN resource
-- Setting up cache rules for optimal HLS delivery
-- Enabling the LIVE STREAMING preset
-- Testing your stream
+### Cache behavior
 
----
+For live HLS streams, playlists and segments require different cache time-to-live (TTL) values:
 
-## Low-Latency HLS (LL-HLS) Support
+- **Playlists (`.m3u8`)** contain metadata and an ordered list of segments. Cache playlists for 1–2 seconds to keep the segment list up to date. Longer cache times may result in outdated playlists referencing unavailable segments.
+- **Segments (`.ts` or `.m4s`)** contain video and audio data. Cache segments for 60 seconds. Longer cache times help prevent 404 errors for users with slow connections when segments rotate.
 
-Gcore CDN fully supports LL-HLS (Low-Latency HLS) delivery for low-latency streaming (3-5 seconds glass-to-glass latency).
+### Set cache TTLs
 
-### What is LL-HLS?
+You can configure cache TTLs in two ways:
 
-LL-HLS is an extension to the HLS protocol that enables low latency by:
-- Using smaller segment chunks (partial segments)
-- Implementing HTTP/2 push and blocking playlist requests
-- Delivering segments as they're being produced
-
-### Supported file formats
-
-| File Type | Extension | Description |
-|-----------|-----------|-------------|
-| **Playlists** | `.m3u8` | Master and media playlists with LL-HLS directives |
-| **Video segments** | `.m4s`, `.m4v` | Fragmented MP4 (fMP4) CMAF segments |
-| **Audio segments** | `.m4a`, `.m4s` | Audio-only CMAF segments |
-| **Initialization** | `.mp4` | Initialization segments for fMP4 streams |
-
-### Configuration requirements
-
-To enable LL-HLS on your CDN resource:
-
-1. Enable query parameter whitelisting in your CDN resource cache settings
-2. Add these required LL-HLS query parameters:
-   - `_HLS_msn` - Media Sequence Number for blocking playlist requests
-   - `_HLS_part` - Partial segment number
-   - `_HLS_skip` - Skip older segments in playlist response
-
-3. Set appropriate cache times:
-   - Playlists (.m3u8): 1-2 seconds
-   - Segments (.m4s, .m4v): 60 seconds or match your target latency
-
-Detailed configuration: See the "Optional: LL-HLS (Low-Latency) configuration" section in the [Getting Started Guide](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming#quick-setup).
-
-### Technical deep dive
-
-For video engineers and CTOs interested in how Gcore achieves 3-second latency:
-
-Engineering blog post: [Optimizing HLS and DASH for 3-second latency](https://gcore.com/blog/optimizing-hls-dash-3sec)
-
-This article covers HTTP Chunked Transfer Encoding, HTTP/2 framing optimizations, and the technical implementation behind our low-latency streaming.
-
----
-
-## Advanced cache configuration
-
-### Understanding HLS cache behavior
-
-HLS streaming works through two types of files that need different cache strategies:
-
-Playlists (`.m3u8`):
-- Contain metadata and the ordered list of video segments
-- Browsers request playlists first
-- Should be cached for 1-2 seconds to ensure viewers get the latest segment list
-- If cached too long, viewers receive outdated playlists pointing to non-existent segments
-
-Segments (`.ts` or `.m4s`):
-- Contain actual video/audio data in small chunks
-- Browsers request segments in the order listed in the playlist
-- Should be cached for 60 seconds (longer than segment duration)
-- Longer cache protects slow-connection users from 404 errors when segments rotate
-
-### Cache configuration methods
-
-You can set cache TTLs in two ways:
-
-1. On your origin server: Use `Cache-Control` HTTP headers
-2. In Gcore Customer Portal: Create cache rules (see [Getting Started Guide](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming#quick-setup))
+- On your origin server using the `Cache-Control` HTTP header.
+- In the Gcore Customer Portal by [configuring cache rules](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming#quick-setup).
 
 <Frame>![CDN caching settings with Origin controlled mode and default cache expiry](/images/docs/cdn/video-cdn/hls/hls-cache-settings.png)</Frame>
 
----
+## Low-latency HLS (LL-HLS)
+
+Gcore CDN also supports LL-HLS, an extension of the HLS protocol that reduces streaming latency by:
+
+- Using partial segments.
+- Supporting blocking playlist reloads.
+- Using preload hints to request upcoming partial segments before they become available.
+
+### Supported file formats
+
+| File type | Extension | Description |
+|-----------|-----------|-------------|
+| Playlists | `.m3u8` | Master and media playlists with LL-HLS directives |
+| Video segments | `.m4s`, `.m4v` | Fragmented MP4 (fMP4) CMAF segments |
+| Audio segments | `.m4a`, `.m4s` | Audio-only CMAF segments |
+| Initialization segments | `.mp4` | Initialization segments for fMP4 streams |
+
+### Configuration requirements
+
+To deliver LL-HLS streams via CDN:
+
+1. Open the CDN resource settings and navigate to **Cache** > **Query string**.
+
+2. Enable **Ignore query string**.
+
+3. Select **Ignore all except**.
+
+4. Enter these parameters:
+   - `_HLS_msn`: Media sequence number for blocking playlist requests.
+   - `_HLS_part`: Partial segment number.
+   - `_HLS_skip`: Skips older segments in the playlist response.
+
+5. Click **Save changes**.
+
+6. Configure cache TTLs:
+   - Playlists (`.m3u8`): 1–2 seconds.
+   - Segments (`.m4s`, `.m4v`): 60 seconds.
+
+For detailed instructions, follow the [LL-HLS configuration guide](/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming#quick-setup).
+
+Gcore's engineering article [Optimizing HLS and DASH for 3-second latency](https://gcore.com/blog/optimizing-hls-dash-3sec) describes HTTP chunked transfer encoding and HTTP/2 framing optimizations used for low-latency streaming.
+
+## Test your stream
+
+Test HLS playback using any of the following:
+
+- Media player: [VLC Media Player](https://videolan.org).
+- Online players: HLS.js demo or JW Player demo.
+- Mobile browsers: Safari (iOS) or Chrome (Android).
 
 ## Additional recommendations
 
 ### Origin shielding
 
-If you expect more than 1,000 concurrent viewers, enable [Origin Shielding](/cdn/cdn-resource-options/general/enable-and-configure-origin-shielding) to:
-- Reduce origin requests by 80-95%
-- Protect your origin from traffic spikes
-- Improve cache hit ratios
+Enable [Origin&nbsp;Shielding](/cdn/cdn-resource-options/general/enable-and-configure-origin-shielding) to reduce the number of requests to your origin and improve cache hit ratios.
+
+Origin Shielding is a paid option.
 
 ### Custom domains
 
-Use [custom domains](/cdn/cdn-resource-options/general/create-and-set-a-custom-domain-for-the-content-delivery-via-cdn) for branded streaming URLs:
+Use a [custom domain](/cdn/cdn-resource-options/general/create-and-set-a-custom-domain-for-the-content-delivery-via-cdn) to replace the default CDN hostname with your own domain in streaming URLs.
 
-- Before: `http://my-cdn-1.gcdn.co/playlist.m3u8`
-- After: `http://video.yourdomain.com/playlist.m3u8`
+For example:
 
-### Testing your stream
+- Default URL: `http://my-cdn-1.gcdn.co/playlist.m3u8`
+- Custom URL: `http://video.yourdomain.com/playlist.m3u8`
 
-Test HLS playback using:
-- VLC Media Player: [Download VLC](https://videolan.org)
-- Online players: HLS.js demo, JW Player demo
-- Mobile: Safari (iOS), Chrome (Android)
-
-## Scope: CDN with its own video origin
-
-<Note>
-The settings on this page apply to a custom CDN resource with its own video origin. When the CDN resource is linked to Gcore Streaming, Gcore Streaming controls almost all of its settings, and the [streaming&nbsp;CDN&nbsp;guide](/streaming/interaction-with-cdn/get-started-streaming-cdn) applies instead.
-</Note>
-
----
-
-## Next steps
+## Related topics
 
 <CardGroup cols={2}>
-  <Card title="Getting Started Guide" icon="rocket" href="/cdn/cdn-resources/create-a-cdn-resource-for-video-streaming">
-    Complete setup instructions for HLS streaming
-  </Card>
   <Card title="DASH and LL-DASH" icon="bolt" href="/cdn/video-cdn/dash">
     Alternative DASH formats for standard and low-latency streaming
   </Card>
-  <Card title="Video CDN Overview" icon="info" href="/cdn/video-cdn/video-cdn-overview">
-    All Video CDN features and capabilities
-  </Card>
-  <Card title="Engineering Blog" icon="book" href="https://gcore.com/blog/optimizing-hls-dash-3sec">
-    Technical deep dive: 3-second latency optimization
+  <Card title="Video CDN overview" icon="info" href="/cdn/video-cdn/video-cdn-overview">
+    Video CDN features and capabilities
   </Card>
 </CardGroup>
