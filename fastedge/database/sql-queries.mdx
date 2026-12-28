@@ -6,7 +6,7 @@ description: Run PostgreSQL queries and batches from a FastEdge HTTP application
 
 After connecting a database to a FastEdge HTTP application, you can execute PostgreSQL statements through `SqlDatabase`. Queries support parameters and return rows in object or array format. Use `batch` when several statements must execute in one transaction.
 
-Connect the database in [Create&nbsp;and&nbsp;use](/fastedge/database/create-and-use-a-database).
+[Get&nbsp;started](/fastedge/database/create-and-use-a-database) creates the `main` Binding and the `users` table that these examples need.
 
 ```javascript
 import { SqlDatabase } from 'fastedge::db/sql';
@@ -15,7 +15,7 @@ addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const db = SqlDatabase.open('main');
     const { rows } = await db.query(
-      'select id, email from users where email = $1',
+      'SELECT id, email FROM users WHERE email = $1',
       ['user@example.com'],
     );
     return Response.json(rows);
@@ -28,7 +28,7 @@ addEventListener('fetch', (event) => {
 ```javascript
 async function readRows(db) {
   const { rows } = await db.query(
-    'select id, email from users where email = $1',
+    'SELECT id, email FROM users WHERE email = $1',
     ['user@example.com'],
     { rowMode: 'array' },
   );
@@ -36,17 +36,38 @@ async function readRows(db) {
 }
 ```
 
-Each `query` call commits on its own. Do not rely on `SET` or a temporary table in the next call. Transaction control statements such as `BEGIN` and `COMMIT` are rejected. Use `batch` instead.
+Each `query` call commits on its own. Do not rely on `SET` or a temporary table in the next call. In application code, transaction control statements (`BEGIN`, `COMMIT`, `ROLLBACK`) are rejected. Use `batch` instead.
+
+Calls start immediately. Without `await`, they can run in any order, so await a write before relying on it.
+
+## Result types
+
+PostgreSQL types map to JavaScript values as follows:
+
+| PostgreSQL | JavaScript |
+| --- | --- |
+| `int2`, `int4`, `float4`, `float8` | `number` |
+| `int8`, `numeric` | `string`, to keep full precision |
+| `bool` | `boolean` |
+| `json`, `jsonb` | Parsed value |
+| `bytea` | `Uint8Array` |
+| `timestamptz` | `string`, in UTC |
+| Other types, including dates, `uuid`, and arrays | `string` |
+| `NULL` | `null` |
+
+`count(*)` returns `int8`, so it arrives as a string. Use `count(*)::int` to get a number.
 
 ## Run a batch
 
 `batch` runs the statements in one transaction. If a statement fails, nothing is committed. A later `query` call is its own transaction. After a timeout, or a connection failure once the batch was sent, the transaction may or may not have committed.
 
+This example assumes that the `orders` and `stats` tables exist:
+
 ```javascript
 async function recordOrder(db) {
   await db.batch([
-    { sql: 'insert into orders (user_id, total) values ($1, $2)', params: [42, 1999] },
-    { sql: 'update stats set value = value + 1 where name = $1', params: ['orders'] },
+    { sql: 'INSERT INTO orders (user_id, total) VALUES ($1, $2)', params: [42, 1999] },
+    { sql: 'UPDATE stats SET value = value + 1 WHERE name = $1', params: ['orders'] },
   ]);
 }
 ```
@@ -66,3 +87,62 @@ A failed call throws `SqlError`. `kind` is the failure class. `code` is the Post
 | `limit` | A host or backend limit was exceeded |
 | `query` | The database rejected the statement. `code` is its SQLSTATE |
 | `internal` | FastEdge could not complete the call |
+
+This function inserts a user and handles a duplicate email. Call it from the handler and return its response:
+
+```javascript
+import { SqlError } from 'fastedge::db/sql';
+
+async function addUser(db, email) {
+  try {
+    await db.query('INSERT INTO users (email) VALUES ($1)', [email]);
+    return new Response('Created', { status: 201 });
+  } catch (error) {
+    if (error instanceof SqlError && error.code === '23505') {
+      return new Response('Email already registered', { status: 409 });
+    }
+    throw error;
+  }
+}
+```
+
+## Rust
+
+The Rust SDK opens the database and runs queries with the same Binding. Add the dependencies to `Cargo.toml`:
+
+```toml
+[dependencies]
+fastedge = "0.5"
+wstd = "0.6"
+anyhow = "1"
+```
+
+This application inserts a user and returns `409` if the email already exists:
+
+```rust
+use fastedge::db::sql::{params, Database, Error, Value};
+use wstd::http::body::Body;
+use wstd::http::{Request, Response};
+
+#[wstd::http_server]
+async fn main(_request: Request<Body>) -> anyhow::Result<Response<Body>> {
+    let db = Database::open("main")?;
+
+    match db.query(
+        "INSERT INTO users (email) VALUES ($1) RETURNING id",
+        params!["user@example.com"],
+    ) {
+        Ok(result) => {
+            let id = match result.rows.first().and_then(|row| row.first()) {
+                Some(Value::Int32(id)) => id.to_string(),
+                _ => String::new(),
+            };
+            Ok(Response::builder().status(201).body(Body::from(id))?)
+        }
+        Err(Error::Query(e)) if e.code.as_deref() == Some("23505") => {
+            Ok(Response::builder().status(409).body(Body::from("Email already registered"))?)
+        }
+        Err(e) => Err(anyhow::anyhow!("query failed: {e:?}")),
+    }
+}
+```
