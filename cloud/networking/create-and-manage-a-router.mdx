@@ -170,7 +170,7 @@ client = Gcore()
 # Step 1. Create a router with SNAT enabled.
 task = client.cloud.networks.routers.create(
     name="my-router",
-    external_gateway_info={"type": "default", "enable_snat": True},
+    external_gateway_info={"enable_snat": True},
 )
 router_id = client.cloud.tasks.poll(task.tasks[0]).created_resources.routers[0]
 print(f"Router ID: {router_id}")
@@ -215,11 +215,8 @@ func main() {
     // Step 1. Create a router with SNAT enabled.
     router, err := client.Cloud.Networks.Routers.NewAndPoll(ctx, cloud.NetworkRouterNewParams{
         Name: "my-router",
-        ExternalGatewayInfo: cloud.NetworkRouterNewParamsExternalGatewayInfoUnion{
-            OfRouterExternalDefaultGwSerializer: &cloud.NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer{
-                Type:       "default",
-                EnableSnat: gcore.Bool(true),
-            },
+        ExternalGatewayInfo: cloud.NetworkRouterNewParamsExternalGatewayInfo{
+            EnableSnat: gcore.Bool(true),
         },
     })
     if err != nil {
@@ -266,13 +263,14 @@ func main() {
 
 ### Step 1. Create a router
 
-Provisions a new router; pass `external_gateway_info` with `type: "default"` to enable SNAT and give instances in private subnets access to the internet through this router.
+Creates a router. Pass `external_gateway_info` with `enable_snat` set to `true` to give instances in private subnets internet access through this router. Omit `external_gateway_info` to create a router without an external gateway.
 
 | Parameter | Required | Description |
 |---|---|---|
 | `name` | Yes | Name for the router. |
-| `external_gateway_info.type` | No | Set to `"default"` to auto-select the external network for this region. Omit to create a router without internet access. |
-| `external_gateway_info.enable_snat` | No | Set to `true` to enable SNAT. Required when `type` is `"default"`. |
+| `external_gateway_info` | No | Omit to create a router without an external gateway |
+| `external_gateway_info.enable_snat` | No | Set to `true` to enable SNAT |
+| `external_gateway_info.network_id` | No | External network ID. Omit to use the external network Gcore selects |
 | `interfaces` | No | List of subnets to attach at creation, each as `{"subnet_id": "..."}`. |
 | `routes` | No | List of static routes at creation, each as `{"destination": "CIDR", "nexthop": "IP"}`. |
 
@@ -281,7 +279,7 @@ Provisions a new router; pass `external_gateway_info` with `type: "default"` to 
 ```python
 task = client.cloud.networks.routers.create(
     name="my-router",
-    external_gateway_info={"type": "default", "enable_snat": True},
+    external_gateway_info={"enable_snat": True},
 )
 router_id = client.cloud.tasks.poll(task.tasks[0]).created_resources.routers[0]
 print(f"Router ID: {router_id}")
@@ -291,11 +289,8 @@ print(f"Router ID: {router_id}")
 ```go
 router, err := client.Cloud.Networks.Routers.NewAndPoll(ctx, cloud.NetworkRouterNewParams{
     Name: "my-router",
-    ExternalGatewayInfo: cloud.NetworkRouterNewParamsExternalGatewayInfoUnion{
-        OfRouterExternalDefaultGwSerializer: &cloud.NetworkRouterNewParamsExternalGatewayInfoRouterExternalDefaultGwSerializer{
-            Type:       "default",
-            EnableSnat: gcore.Bool(true),
-        },
+    ExternalGatewayInfo: cloud.NetworkRouterNewParamsExternalGatewayInfo{
+        EnableSnat: gcore.Bool(true),
     },
 })
 if err != nil {

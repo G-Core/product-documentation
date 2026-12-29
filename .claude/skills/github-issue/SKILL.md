@@ -246,6 +246,7 @@ Maintained by the agent. Update after each triage or merge.
 | 3251 | Terraform provider updated to v2.0.0-rc.3 | terraform | 2026-10-31 | In progress | `issue/3251-cdn-origin-group` | Pin and pool health monitor are already on main. Two articles still set removed `origin` on `gcore_cdn_resource`. |
 | 3400 | SDK updated to Python v0.64.0, Go v0.64.0 | api-sdk-tracker | 2026-11-26 | In progress | `issue/3400-sdk-v064` | Live-checked global instance, bare metal, placement group, and port routes. Replaced regional curls where the global view exists. Rebuild and security-group attach stay regional. |
 | 3416 | SDK updated to Python v0.65.0, Go v0.65.0 | api-sdk-tracker | 2026-11-28 | In progress | `issue/3416-sdk-v065` | No article sample uses the changed methods. Pins set to v0.65.0. |
+| 3482 | SDK updated to Python v0.66.0, Go v0.66.0 | api-sdk-tracker | 2026-12-15 | In progress | `issue/3482-sdk-v066` | Kubernetes version list moved to `versions.list`. Firewall rule create uses `security_group_id`. Router SDK samples omit gateway `type`. Streaming directory create/update read `directory` as a model. Pins set to v0.66.0. |
 
 Status values: `Open`, `In progress`, `PR open`, `Done`, `Blocked`, `Cancelled`.
 
@@ -254,6 +255,12 @@ Status values: `Open`, `In progress`, `PR open`, `Done`, `Blocked`, `Cancelled`.
 ## Workflow log
 
 Append-only session notes. Add an entry every time this skill runs.
+
+### 2026-12-29 — Issue #3482: SDK v0.66.0
+
+- Fetched issue #3482. No comments. Decision: PROCEED. Pins on main were v0.65.0.
+- Live production checks with gcore and gcore-go v0.66.0 in Luxembourg-3: Kubernetes `versions.list` / `Versions.List`; security group rule create with `security_group_id`; router create with `enable_snat` and without `type`; streaming directory create/update returning `DirectoryResponse`. Bare metal, placement group, instance/port delete, VIP, and secrets samples still match. HTTP secret list/get still return `created`.
+- Updated five articles. Pins and indexes set to v0.66.0. Branch: `issue/3482-sdk-v066`. Not committed.
 
 ### 2026-11-30 — Issue #3416: SDK v0.65.0
 
