@@ -246,7 +246,7 @@ Maintained by the agent. Update after each triage or merge.
 | 3251 | Terraform provider updated to v2.0.0-rc.3 | terraform | 2026-10-31 | In progress | `issue/3251-cdn-origin-group` | Pin and pool health monitor are already on main. Two articles still set removed `origin` on `gcore_cdn_resource`. |
 | 3400 | SDK updated to Python v0.64.0, Go v0.64.0 | api-sdk-tracker | 2026-11-26 | In progress | `issue/3400-sdk-v064` | Live-checked global instance, bare metal, placement group, and port routes. Replaced regional curls where the global view exists. Rebuild and security-group attach stay regional. |
 | 3416 | SDK updated to Python v0.65.0, Go v0.65.0 | api-sdk-tracker | 2026-11-28 | In progress | `issue/3416-sdk-v065` | No article sample uses the changed methods. Pins set to v0.65.0. |
-| 3482 | SDK updated to Python v0.66.0, Go v0.66.0 | api-sdk-tracker | 2026-12-15 | In progress | `issue/3482-sdk-v066` | Kubernetes version list moved to `versions.list`. Firewall rule create uses `security_group_id`. Router SDK samples omit gateway `type`. Streaming directory create/update read `directory` as a model. Pins set to v0.66.0. |
+| 3482 | SDK updated to Python v0.66.0, Go v0.66.0 | api-sdk-tracker | 2026-12-15 | In progress | `issue/3482-sdk-v066` | Kubernetes version list moved to `versions.list`. Firewall rule create uses `security_group_id`. Router SDK samples omit gateway `type`. Streaming directory create/update read `directory` as a model. Listener Go samples pass `SecretID` with `gcore.String`. Pins set to v0.66.0. |
 
 Status values: `Open`, `In progress`, `PR open`, `Done`, `Blocked`, `Cancelled`.
 
@@ -255,6 +255,13 @@ Status values: `Open`, `In progress`, `PR open`, `Done`, `Blocked`, `Cancelled`.
 ## Workflow log
 
 Append-only session notes. Add an entry every time this skill runs.
+
+### 2026-12-29 — Issue #3482: SDK v0.66.0 re-audit
+
+- Re-fetched issue #3482. No comments. Re-checked every REMOVED, CHANGED, REGRESSION, ADDED, and release-note item against MDX and live SDK 0.66.0.
+- Missed break: Go listener samples in `cloud/networking/load-balancers/add-certificates-to-load-balancer.mdx` still called removed `cloud.LoadBalancerListenerNewParamsSecretID`. Compile failed on gcore-go v0.66.0. Live create with `gcore.String(secret.ID)` returned TERMINATED_HTTPS on port 443 with the uploaded secret. Both Go samples now use `gcore.String`.
+- Remaining items still match: Kubernetes create samples, firewall `security_group_id`, router gateway without SDK `type`, streaming directory model access, bare metal rebuild with required `image_id`, placement group `delete().tasks`, secrets `created_at` unread in SDK samples, regional curls still accepted by HTTP. Pins and indexes remain v0.66.0.
+- Branch: `issue/3482-sdk-v066`. Listener fix not committed.
 
 ### 2026-12-29 — Issue #3482: SDK v0.66.0
 
