@@ -716,7 +716,7 @@ Retrieving a group shows which VMs are currently assigned to it and confirms tha
 
 <MethodSection id="terraform" label="Terraform">
 
-<p>Group Virtual Machines by scheduling policy — `affinity` to co-locate, `anti-affinity` to spread across hosts. The [`gcore_cloud_placement_group`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_placement_group) resource manages the group and its membership.</p>
+<p>Group Virtual Machines by scheduling policy — `affinity` to co-locate, `anti-affinity` to spread across hosts. The [`gcore_cloud_placement_group`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_placement_group) resource manages the group. Membership is set on the instance with `placement_group_id`.</p>
 
 
 ## Create a placement group
@@ -742,22 +742,23 @@ Both `name` and `policy` are immutable — changing either field recreates the p
 
 ## Assign VMs to the group
 
-<p>Set the `instances` attribute to a list of VM IDs. Terraform manages the full membership declaratively — adding an entry assigns the VM to the group, removing an entry removes it.</p>
+<p>Set `placement_group_id` on the [Virtual&nbsp;Machine](/cloud/virtual-instances/create-an-instance) resource. The group's read-only `member_ids` lists the current members.</p>
 
 ```hcl
-resource "gcore_cloud_placement_group" "example" {
-  project_id = var.project_id
-  region_id  = var.region_id
-  name       = "my-group"
-  policy     = "anti-affinity"
+resource "gcore_cloud_instance" "example" {
+  project_id         = var.project_id
+  region_id          = var.region_id
+  name               = "my-vm"
+  flavor_name        = "g2-standard-1-2"
+  boot_volume_id     = var.boot_volume_id
+  interfaces         = [{ port_id = var.port_id }]
+  placement_group_id = gcore_cloud_placement_group.example.id
+}
 
-  instances = [
-    { instance_id = var.instance_id },
-  ]
+output "placement_group_members" {
+  value = gcore_cloud_placement_group.example.member_ids
 }
 ```
-
-<p>To assign a VM to a group at creation time, set `servergroup_id = gcore_cloud_placement_group.example.id` in the [Virtual Machine](/cloud/virtual-instances/create-an-instance) resource instead.</p>
 
 ## Delete a placement group
 
@@ -791,7 +792,7 @@ resource "gcore_cloud_placement_group" "example" {
 ```
 
 ```bash
-terraform import gcore_cloud_placement_group.example '<project_id>/<region_id>/<group_id>'
+terraform import gcore_cloud_placement_group.example '<project_id>/<placement_group_id>'
 ```
 
 </MethodSection>
