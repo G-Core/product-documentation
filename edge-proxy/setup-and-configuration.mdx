@@ -26,8 +26,6 @@ Each card is a [supported&nbsp;application](/edge-proxy/supported-applications):
 
 Use **Type to search** to filter the list. Select every profile that matches traffic on this server.
 
-The plan usage counter in the wizard header tracks how many port mappings are active across all servers against the plan limit.
-
 <Frame>![Step 2 showing application cards and search](/images/docs/edge-proxy/setup-and-configuration/setup-and-configuration-image3.png)</Frame>
 
 Click **Continue**.
@@ -37,9 +35,13 @@ Click **Continue**.
 
 For each selected application, enter the listening port (1–65535) and select **TCP** or **UDP**. Click **Add port** to add more ports.
 
+The plan usage counter in the wizard header tracks how many port mappings are active across all servers against the plan limit.
+
 Click **Advanced** to set **Proxy protocol** on each port.
 
-**Proxy protocol** prepends a header so the origin sees the original client IP instead of the Edge Proxy address. It is available in two versions: **V1** supports TCP connections and **V2** supports both TCP and UDP and can carry additional connection metadata, so the origin application must support the selected version — otherwise, leave the setting **Off**.
+**Proxy protocol** prepends a header so the origin sees the original client IP instead of the Edge Proxy address. **V1** supports TCP connections, while **V2** supports both TCP and UDP and can carry additional connection metadata.
+
+The origin application must support the selected version. Otherwise, leave the setting **Off**.
 
 <Frame>![Step 3 showing port, protocol, and Proxy protocol settings](/images/docs/edge-proxy/setup-and-configuration/setup-and-configuration-image4.png)</Frame>
 
@@ -48,9 +50,11 @@ Click **Continue**.
 </Step>
 <Step title="Review and deploy">
 
-Click **Deploy**. Activation takes about 3 minutes, after which the server appears in the Protected servers list with **Online** status and an assigned proxy IP.
+Review the configuration.
 
 <Frame>![Step 4 showing a summary of the configuration before deployment](/images/docs/edge-proxy/setup-and-configuration/setup-and-configuration-image5.png)</Frame>
+
+Click **Deploy**. Activation takes about 3 minutes, after which the server appears in the Protected servers list with **Online** status and an assigned proxy IP.
 
 Copy the proxy IP and update the client to connect to it instead of the origin server address. If clients use a domain name, update its A record to point to the proxy IP.
 
@@ -65,15 +69,17 @@ If the application is unreachable after activation, most [activation&nbsp;issues
 
 Edge Proxy connects to the origin over IPv4 from Gcore edge servers. These are the same servers that Gcore CDN uses, so the origin allowlist uses the public CDN address lists.
 
-Allow these addresses on the origin and block all other sources. Otherwise, attackers can reach the origin directly and bypass Edge Proxy.
+On the origin, allow access to the application ports only from these addresses. Otherwise, attackers can reach the origin directly and bypass Edge Proxy.
+
+The public IP list currently returns 970 IPv4 host addresses. The public network list groups those addresses into 345 IPv4 ranges, so it needs fewer allowlist entries.
 
 <Info>
-The list of Gcore edge addresses changes as the network expands. New entries appear in the public lists 30–60 minutes before a server starts to forward traffic. An address that is missing from the origin allowlist blocks all clients that Gcore routes through that server. Automate allowlist updates from the public endpoints.
+The list of Gcore edge addresses changes as the network expands. New entries appear in the public lists 30–60 minutes before a server starts to forward traffic, and an address missing from the origin allowlist blocks every client that Gcore routes through that server. Gcore does not send a notification when the lists change, so poll the public endpoints every 10 minutes and apply additions immediately.
 </Info>
 
 ### Host addresses
 
-The public IP endpoint returns IPv4 `/32` host CIDRs in `addresses`. Poll it every 10 minutes, apply additions immediately, and add each value to the origin allowlist:
+The public IP endpoint returns IPv4 `/32` host CIDRs in `addresses`. Add each value to the origin allowlist:
 
 ```bash
 curl --fail --silent --show-error https://api.gcore.com/cdn/public-ip-list \
@@ -84,7 +90,7 @@ The request requires no authorization. The same response includes IPv6 host CIDR
 
 ### Network ranges
 
-The public network endpoint returns broader CIDR ranges in `addresses`. Use those ranges when the firewall has a limit on the number of rules:
+The public network endpoint returns broader CIDR ranges in `addresses`. Use those ranges when the origin firewall needs fewer entries than the host list:
 
 ```bash
 curl --fail --silent --show-error https://api.gcore.com/cdn/public-net-list \
@@ -94,6 +100,31 @@ curl --fail --silent --show-error https://api.gcore.com/cdn/public-net-list \
 <Info>
 Both commands require `jq` to extract the arrays from the JSON response.
 </Info>
+
+### Small rule limit on the hosting firewall
+
+A hosting firewall that allows only a few rules cannot hold the 345 network ranges. Keep that firewall open for the application port, and allow the Gcore ranges on the firewall of the origin operating system.
+
+1. Write down the origin port that Edge Proxy forwards to.
+
+2. On the hosting provider firewall, allow that port from every source. Keep SSH or another management port reachable from your own address, so the later steps cannot lock you out of the origin.
+
+3. On the origin, download the current IPv4 network list:
+
+   ```bash
+   curl --fail --silent --show-error https://api.gcore.com/cdn/public-net-list \
+     | jq -r '.addresses[]'
+   ```
+
+4. On the origin operating system firewall, allow the application port only from those ranges.
+
+5. On the same firewall, drop every other source on the application port.
+
+6. Repeat steps 3 to 5 every 10 minutes. Gcore does not send a notification when the lists change, and a missing range blocks every client that Edge Proxy routes through that range.
+
+<Warning>
+Allow the Gcore ranges before you drop other sources. If the application port is closed to Gcore, Edge Proxy cannot reach the origin.
+</Warning>
 
 ### Rate limits and auto-ban tools
 
