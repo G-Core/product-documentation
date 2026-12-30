@@ -9,9 +9,9 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 <MethodSwitch>
 <MethodSection id="portal" label="Customer Portal">
 
-<p>A Basic VM uses shared CPU. The type includes the local SSD together with the vCPU and memory. Select the region, the image, and the type to create one.</p>
+<p>Basic VMs use shared CPU resources and do not come with an SLA. When creating a Basic VM, you select a flavor that includes vCPUs, memory, and local SSD storage.</p>
 
-<p>1. Log in to the [Gcore Customer Portal](https://portal.gcore.com) and open **Basic VMs**.</p>
+<p>1. In the [Gcore Customer Portal](https://portal.gcore.com), open **Basic VMs**.</p>
 
 <p>2. Click **Create Basic VM**.</p>
 
@@ -19,13 +19,13 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
   ![Basic VMs page with Create Basic VM](/images/docs/cloud/virtual-instances/create-a-basic-vm/basic-vms-overview.png)
 </Frame>
 
-<p>3. Select a region.</p>
+<p>3. Basic VMs are available in Amsterdam, Dubai, Manassas, Mumbai, Sao Paulo-2, and Tashkent. Select a region. If the form shows **Out of Stock**, select another region.</p>
 
 <Frame>
-  ![Region cards for a Basic VM](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-region-cards.png)
+  ![Region cards and Out of Stock on the Create Basic VM form](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-region-cards.png)
 </Frame>
 
-<p>4. Select an image. The login user depends on that image. Ubuntu uses <code>ubuntu</code>.</p>
+<p>4. Select an OS image and note the SSH username shown for it. You'll need it to connect to the VM after creation.</p>
 
 <Frame>
   ![Ubuntu and CentOS image cards](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-image.png)
@@ -35,44 +35,42 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
   ![SSH login shown for the selected image](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-image-login.png)
 </Frame>
 
-<p>5. Select a type for the vCPU, memory, and local SSD you need. These types share the host and have no SLA. One type is 1 vCPU, 1 GiB, and 25 GiB SSD.</p>
+<p>5. Select a flavor based on the number of vCPUs, memory, and disk capacity your workload requires.</p>
 
 <Frame>
   ![Shared-CPU sizes for a Basic VM](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-type.png)
 </Frame>
 
-<p>6. Select an SSH key.</p>
+<p>6. Select the SSH key you will use to access the VM.</p>
 
 <Frame>
   ![Required SSH key field](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-ssh-key.png)
 </Frame>
 
-<p>7. (Optional) The network starts on the Gcore public pool, with a new port, one IPv4 address, and **Included Basic DDoS Protection**. Open **Advanced settings** to use another network, add tags, or set user data. Up to five networks can be added.</p>
+<p>7. By default, the VM connects to the Gcore public pool through a new port with one IPv4 address and **Included Basic DDoS Protection**. To change the network configuration (up to five networks), add tags, or customize instance initialization with user data, open **Advanced settings**.</p>
 
 <Frame>
   ![Default public network in Advanced settings](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-advanced.png)
 </Frame>
 
-<p>8. Set the quantity. Up to 10 VMs can be created at a time.</p>
+<p>8. Specify how many VMs to create, up to 10 at a time.</p>
 
 <Frame>
   ![Quantity control for Basic VMs](/images/docs/cloud/virtual-instances/create-a-basic-vm/create-quantity.png)
 </Frame>
 
-<p>9. Click **Create Basic VM**. The VM is listed with status Active.</p>
+<p>9. Click **Create Basic VM** and wait until the VM status changes to **Active**.</p>
 
-<p>10. Log in with the SSH key from step 6 and the user from step 4. For Ubuntu, the login is <code>ssh ubuntu@ipaddress</code>. Replace <code>ipaddress</code> with the address assigned to the VM.</p>
+<p>10. Connect to the VM over SSH using the username and key selected during configuration. To connect to an Ubuntu VM, run <code>ssh ubuntu@VM_IP</code>, replacing <code>VM_IP</code> with the assigned IP address.</p>
 
 </MethodSection>
 <MethodSection id="api" label="REST API">
 
-<p>Send <code>region_id</code> in the body and attach a port that already exists in that same region. Use that region for the image, the flavor, and the VM.</p>
+<p>To create a Basic VM through the API, you need an [API&nbsp;token](/account-settings/api-tokens) and a [project&nbsp;ID](/api-reference/cloud/projects/list-projects).</p>
 
-<Info>
-An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and a pre-created [port](/cloud/networking/ip-address/create-a-port) in the target region.
-</Info>
+<p>Find a region where <code>has_basic_vm</code> is <code>true</code> in the [regions&nbsp;API](/api-reference/cloud/regions/list-regions) response, then obtain a [port](/cloud/networking/ip-address/create-a-port) in that region.</p>
 
-<p><code>REGION_ID</code> is the numeric ID of a region that supports Basic VMs. Query the [regions&nbsp;API](/api-reference/cloud/regions/list-regions) and filter for regions where <code>has_basic_vm</code> is true.</p>
+<p>Set these environment variables:</p>
 
 ```bash
 export GCORE_API_KEY="{YOUR_API_KEY}"
@@ -84,7 +82,7 @@ export SSH_KEY_ID="{YOUR_SSH_KEY_ID}"
 
 ## Step 1. Select an image
 
-<p>Query the public images for the region and save the ID of a Linux image.</p>
+<p>Retrieve the public images available in the selected region and save the ID of the Linux image you want to use as <code>IMAGE_ID</code>.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/images/$GCORE_CLOUD_PROJECT_ID/$REGION_ID?visibility=public" \
@@ -97,16 +95,16 @@ export IMAGE_ID="{IMAGE_ID}"
 
 ## Step 2. Select an SSH key
 
-<p>List the keys in the project and copy <code>id</code> into <code>SSH_KEY_ID</code>. The create request adds that key to the image user, so you can log in with it. Ubuntu uses the user <code>ubuntu</code>.</p>
+<p>Retrieve the SSH keys available in the project and save the ID of the key you want to use for authentication as <code>SSH_KEY_ID</code>.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/ssh_keys/$GCORE_CLOUD_PROJECT_ID" \
   -H "Authorization: APIKey $GCORE_API_KEY"
 ```
 
-## Step 3. List Basic VM flavors
+## Step 3. Select a flavor
 
-<p>Filter the list with <code>region_ids</code> and copy a flavor whose <code>region_id</code> is that same region. <code>disk_gib</code> is the local SSD that flavor creates, and <code>name</code> is the value for <code>FLAVOR_NAME</code>.</p>
+<p>To determine the hardware configuration of the VM, retrieve the flavors available in the selected region. Select a configuration with sufficient vCPUs, memory, and local SSD capacity (<code>disk_gib</code>), then save its <code>name</code> as <code>FLAVOR_NAME</code>.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/basic_vms/flavors?region_ids=$REGION_ID" \
@@ -129,7 +127,7 @@ export FLAVOR_NAME="g2s-shared-1-1-25"
 
 ## Step 4. Create the Basic VM
 
-<p>The flavor creates the local boot disk, so this request has no volume fields. <code>region_id</code> is the same value as <code>REGION_ID</code> and as the flavor's <code>region_id</code>.</p>
+<p>Create the VM using the image, flavor, SSH key, and port selected in the previous steps. Because the selected flavor determines the size of the local boot disk, you do not need to configure a separate volume.</p>
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
@@ -189,9 +187,9 @@ curl "https://api.gcore.com/cloud/v1/tasks/$TASK_ID" \
 export BASIC_VM_ID="{BASIC_VM_ID}"
 ```
 
-## Step 5. Get Basic VM details
+## Step 5. Connect to the Basic VM
 
-<p>Each interface is the port and the address on that port. <code>region_id</code> is the region from Step 4. Log in as the image user with the key from Step 2. For Ubuntu, the address in this response is the host in <code>ssh ubuntu@203.0.113.10</code>.</p>
+<p>Once provisioning is complete, retrieve the VM details to obtain its IP address.</p>
 
 ```bash
 curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/basic_vms/$BASIC_VM_ID" \
@@ -219,9 +217,15 @@ curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/basic_vms/
 }
 ```
 
-## Change the Basic VM
+<p>Connect over SSH using the returned IP address and the key selected in Step 2. For an Ubuntu image, the username is <code>ubuntu</code>:</p>
 
-<p>Rename the VM, change its tags, or replace its ports. This request is separate from creation.</p>
+```bash
+ssh ubuntu@203.0.113.10
+```
+
+## Update the Basic VM
+
+<p>To rename a Basic VM, update its tags, or change its network interfaces, send a PATCH request with the corresponding fields.</p>
 
 | Field | Description |
 |-------|-------------|
@@ -246,7 +250,7 @@ curl -X PATCH "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/b
 
 ## Delete the Basic VM
 
-<p>Delete removes the VM and the local boot disk the flavor created. The ports are detached and stay in the project.</p>
+<p>Deleting a Basic VM also deletes its local boot disk. Attached ports are detached but remain in the project.</p>
 
 ```bash
 curl -X DELETE "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/basic_vms/$BASIC_VM_ID" \
