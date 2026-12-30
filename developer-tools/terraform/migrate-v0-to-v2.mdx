@@ -33,17 +33,61 @@ Projects using any of these resources cannot fully migrate to v2 today because r
 There is no automated migration tool, so the process is manual:
 
 1. Back up the current state file.
-2. Remove each resource from Terraform state (without deleting it from Gcore).
+2. Remove each Gcore resource being migrated from Terraform state (without deleting it from Gcore).
 3. Update all `.tf` files to use v2 resource types and provider configuration.
 4. Run `terraform init -upgrade` to install the v2 provider.
-5. Re-import each resource under its new v2 resource type.
+5. Re-import each migrated Gcore resource under its new v2 resource type.
 6. Run `terraform plan` and resolve any attribute drift.
 
 The infrastructure itself is never recreated — only the Terraform resource type that tracks each existing Gcore resource changes.
 
+You can also use the Claude Code migration skill to guide you through the migration.
+
+## Claude Code migration skill
+
+The `gcore-terraform` plugin adds the `gcore-terraform-migration` skill. The skill reads the Terraform files in the project, maps each v0 resource to its v2 type, and asks for facts those files do not show. The skill requires separate approval before editing files, modifying state, importing resources, or applying changes.
+
+### Plugin installation
+
+Add the provider repository as a marketplace at the v2 tag of the release you migrate to, then install the plugin. The default branch of that repository holds provider v0 and has no plugin.
+
+1. In a terminal, add the marketplace:
+
+    ```bash
+    claude plugin marketplace add G-Core/terraform-provider-gcore#v2.0.0-rc.4 --sparse .claude-plugin plugins
+    ```
+
+    ```
+    Successfully added marketplace: gcore-terraform
+    ```
+
+2. Install the plugin:
+
+    ```bash
+    claude plugin install gcore-terraform@gcore-terraform
+    ```
+
+    ```
+    Successfully installed plugin: gcore-terraform@gcore-terraform
+    ```
+
+`claude plugin list` shows `gcore-terraform@gcore-terraform` as enabled. `claude plugin details gcore-terraform@gcore-terraform` lists one skill, `gcore-terraform-migration`.
+
+### Skill usage
+
+Start Claude Code in the root of the Terraform project and describe the migration:
+
+```text
+Migrate this project from the Gcore provider v0 to v2.0.0-rc.4
+```
+
+The skill starts on its own for a request like this. To start it directly in Claude Code, run `/gcore-terraform:gcore-terraform-migration`.
+
+On a project that declares `gcore_keypair`, the skill mapped that resource to `gcore_cloud_ssh_key`, renamed `sshkey_name` to `name`, and asked where Terraform runs, which v0 version last managed the key, and whether the key is disposable. The files stayed unchanged.
+
 ## Migrate each resource
 
-The steps below use an SSH key pair as a concrete case. Apply the same steps to every other resource in the project — only the resource type and import ID format differ.
+The steps below use an SSH key pair as a concrete case. Apply the same steps to every other Gcore resource being migrated.
 
 ### Starting point: v0 configuration
 
@@ -77,7 +121,7 @@ resource "gcore_keypair" "demo" {
 }
 ```
 
-Before starting, verify what Terraform currently tracks. The `id` value from `terraform state show` is the import ID needed in **Step 6**:
+Before starting, verify what Terraform currently tracks. The `id` value from `terraform state show` is needed to construct the import ID in **Step 6**:
 
 ```
 $ terraform state list
@@ -154,8 +198,8 @@ resource "gcore_keypair" "demo" {
       </Tab>
     </Tabs>
   </Step>
-  <Step title="Remove resources from state">
-    Run `terraform state list` to see all tracked resources, then remove each one with `terraform state rm`. This removes resources from Terraform tracking only — the actual infrastructure in Gcore is not affected.
+  <Step title="Remove Gcore resources from state">
+    Run `terraform state list` to see the tracked resources, then remove each Gcore resource being migrated with `terraform state rm`. This removes those resources from Terraform tracking only — the actual infrastructure in Gcore is not affected. Leave resources of other providers in state.
 
     ```bash
     terraform state list
@@ -163,15 +207,10 @@ resource "gcore_keypair" "demo" {
 
     ```
     gcore_keypair.demo
-    gcore_network.main
-    gcore_subnet.main
     ```
 
     ```bash
     terraform state rm gcore_keypair.demo
-    terraform state rm gcore_network.main
-    terraform state rm gcore_subnet.main
-    # repeat for every resource in the list
     ```
 
     Each removal confirms success:
@@ -180,10 +219,6 @@ resource "gcore_keypair" "demo" {
     Removed gcore_keypair.demo
     Successfully removed 1 resource instance(s).
     ```
-
-    <Info>
-    No Gcore API calls are made and no infrastructure is affected. `terraform state rm` modifies only the Terraform state — local file or remote backend — not the actual resources.
-    </Info>
   </Step>
   <Step title="Update providers.tf">
     Replace the v0 provider block with v2:
@@ -250,7 +285,7 @@ resource "gcore_keypair" "demo" {
     </Tabs>
   </Step>
   <Step title="Update resource blocks in .tf files">
-    Rename each resource type and update attributes that changed. Use the reference tables to find the v2 name for every v0 resource type and attribute.
+    Rename each Gcore resource type and update attributes that changed. Update `data` blocks in the same pass. Use the reference tables to find the v2 name for every v0 resource type and attribute.
 
     <AccordionGroup>
 
@@ -345,7 +380,7 @@ resource "gcore_keypair" "demo" {
     }
     ```
 
-    Network — only the resource type changes, all attributes remain the same:
+    Additional example — a network, where only the resource type changes and all attributes remain the same:
 
     ```hcl
     # v0
@@ -366,6 +401,28 @@ resource "gcore_keypair" "demo" {
     ```
 
     All cross-resource references must reflect the rename — a subnet that referenced `gcore_network.main.id` now references `gcore_cloud_network.main.id`.
+
+    Data source types also changed. Update all `data` blocks in the same pass as the resource blocks:
+
+    <Accordion title="Data source rename reference">
+
+    | v0 data source | v2 data source |
+    |---------------|---------------|
+    | `data "gcore_project"` | `data "gcore_cloud_project"` |
+    | `data "gcore_region"` | `data "gcore_cloud_region"` |
+    | `data "gcore_image"` | `data "gcore_cloud_image"` |
+    | `data "gcore_network"` | `data "gcore_cloud_network"` |
+    | `data "gcore_subnet"` | `data "gcore_cloud_network_subnet"` |
+    | `data "gcore_volume"` | `data "gcore_cloud_volume"` |
+    | `data "gcore_instance"` | `data "gcore_cloud_instance"` |
+    | `data "gcore_k8s"` | `data "gcore_cloud_k8s_cluster"` |
+    | `data "gcore_loadbalancer"` | `data "gcore_cloud_load_balancer"` |
+    | `data "gcore_securitygroup"` | `data "gcore_cloud_security_group"` |
+    | `data "gcore_floatingip"` | `data "gcore_cloud_floating_ip"` |
+
+    </Accordion>
+
+    Data sources do not have state entries, so they do not need to be removed from state or re-imported. Rename them in the `.tf` files and update any references.
   </Step>
   <Step title="Run terraform init -upgrade">
     Install the v2 provider:
@@ -383,7 +440,7 @@ resource "gcore_keypair" "demo" {
     Terraform has been successfully initialized!
     ```
   </Step>
-  <Step title="Import each resource under v2">
+  <Step title="Import each Gcore resource under v2">
     The resource ID is the same UUID the resource had in v0 — find it in the state backup created in **Step 1** by looking for the `"id"` field, or in the Customer Portal URL. Use `terraform import` with the v2 format (`/` separator instead of `:` for Cloud resources):
 
     ```bash
@@ -402,7 +459,7 @@ resource "gcore_keypair" "demo" {
     your Terraform state and will henceforth be managed by Terraform.
     ```
 
-    Repeat for every resource in the project.
+    Repeat for every Gcore resource being migrated.
 
     **Import ID formats for common Cloud resources**
 
@@ -423,7 +480,7 @@ resource "gcore_keypair" "demo" {
     Verify the exact format in the **Import** section of each resource's page on Terraform Registry.
   </Step>
   <Step title="Run terraform plan">
-    After importing all resources, run `terraform plan` to check for attribute drift — differences between the imported state and the local configuration:
+    After importing every migrated Gcore resource, run `terraform plan` to check for attribute drift — differences between the imported state and the local configuration:
 
     ```bash
     terraform plan
@@ -451,29 +508,5 @@ resource "gcore_keypair" "demo" {
     </Warning>
   </Step>
 </Steps>
-
-## Migrating data sources
-
-Data source types also changed. Update all `data` blocks alongside the resource blocks:
-
-<Accordion title="Data source rename reference">
-
-| v0 data source | v2 data source |
-|---------------|---------------|
-| `data "gcore_project"` | `data "gcore_cloud_project"` |
-| `data "gcore_region"` | `data "gcore_cloud_region"` |
-| `data "gcore_image"` | `data "gcore_cloud_image"` |
-| `data "gcore_network"` | `data "gcore_cloud_network"` |
-| `data "gcore_subnet"` | `data "gcore_cloud_network_subnet"` |
-| `data "gcore_volume"` | `data "gcore_cloud_volume"` |
-| `data "gcore_instance"` | `data "gcore_cloud_instance"` |
-| `data "gcore_k8s"` | `data "gcore_cloud_k8s_cluster"` |
-| `data "gcore_loadbalancer"` | `data "gcore_cloud_load_balancer"` |
-| `data "gcore_securitygroup"` | `data "gcore_cloud_security_group"` |
-| `data "gcore_floatingip"` | `data "gcore_cloud_floating_ip"` |
-
-</Accordion>
-
-Data sources do not have state entries, so they do not need to be removed from state or re-imported. Rename them in the `.tf` files and update any references.
 
 
