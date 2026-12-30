@@ -26,6 +26,7 @@ Audit and repair the `<MethodSection id="api">` of an existing article. Edit onl
 7. `.agents/references/sdk-best-practices.md`
 8. `.agents/references/ticket-and-branch.md` and `.agents/references/product-routing.md`
 9. `.agents/references/mdx-rules.md`, `style-guide.md` — prose and MethodSwitch rules
+10. `.claude/skills/technical-writing/SKILL.md` — before submitting any rewritten API prose
 
 ## Inputs
 
@@ -51,7 +52,8 @@ If the article has no API tab, stop and use the `api-use-case` skill.
 7. Add missing operations using the templates in `api-tab-structures.md`. Fix broken code. Fix checker violations in the API tab only.
 8. Run the checker again. Exit code must be 0.
 9. Update `description` only if the tab content changed significantly. Rules are in `.agents/references/mdx-rules.md`.
-10. Show the diff to the user.
+10. Load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph of the API tab.
+11. Show the diff to the user.
 
 ## Output
 

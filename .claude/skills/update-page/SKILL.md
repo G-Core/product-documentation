@@ -28,6 +28,7 @@ A sentence goes into the article only when a live check returned that fact. The 
 1. This SKILL.md
 2. The article file(s) identified during Phase 1
 3. `.agents/references/style-guide.md` — when rewriting prose or restructuring
+3a. `.claude/skills/technical-writing/SKILL.md` — before writing or submitting any article prose
 4. `.agents/references/procedures.md` — when the article tells the reader to open the portal, a section, or a control. A sequence of those actions is a numbered list, never one sentence.
 5. `.agents/references/mdx-rules.md` — when editing MethodSwitch structure or frontmatter
 6. `.agents/references/sdk-best-practices.md` — SDK usage patterns (use `*_and_poll()`, no manual polling)
@@ -342,7 +343,7 @@ This rule applies even when the element contains information you want to fully r
 
 ## Phase 5 — Validate
 
-After making changes, run the tools from `.agents/references/review-process.md`, Step 1, and fix every real violation. Then check:
+After making changes, run the tools from `.agents/references/review-process.md`, Step 1, and fix every real violation. Then load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph. Then check:
 
 **MDX:**
 - [ ] No unescaped `{identifier}` in inline code spans (use `<code>` with `&nbsp;`)

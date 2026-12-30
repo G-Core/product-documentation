@@ -21,6 +21,7 @@ the article type and the project style guide.
 1. This SKILL.md
 2. `.agents/references/content-types.md` — article type decision and templates
 3. `.agents/references/style-guide.md` — writing rules
+3a. `.claude/skills/technical-writing/SKILL.md` — before writing or submitting any article prose
 4. `.agents/references/procedures.md` — step format, Optional prefix, location/purpose before action
 5. `.agents/references/mdx-rules.md` — MDX and frontmatter rules
 6. `.agents/references/sdk-best-practices.md` — SDK usage patterns (use `*_and_poll()`, no manual polling)
@@ -311,7 +312,7 @@ maximum. Curly braces, slashes, and colons break the Mintlify build. Rules:
 
 ## Phase 7 — Validate before showing
 
-Run the tools from `.agents/references/review-process.md`, Step 1, and fix every real violation. Then check:
+Run the tools from `.agents/references/review-process.md`, Step 1, and fix every real violation. Then load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph. Then check:
 
 **MDX:**
 - [ ] Portal-only article has no `MethodSwitch` and no Customer Portal tab

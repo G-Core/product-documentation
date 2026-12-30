@@ -3,6 +3,8 @@
 Canonical writing and formatting rules for all documentation work.
 Load this file when a skill tells you to. Do not load it proactively.
 
+Before writing or submitting any article, also follow `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review. Technical accuracy alone is not sufficient.
+
 ## Page description
 
 Frontmatter `description` is the search summary. Mintlify copies it into the meta description. `custom.css` hides the paragraph under the title. `llms.txt` reads the same sentence.

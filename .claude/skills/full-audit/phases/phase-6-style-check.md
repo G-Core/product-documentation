@@ -1,6 +1,6 @@
 # Phase 6 — Style guide check
 
-Load `.agents/references/style-guide.md` and `.agents/references/procedures.md` now.
+Load `.agents/references/style-guide.md`, `.agents/references/procedures.md`, and `.claude/skills/technical-writing/SKILL.md` now. After the style linter and the manual checklist, run the technical-writing Mandatory final review on every paragraph.
 
 ## Step 1 — Run the automated style linter
 

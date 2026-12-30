@@ -28,6 +28,7 @@ Read an existing Customer Portal article, find the matching API endpoints in the
 7. `.agents/references/sdk-best-practices.md` — SDK usage patterns
 8. `.agents/references/ticket-and-branch.md` and `.agents/references/product-routing.md` — Phase 4
 9. `.agents/references/mdx-rules.md`, `style-guide.md`, `procedures.md` — prose and MethodSwitch rules
+9a. `.claude/skills/technical-writing/SKILL.md` — before writing or submitting any article prose
 10. `.agents/references/api-tab-review.md` — Phase 8
 
 Do not read other articles unless the existing article cross-links to them and the link is directly relevant to mapping a Portal step to an API call.
@@ -176,7 +177,7 @@ Rules: one sentence, 140 characters maximum, no curly braces, no URL paths, no c
 
 ## Phase 8 — Review
 
-Run the standalone tab test and every check in `.agents/references/api-tab-review.md`, including the API style checker with exit code 0.
+Run the standalone tab test and every check in `.agents/references/api-tab-review.md`, including the API style checker with exit code 0. Then load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph of the API tab.
 
 ---
 

@@ -91,13 +91,13 @@ Start only after the user has approved the scheme.
 
 Follow `.agents/references/ticket-and-branch.md`: use the Jira ticket the user named, or create one, then create its branch with the helper. Every edit lands on that branch.
 
-Read `.agents/references/style-guide.md`, `.agents/references/mdx-rules.md`, and `references/landing-writing.md` in this skill's folder. Read one published landing of the same kind to judge depth. Do not copy its headings or its sentences.
+Read `.agents/references/style-guide.md`, `.agents/references/mdx-rules.md`, `references/landing-writing.md` in this skill's folder, and `.claude/skills/technical-writing/SKILL.md`. Read one published landing of the same kind to judge depth. Do not copy its headings or its sentences.
 
 Write only what the approved scheme contains. Then apply the kind rules below. A landing's `title` and `sidebarTitle` are both `Overview`. When the user dictates a sentence, put it in as written and report any conflict with the style guide afterwards.
 
 When the new page is not in `docs.json`, add it to the correct group after reading the sibling entries, and show the change to the user.
 
-Validate before showing the page. Run the four tools from `.agents/references/review-process.md`, Step 1, on the page and fix every real violation. The checker marks two kinds of flag on a landing as a possible false positive: a sentence-initial "For example," and a number inside a JSX attribute (`references/landing-writing.md` explains why). "you" and "your" in the body are allowed and are not flags. Show the remaining flags to the user, who decides which to fix. Do not ignore them and do not fix them on your own. Confirm `description` is one sentence, 140 characters maximum, ASCII only, without `{ } / : #`, and does not name Portal, API, or Terraform. Then reread every sentence against the failure to prevent, the "Do not write" list for the kind, and the checks at the end of `references/landing-writing.md`.
+Validate before showing the page. Run the four tools from `.agents/references/review-process.md`, Step 1, on the page and fix every real violation. Then run the technical-writing Mandatory final review on every paragraph. The checker marks two kinds of flag on a landing as a possible false positive: a sentence-initial "For example," and a number inside a JSX attribute (`references/landing-writing.md` explains why). "you" and "your" in the body are allowed and are not flags. Show the remaining flags to the user, who decides which to fix. Do not ignore them and do not fix them on your own. Confirm `description` is one sentence, 140 characters maximum, ASCII only, without `{ } / : #`, and does not name Portal, API, or Terraform. Then reread every sentence against the failure to prevent, the "Do not write" list for the kind, and the checks at the end of `references/landing-writing.md`.
 
 Show the page and the file path. Do not commit, push, or open a PR unless the user asks.
 

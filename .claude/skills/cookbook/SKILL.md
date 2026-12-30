@@ -20,6 +20,7 @@ reader from start to finished result.
 1. This SKILL.md
 2. `.agents/references/content-types.md` — cookbook structure and template
 3. `.agents/references/style-guide.md` — writing rules
+3a. `.claude/skills/technical-writing/SKILL.md` — before writing or submitting any article prose
 4. `.agents/references/mdx-rules.md` — frontmatter and MDX rules
 5. Source articles found during Phase 2 (read only the relevant sections)
 6. `.agents/references/mcp-tools/playwright.md` — only if user agrees to end-to-end testing
@@ -260,6 +261,8 @@ If anything is not working as described, check:
 ---
 
 ## Phase 6 — Validate
+
+Load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph.
 
 **MDX:**
 - [ ] Frontmatter complete: `title`, `sidebarTitle`, `description`
