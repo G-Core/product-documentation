@@ -9,199 +9,225 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 <MethodSwitch>
   <MethodSection id="portal" label="Customer Portal">
 
-<p>A Gcore Cloud network is a virtualized software-defined network that operates in a cloud computing infrastructure. Cloud networks are used to transfer information between cloud resources and provide an internet connection.</p>
-
-<p>Networks (also known as network interfaces) can be attached to [Virtual Machines](/cloud/virtual-instances/types-of-virtual-machines), [Bare Metal](/cloud/bare-metal-servers/about-bare-metal-servers), [Load Balancers](/cloud/networking/create-and-configure-a-load-balancer), and [Managed Kubernetes](/cloud/kubernetes/about-gcore-kubernetes) clusters.</p>
+<p>Gcore Cloud networks connect [virtual&nbsp;machines](/cloud/virtual-instances/types-of-virtual-machines), [Bare&nbsp;Metal](/cloud/bare-metal-servers/about-bare-metal-servers) servers, [load&nbsp;balancers](/cloud/networking/create-and-configure-a-load-balancer), and [Managed&nbsp;Kubernetes](/cloud/kubernetes/about-gcore-kubernetes) clusters to each other or to the internet.</p>
 
 ## Types of networks
 
-<p>The following network types are available for Cloud resources:</p>
+- **Private network**: Enables communication between resources within the same network. To make a resource accessible from the internet, assign a [floating&nbsp;IP&nbsp;address](/cloud/networking/ip-address/create-and-configure-a-floating-ip-address) or place it behind a public load balancer.
+- **Public network**: Connects cloud resources directly to the internet.
+- **Dedicated public network**: Provides an exclusive pool of public IP addresses for the account, so multiple addresses can be assigned to a single Bare Metal server for virtualization and traffic balancing. The number of available addresses depends on the assigned subnet size. To use a dedicated public network, contact Gcore Support for configuration. Each public IP address must be explicitly assigned to the server; unassigned addresses cannot be used.
 
-- **Private network** : This interface is for local internal connections to the server and doesn't have access to the external network. Resources with private interfaces can only be accessed from the same network, though internet connectivity can be established by adding a [Floating IP address](/cloud/networking/ip-address/create-and-configure-a-floating-ip-address) or placing the resource behind a public Load Balancer.
-- **Public network** : This interface grants access to the external network. Instances with a public network interface will be available from the internet.
-- **Dedicated network** : This network type is designed for individual usage, providing an exclusive pool of addresses for each client. It works with Bare Metal servers and supports assigning multiple public IP addresses to a single server, making it ideal for advanced use cases such as virtualization and traffic balancing. These networks rely on dedicated public subnets, and the number of supported public IPs depends on the size of the assigned subnet. Other customizations are available upon request to meet specific needs.
-
-<p>VMs use VxLAN networks; Bare Metal servers use VLAN networks.</p>
+<p>Virtual machines use VXLAN networks. Bare Metal servers use VLAN networks, which the portal creates when **Bare Metal Network** is enabled.</p>
 
 ## Create and attach networks to cloud resources
 
-<p>Both public and private networks can be attached to VMs, Bare Metal, Load Balancers, and Managed Kubernetes clusters.</p>
+<p>You can configure a network interface when creating a cloud resource or attach a previously created network to an existing resource.</p>
 
-<p>There are two ways to create and attach a network: during resource creation or by adding a network separately and then attaching it to an existing Cloud resource.</p>
+### Attach during resource creation
 
-<p>The support team must configure a dedicated network before it can be selected or used. This network type allows the assignment of multiple public IP addresses to a single server, with the total number of IPs determined by the size of the assigned subnet. Public IPs in a dedicated network must be explicitly assigned to the server in order to function. Unassigned IPs within the subnet will not be operational.</p>
+<p>To configure network interfaces during resource creation, follow the instructions for the corresponding resource type:</p>
 
-### Attach a network when creating a new cloud resource
-
-<p>For each resource type, the network interface is configured separately:</p>
-
-- [Attach network interface to a Virtual Machine](/cloud/virtual-instances/create-an-instance)
-- [Attach network interface to a Bare Metal](/cloud/bare-metal-servers/create-a-bare-metal-server)
-- [Attach network interface to a Managed Kubernetes cluster](/cloud/kubernetes/clusters/create-a-kubernetes-cluster)
-- [Attach network interface to a Load Balancer](/cloud/networking/create-and-configure-a-load-balancer#step-3-configure-network)
+- [Virtual&nbsp;machine](/cloud/virtual-instances/create-an-instance)
+- [Bare&nbsp;Metal](/cloud/bare-metal-servers/create-a-bare-metal-server)
+- [Kubernetes&nbsp;cluster](/cloud/kubernetes/clusters/create-a-kubernetes-cluster)
+- [Load&nbsp;balancer](/cloud/networking/create-and-configure-a-load-balancer#step-3-configure-network)
 
 ### Create a network from the Networks page
 
-<p>New network interfaces can be created in the [Gcore Customer Portal](https://portal.gcore.com), on the **Networks** page.</p>
+<p>Before attaching a private network to a cloud resource, create at least one subnet in it. Create the network in the [Gcore Customer Portal](https://portal.gcore.com):</p>
 
-<p>To add a new network:</p>
+<p>1. In the Customer Portal, navigate to **Cloud** \> **Networking** \> **Networks**.</p>
 
-1. In the Gcore Customer Portal, navigate to **Cloud** \> **Networking**.
-2. Click **Create network**.
-
-<Frame>
-  ![Create network page in the Customer Portal](/images/docs/cloud/networking/create-and-manage-a-network/networking-page.png)
-</Frame>
-
-3. Enter the network name.
-4. (Optional) To create a network for Bare Metal servers, enable the **Bare Metal Network** toggle.
-5. (Optional) Enable **Add tags** to include metadata.
-6. Click **Create & Proceed**.
+<p>2. Click **Create network**.</p>
 
 <Frame>
-  ![Create network dialog](/images/docs/cloud/networking/create-and-manage-a-network/create-network-dialog.png)
+  ![Networks page with the Create network button](/images/docs/cloud/networking/create-and-manage-a-network/networking-page.png)
 </Frame>
 
-<p>To configure a private network, add a [subnet](/cloud/networking/create-and-manage-a-subnetwork#create-a-subnet) as well.</p>
+<p>3. In **Step 1: Create network**, enter the network name.</p>
 
-### Attach a network interface to an existing VM or Bare Metal
+<p>4. (Optional) To create a VLAN network for Bare Metal servers, enable **Bare Metal Network**.</p>
+
+<p>5. Leave **Create router** enabled so subnets in this network connect to a new router by default. Turn it off to connect a new subnet to an existing router later.</p>
+
+<p>6. (Optional) Enable **Add tags** to include metadata.</p>
+
+<p>7. Click **Create & Proceed**.</p>
+
+<Frame>
+  ![Create network dialog with Bare Metal Network, Create router, and Add tags](/images/docs/cloud/networking/create-and-manage-a-network/create-network-dialog.png)
+</Frame>
+
+<p>8. In **Step 2: Create Subnet**, enter the subnet name and CIDR, then set the subnet options:</p>
+
+   - **Enable DHCP** and **Connect to network router** are on by default.
+   - Keep **Gateway IP** as **Automatically**, or select **Specific** and enter the gateway address.
+   - Custom DNS, host routes, and tags are optional.
+
+<p>9. Click **Create subnet**. To add the subnet later from the network details page, click **Skip for now**.</p>
+
+<p>Host routes, custom DNS, and the other subnet settings are described in [subnet&nbsp;management](/cloud/networking/create-and-manage-a-subnetwork).</p>
+
+### Attach to an existing resource
 
 <Info>
-  Network interfaces for created Load Balancers cannot be changed. If a different network configuration is needed, recreate the Load Balancer with the required settings.
+  Network interfaces for created load balancers cannot be changed. If a different network configuration is needed, recreate the load balancer with the required settings.
 </Info>
 
-<p>To add more networks to an existing cloud resource, go to the resource settings:</p>
+<p>To add a network to an existing cloud resource, open the resource settings:</p>
 
-1. In the Gcore Customer Portal, navigate to **Cloud**.
-2. Open the relevant page: **Virtual Instances** or **Bare Metal**.
-3. Click the resource name to open its settings.
-4. Go to the **Networking** tab to view, attach, and detach network interfaces. The following example shows the network configuration for a Virtual Machine:
+<p>1. In the Customer Portal, navigate to **Cloud**.</p>
+
+<p>2. Open **Virtual Instances** or **Bare Metal**.</p>
+
+<p>3. Click the resource name to open its settings.</p>
+
+<p>4. Navigate to the **Networking** tab to view, attach, and detach network interfaces.</p>
 
 <Frame>
-  ![Networking tab in the VM settings](/images/docs/cloud/networking/create-and-manage-a-network/networking-tab-vm.png)
+  ![Networking tab in the Virtual Machine settings](/images/docs/cloud/networking/create-and-manage-a-network/networking-tab-vm.png)
 </Frame>
 
-5. To attach a new interface, click **Add Interface**:
+<p>5. On a virtual machine, click **Add Interface**. On a Bare Metal server, click **Add Sub-Interface**. The dialog title is **Add Interface**.</p>
 
-- **Public**: Add a public interface to give the VM internet access. Multiple IP addresses from the same external network can be attached to the same VM — each receives a separate external IP address. A VM can only be connected to one external network at a time; adding interfaces from two different external networks is not supported. To use a specific IP, enable **Use reserved IP** when adding the interface.
+<p>Select the network type:</p>
+
+- **Public**: Connect the resource to the internet. A virtual machine can have multiple public IP addresses, provided they belong to the same external network.
 
 <Info>
-  [Floating IPs](/cloud/networking/ip-address/create-and-configure-a-floating-ip-address) can also provide additional public addresses when applied to a private interface.
+  A floating IP can also provide an additional public address when applied to a private interface.
 </Info>
 
-- **Private**: Choose a network from the list or create a new one, then [configure a subnet](/cloud/networking/create-and-manage-a-subnetwork) as required.
+- **Private**: Select a network from the list or create a new one, then configure a subnet as required. A Bare Metal server lists only Bare Metal networks.
+- **Dedicated public**: Select a dedicated public network after Support has configured it for the account.
+
+<p>After selecting the network type, configure the network interface:</p>
+
+- Select the network and subnet, or leave **Subnet** set to **Automatic**.
+- Select an IP family supported by the subnet.
+- To control traffic on a virtual machine interface, assign security groups.
+- To attach an existing reserved address, enable **Use reserved IP**.
 
 <Info>
   InfiniBand networks can only be attached to resources with flavors that support them.
 </Info>
 
-6. (Optional) If the network contains both IPv6 and IPv4 addresses, enable IPv6 dual-stack to use both protocols simultaneously on the same network infrastructure.
-7. Click **Save Changes**.
+<p>6. Click **Add**.</p>
 
-<p>The network interface is now attached to the resource.</p>
+<p>The network interface is now attached to the resource. Additional network configuration may be required in the OS.</p>
 
-## Detach a network from a VM or Bare Metal
+## Detach from a VM or Bare Metal
 
-<p>To remove an interface from a cloud resource, detach all subnets within the network interface:</p>
+<p>To remove an interface from a cloud resource, detach every subnet on that interface. Detach any connected floating IP before you remove the subnet. When the last subnet is detached, the interface is removed from the resource.</p>
 
-1. In the Gcore Customer Portal, navigate to **Cloud**.
-2. Open the relevant page with the resource: **Virtual Instances** or **Bare Metal**.
-3. Find the needed resource and click its name to open it.
-4. Go to the **Networking** tab and find the network to detach.
-5. Click the three-dot icon next to each subnet within the network and select **Detach Subnet**.
+<p>1. In the Customer Portal, navigate to **Cloud**.</p>
+
+<p>2. Open **Virtual Instances** or **Bare Metal**.</p>
+
+<p>3. Click the resource name to open it.</p>
+
+<p>4. Navigate to the **Networking** tab and find the network to detach.</p>
+
+<p>5. Click the three-dot menu next to each subnet and select **Detach Subnet**.</p>
 
 <Frame>
-  ![Network settings with the detach subnet option](/images/docs/cloud/networking/create-and-manage-a-network/detach-subnetwork.png)
+  ![Private subnet menu with Detach Subnet](/images/docs/cloud/networking/create-and-manage-a-network/detach-subnetwork.png)
 </Frame>
 
-<p>Detach any connected Floating IP before removing subnets.</p>
+<p>6. In **Detaching subnet**, click **Detach**.</p>
 
-6. Confirm the action by clicking **Detach**.
-
-<p>Repeat this step for all subnets within the network.</p>
+<p>Repeat this step for every subnet on the interface.</p>
 
 <Warning>
-  Disabling a subnet automatically removes its network interface from the machine, causing network disconnection until a new interface is assigned.
+  Detaching the last subnet removes the network interface from the resource. Connectivity through that interface is lost until a new interface is attached.
 </Warning>
 
-## Manage networks
+## Port security
 
-<p>All configured network interfaces and their subnets appear in the [Gcore Customer Portal](https://portal.gcore.com), on the **Networks** page.</p>
+<p>Port security is enabled by default for virtual machines and works with security groups to control traffic through network interfaces. Disable port security only if the interface needs to accept unrestricted traffic.</p>
 
-<p>Network details, renaming, deletion, and subnet configuration are all available from this page.</p>
+<p>To disable port security:</p>
 
-### View network details
+<p>1. In the Customer Portal, open the virtual machine.</p>
 
-1. In the Gcore Customer Portal, navigate to **Cloud** \> **Networking**.
-2. Find the needed network and click its name to open the details page.
+<p>2. Navigate to the **Networking** tab.</p>
 
-<p>The details page includes comprehensive information about the network, such as network ID, creation date, tags, and other relevant specifications.</p>
+<p>3. Click the three-dot menu next to the interface.</p>
 
-<Frame>
-  ![Network details page](/images/docs/cloud/networking/create-and-manage-a-network/network-details.png)
-</Frame>
-
-<p>[Subnets](/cloud/networking/create-and-manage-a-subnetwork) can also be created and removed from this page.</p>
-
-### Port security
-
-<p>Port Security is enabled by default for all VMs, allowing only authorized traffic through network interfaces. To establish connectivity, a firewall must be configured. In some cases, such as specific network configurations or applications that require unrestricted access, turning off Port Security may be necessary.</p>
-
-<p>To disable Port Security:</p>
-
-1. In the [Gcore Customer Portal](https://portal.gcore.com), navigate to the Virtual Machine.
-2. Go to the **Networking** tab.
-3. Click on the three-dot menu next to the interface.
-4. Select **Disable Port Security**.
+<p>4. Select **Edit Security Groups**, remove every security group, and click **Save**. **Disable Port Security** stays unavailable while a security group is attached.</p>
 
 <Frame>
-  ![Disable port security](/images/docs/cloud/networking/create-and-manage-a-network/disable-port-security.png)
+  ![Interface menu with Disable Port Security and Edit Security Groups](/images/docs/cloud/networking/create-and-manage-a-network/disable-port-security.png)
 </Frame>
+
+<p>5. Open the interface menu again and select **Disable Port Security**.</p>
+
+<p>6. Confirm **Disable Port Security**. The dialog warns that all traffic will be allowed and that security groups will no longer filter inbound or outbound connections.</p>
 
 <Info>
-  Virtual Machines use only MAC addresses assigned by Gcore Cloud. Custom (virtual) MAC addresses are not supported.
+  Virtual machines use only MAC addresses assigned by Gcore Cloud. Custom (virtual) MAC addresses are not supported.
 
   Custom MAC addresses are supported only on Bare Metal servers connected to private networks.
 </Info>
 
-### Rename a network
+## Manage networks
 
-1. In the Gcore Customer Portal, navigate to **Cloud** \> **Networking**.
-2. Find the network to rename and click the three-dot icon next to it.
-3. Select **Rename**.
+<p>Configured networks and their subnets appear on the **Networks** page. From this page you can open network details, rename a network, delete a network, and manage subnets.</p>
+
+### View network details
+
+<p>1. In the Customer Portal, navigate to **Cloud** \> **Networking** \> **Networks**.</p>
+
+<p>2. Click the network name to open the details page.</p>
+
+<p>The details page shows the network name, ID, creation date, and tags. The subnet table lists each subnet with its CIDR, DHCP and DNS addresses, available IP count, and connected router.</p>
 
 <Frame>
-  ![Network settings menu with the rename button highlighted](/images/docs/cloud/networking/create-and-manage-a-network/rename-network.png)
+  ![Network details page with the subnet table](/images/docs/cloud/networking/create-and-manage-a-network/network-details.png)
 </Frame>
 
-4. Enter a new name and click **Save** to apply the changes.
+<p>Subnets can also be created and removed from this page.</p>
 
-<p>The network name is updated.</p>
+### Rename a network
+
+<p>1. In the Customer Portal, navigate to **Cloud** \> **Networking** \> **Networks**.</p>
+
+<p>2. Find the network to rename and click the three-dot menu next to it.</p>
+
+<p>3. Select **Rename**.</p>
+
+<Frame>
+  ![Network row menu with Overview, Rename, and Delete](/images/docs/cloud/networking/create-and-manage-a-network/rename-network.png)
+</Frame>
+
+<p>4. In **Edit name**, enter a new network name and click **Save**.</p>
 
 ### Delete a network
 
-1. In the Gcore Customer Portal, navigate to **Cloud** \> **Networking**.
-2. Find the network to remove and click the three-dot icon next to it.
-3. Select **Delete**.
+<p>1. In the Customer Portal, navigate to **Cloud** \> **Networking** \> **Networks**.</p>
+
+<p>2. Find the network to remove and click the three-dot menu next to it.</p>
+
+<p>3. Select **Delete**.</p>
 
 <Frame>
-  ![Network settings menu with the delete button highlighted.png](/images/docs/cloud/networking/create-and-manage-a-network/delete-network.png)
+  ![Network row menu with Delete](/images/docs/cloud/networking/create-and-manage-a-network/delete-network.png)
 </Frame>
 
-4. Click **Delete network** to confirm.
+<p>4. Review the confirmation dialog, which warns that deleting the network may affect instances and load balancers, then click **Delete network**.</p>
 
-<p>The network has been removed.</p>
+<p>The network is removed, together with its subnets and the router created with the network.</p>
 
   </MethodSection>
   <MethodSection id="api" label="REST API">
 
-<p>Creating a usable private network takes two API calls: create the network, then add a subnet to define the IP address range. Both calls are asynchronous and return a task ID to poll for completion. Full examples are provided in the sections below.</p>
+<p>Creating a usable private network takes two API calls: create the network, then add a subnet to define the IP address range. Both calls are asynchronous and return a task ID to poll for completion.</p>
 
 <Info>
-An [API token](/account-settings/api-tokens) is required, along with a [project ID](/api-reference/cloud/projects/list-projects) and [region ID](/api-reference/cloud/regions/list-regions).
+An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and [region&nbsp;ID](/api-reference/cloud/regions/list-regions).
 </Info>
 
-<p>Open a bash terminal and set these as environment variables before running the examples:</p>
+<p>Open a bash terminal and set these as environment variables before running the commands:</p>
 
 ```bash
 export GCORE_API_KEY="{YOUR_API_KEY}"
@@ -280,18 +306,18 @@ export GCORE_CLOUD_REGION_ID="{YOUR_REGION_ID}"
 
 ## Step-by-step
 
-<p>Each step below explains what the call does, which parameters matter, and what the response looks like. Use this section to understand the flow or to debug a specific step.</p>
+<p>To create the network and subnet manually, follow the steps below instead of running the quickstart.</p>
 
 <Accordion title="Show all steps">
 
 ### Step 1. Create a network
 
-A [network](/api-reference/cloud/networks/create-network) is the top-level container. Creating it also provisions a router that can later connect the subnet to external networks.
+<p>Create the private [network](/api-reference/cloud/networks/create-network) before adding a subnet. By default, a router is also created to allow subsequent connection to external networks.</p>
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `name` | Yes | Display name for the network |
-| `type` | No | `vxlan` (default, for VMs) or `vlan` (for Bare Metal) |
+| `type` | No | `vxlan` (default, for virtual machines) or `vlan` (for Bare Metal) |
 | `create_router` | No | Automatically create an external router; defaults to `true` |
 
 <Tabs>
@@ -329,7 +355,7 @@ A [network](/api-reference/cloud/networks/create-network) is the top-level conta
     }
     ```
 
-    Poll <code>GET /cloud/v1/tasks/{task_id}</code> every 5 seconds until `state` is `FINISHED`. Save the network ID from `created_resources.networks[0]`:
+    Poll <code>GET /cloud/v1/tasks/{task_id}</code> every 5 seconds until `state` is `FINISHED`. Save the network ID from `created_resources.networks[0]` as `NETWORK_ID`:
 
     ```json
     {
@@ -340,19 +366,23 @@ A [network](/api-reference/cloud/networks/create-network) is the top-level conta
       }
     }
     ```
+
+    ```bash
+    export NETWORK_ID="{NETWORK_ID}"
+    ```
   </Tab>
 </Tabs>
 
 ### Step 2. Create a subnet
 
-A [subnet](/api-reference/cloud/networks/create-subnet) defines the IP range and DHCP settings for the network. VMs attached to this network receive addresses from this range.
+<p>A [subnet](/api-reference/cloud/networks/create-subnet) defines the IP range and DHCP settings for the network. Virtual machines attached to this network receive addresses from this range.</p>
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `network_id` | Yes | ID of the network created in Step 1 |
 | `cidr` | Yes | IP range in CIDR notation, e.g. `192.168.10.0/24` |
 | `name` | Yes | Display name for the subnet |
-| `enable_dhcp` | No | Automatically assign IPs to VMs; defaults to `true` |
+| `enable_dhcp` | No | Automatically assign IPs to virtual machines; defaults to `true` |
 
 <Tabs>
   <Tab title="Python SDK">
@@ -419,7 +449,7 @@ A [subnet](/api-reference/cloud/networks/create-subnet) defines the IP range and
 
 ## Rename a network
 
-<p>A rename runs as a background task. The SDK waits for the task and returns the network. curl polls the task, then GET returns the updated name.</p>
+<p>Renaming a network is an asynchronous operation. When using curl, wait for the task to finish before retrieving the network to confirm its updated name.</p>
 
 <Tabs>
   <Tab title="Python SDK">
@@ -476,7 +506,7 @@ A [subnet](/api-reference/cloud/networks/create-subnet) defines the IP range and
 
 ## Clean up
 
-<p>Deleting the network removes all attached subnets automatically. Delete the network:</p>
+<p>Deleting a network also removes its subnets.</p>
 
 <Tabs>
   <Tab title="Python SDK">
@@ -515,12 +545,11 @@ A [subnet](/api-reference/cloud/networks/create-subnet) defines the IP range and
   </MethodSection>
   <MethodSection id="terraform" label="Terraform">
 
-<p>Declare a private network and its subnet as a pair — both are required before any resource can receive an IP address. The [Terraform provider](/developer-tools/terraform/overview) exposes [`gcore_cloud_network`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_network) and `gcore_cloud_network_subnet` as separate resources.</p>
-
+<p>To provide private network connectivity to cloud resources, use [`gcore_cloud_network`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_network) to create the network and `gcore_cloud_network_subnet` to define its subnet. Both resources are available in the [Terraform&nbsp;provider](/developer-tools/terraform/overview).</p>
 
 ## Create a network and subnet
 
-<p>Defines a private network and a subnet within it. Use `type = "vxlan"` for Virtual Machines (default) or `type = "vlan"` for Bare Metal servers.</p>
+<p>This configuration creates a private network and its subnet. Use `type = "vxlan"` for virtual machines (default) or `type = "vlan"` for Bare Metal servers.</p>
 
 ```hcl
 resource "gcore_cloud_network" "example" {
@@ -542,6 +571,8 @@ output "network_id" {
   value = gcore_cloud_network.example.id
 }
 ```
+
+<p>Apply the configuration with `terraform apply`.</p>
 
 ## Rename a network
 
@@ -595,7 +626,7 @@ terraform apply
 
 ## Import a network and subnet
 
-<p>Use to bring a network and its subnet created outside Terraform under configuration management. Each resource is imported separately.</p>
+<p>If the network and subnet were created outside Terraform, import each resource separately to manage them through your Terraform configuration.</p>
 
 ```hcl
 resource "gcore_cloud_network" "existing" {
