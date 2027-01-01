@@ -29,6 +29,7 @@ If in doubt about a resource name — check the [Terraform Registry](https://reg
 5. `.agents/references/sdk-best-practices.md` — SDK usage patterns (if comparing Terraform to SDK)
 6. `.agents/references/style-guide.md` — writing rules for prose
 7. `.agents/references/intro-writing.md` — the opening paragraph of the Terraform tab
+8. `.claude/skills/technical-writing/SKILL.md` — before writing or submitting any article prose
 
 Also always check the live registry for the resource being documented:
 `https://registry.terraform.io/providers/G-Core/gcore/latest/docs/resources/{resource_name}`
@@ -380,7 +381,7 @@ No colons, no `{...}`, no URL paths.
 
 ## Phase 6 — Style guide review (HARD STOP — do this before every output)
 
-**Read `.agents/references/style-guide.md` in full. Then go sentence by sentence through every line written in this session and check each item below. Do not skip. Do not do this from memory.**
+**Read `.agents/references/style-guide.md` in full. Then go sentence by sentence through every line written in this session and check each item below. Do not skip. Do not do this from memory. Then load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph.**
 
 ### Checklist — run each item, fix before continuing
 

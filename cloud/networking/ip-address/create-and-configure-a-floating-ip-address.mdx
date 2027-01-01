@@ -7,9 +7,9 @@ description: Reserve, assign, detach, and delete a floating IP for a virtual mac
 import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 
 <MethodSwitch>
-<MethodSection id="portal" label="Customer Portal">
+  <MethodSection id="portal" label="Customer Portal">
 
-<p>Assign a floating IP when a virtual machine, a Bare Metal server, or a load balancer should accept connections from the Internet through a private interface.</p>
+<p>Use a floating IP address to enable internet access to a virtual machine, Bare Metal server, or load balancer through its private network interface.</p>
 
 <Warning>
   Floating IPs are not recommended for high traffic workloads. Using one for sustained traffic may impact network stability.
@@ -17,19 +17,15 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 
 ## Floating IP routing
 
-<p>After the address is assigned, the router forwards packets for it to the private interface. The guest keeps using its private address and is not configured with the floating IP.</p>
+<p>Once a floating IP is assigned, the router forwards incoming traffic to the resource's private interface. The operating system continues to use its private IP address, so you do not need to configure the floating IP directly on the interface.</p>
 
-<p>Each private IPv4 address on a routable subnet can have its own floating IP. When one port holds addresses from several subnets of the same network, any of those routable addresses can take one.</p>
+<p>You can assign a floating IP to any private IPv4 address on a routable subnet, including when a single port has addresses from multiple subnets within the same network.</p>
 
-<p>A public interface on that resource also reaches the Internet. It can conflict with the private routed interface, because both are used for Internet access, and the guest then needs manual routing. Use a floating IP when the access is temporary or when that routing should stay unchanged.</p>
+<p>If the resource also has a public network interface, using a floating IP on its private interface can cause routing conflicts. Resolve that conflict in the operating system routing table. Keep **Gateway IP** set to **Specific** on the private subnet: that gateway is a subnet setting, and the floating IP needs it to reach the private address.</p>
 
 ## Verify subnet routability
 
-<p>**Gateway IP** set to **Specific** keeps the private address reachable. A router with an external gateway connects the subnet to an external network. **New floating IP** is rejected when that router is missing.</p>
-
-<Info>
-  The private subnet must be [routable](/cloud/networking/create-and-manage-a-subnetwork#step-3-configure-dhcp-and-router). The subnet control is **Gateway IP**.
-</Info>
+<p>Before assigning a floating IP, check that the private subnet has a gateway and is connected to a router with an external gateway. Without this configuration, the floating IP cannot be assigned. Gateway and router settings are described in [subnet&nbsp;settings](/cloud/networking/create-and-manage-a-subnetwork#step-3-configure-dhcp-and-router).</p>
 
 <Warning>
   Changing the subnet gateway or disabling it may cause loss of connectivity between the private IP and the floating IP.
@@ -41,7 +37,7 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
   ![Subnets list in a network](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-subnet-list-v2.png)
 </Frame>
 
-<p>2. In the **Subnets** list, click ... next to the subnet and select **Edit**.</p>
+<p>2. In the **Subnets** list, click the three-dot menu next to the subnet and select **Edit**.</p>
 
 <Frame>
   ![Subnet context menu with Edit option](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-subnet-context-menu-v2.png)
@@ -53,31 +49,51 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
   ![Edit Subnet form showing Gateway IP options](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-edit-subnet-gateway-v2.png)
 </Frame>
 
-<p>4. Navigate to **Networking** > **Routers** and open the router.</p>
+<p>4. Navigate to **Networking** > **Routers**. Continue with the case that matches the current router configuration.</p>
 
-<p>5. On **Subnets**, see whether this subnet is listed. **External IPs** shows the external gateway. When the subnet is listed and an external IP is present, the subnet is already connected.</p>
+### Router exists and subnet is attached
 
-<p>6. When the subnet is not listed, click **Create router**.</p>
+<p>Open the router. Check that your subnet appears under **Subnets** and that **External IPs** contains an external IP address. If both conditions are met, the subnet is already connected to an external network.</p>
 
-<p>7. Under **Interfaces**, select the network and the subnet.</p>
+### Router exists and subnet is not attached
 
-<p>8. Under **Internet Access Configuration**, turn on **Enable SNAT**, then click **Create Router**.</p>
+<p>Open the router and click **Attach Subnet**. Select the network and the subnet, leave **Interface IP** set to **Automatically**, and click **Attach**.</p>
 
-<p>Without that router, **New floating IP** on the instance port is rejected with "A Floating IP cannot be created for this address: no router connects its subnet to an external network. Connect the subnet to a router with an external gateway first."</p>
+### No router exists
+
+<p>Click **Create router**. Under **Interfaces**, select the network and the subnet. Under **Internet Access Configuration**, turn on **Enable SNAT**, then click **Create Router**.</p>
+
+### Router has no external IP
+
+<p>Open the router. If the subnet is listed and **External IPs** is empty, turn on **Enable SNAT**.</p>
+
+<p>If the subnet is not connected to a router with an external gateway, selecting **New floating IP** on the instance port returns "A Floating IP cannot be created for this address: no router connects its subnet to an external network. Connect the subnet to a router with an external gateway first."</p>
 
 ## Reserve a floating IP
 
-<p>Reserve the address in the region of the resource. Leave it free, or attach it before you create it.</p>
+<p>Reserve a floating IP in the same region as the resource you want to use it with. You can either leave the address unassigned or assign it to an existing resource during creation.</p>
+
+### Reserve an unassigned floating IP
 
 <p>1. Navigate to **Networking** > **Floating IPs**.</p>
 
-<p>To leave the address free, click **Create a new floating IP**.</p>
+<p>2. Click **Create a new floating IP**.</p>
 
 <Frame>
   ![Floating IPs page with the create form](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-create-button-v2.png)
 </Frame>
 
-<p>To attach the address while creating it, turn on **Attach to existing resource** first. Set **Resource type** to **Virtual machine**, **Bare Metal**, or **Load balancer**. For a virtual machine, select the instance and the interface, then click **Create a new floating IP**.</p>
+### Assign during floating IP creation
+
+<p>1. Navigate to **Networking** > **Floating IPs**.</p>
+
+<p>2. Turn on **Attach to existing resource**.</p>
+
+<p>3. Set **Resource type** to **Virtual machine**, **Bare Metal**, or **Load balancer**.</p>
+
+<p>4. Select the resource. For a virtual machine, also select the interface.</p>
+
+<p>5. Click **Create a new floating IP**.</p>
 
 <Frame>
   ![Attach to existing resource with resource type, instance, and interface](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-attach-toggle-v2.png)
@@ -87,17 +103,19 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
 
 <p>1. On the create instance page, open **Networks** and click **Add Network**.</p>
 
-<p>2. Select the private network and click **New port**.</p>
+<p>2. Select the private network and click **New port**. A port on the public pool does not have a **Floating IP** column, because its address is allocated from the pool.</p>
 
-<p>3. In the **Floating IP** column, select **New floating IP**, then click **Add port**.</p>
+<p>3. In the **Floating IP** column, select **New floating IP** or an existing unassigned address, then click **Add port**.</p>
 
 <Frame>
   ![New port dialog with the Floating IP list open](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-vm-creation-network-v2.png)
 </Frame>
 
-<p>The instance is created with that private interface and a new floating IP. A port on the public pool does not have a **Floating IP** column, because its address is allocated from the pool.</p>
+<p>4. Complete the remaining settings as described in [instance&nbsp;creation](/cloud/virtual-instances/create-an-instance) and click **Create Instance**. The instance is created with the selected private interface and floating IP.</p>
 
 ## Assign a floating IP
+
+<p>Attach an unassigned floating IP to an existing resource that has a private interface.</p>
 
 <p>1. On a free address, click **Instance**, **Bare Metal**, or **Load balancer** in the **Attached to** column.</p>
 
@@ -105,53 +123,98 @@ import { MethodSwitch, MethodSection } from "/snippets/method-switch.jsx";
   ![Floating IPs list with a free address and an address attached to an instance](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-assign-links-v2.png)
 </Frame>
 
-<p>2. In **Attach floating IP**, select the virtual machine under **Choose Instance to attach**.</p>
+<p>2. Select the resource. The dialog lists a virtual machine, Bare Metal server, or load balancer that has a private interface. A load balancer must have a private IP address.</p>
 
-<p>The list includes a virtual machine that has a private interface and does not already have a floating IP. When no machine matches, the dialog says "No instances available to attach. An instance must have a private interface and no Floating IP already attached." **Manage instances** opens the instance list. **Cancel** closes the dialog.</p>
+<p>A resource that already has a floating IP is omitted from this list. To assign a floating IP to another private IPv4 address on the same resource, select that address while creating the instance, or pass it as `fixed_ip_address` in the assignment request.</p>
+
+<p>3. For a virtual machine, under **Choose interface to attach**, select the private interface.</p>
+
+<p>4. Click **Attach floating IP**.</p>
 
 ## Detach a floating IP
 
-<p>Detach the address from the Floating IPs list or from the virtual machine. On an attached address in the list, click ... and select **Detach from source**.</p>
+<p>Detach the address from the Floating IPs list or from the virtual machine. The address remains reserved after it is detached.</p>
+
+### Detach from the Floating IPs page
+
+<p>1. On the **Floating IPs** page, click the three-dot menu next to the attached address.</p>
+
+<p>2. Select **Detach from source**.</p>
 
 <Frame>
   ![Row menu of an attached floating IP](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-detach-menu-v2.png)
 </Frame>
 
+### Detach from the virtual machine
+
 <p>1. On the virtual machine, open the **Networking** tab.</p>
 
-<p>2. On the interface, click ... and select **Detach Floating IP**.</p>
+<p>2. On the private subnet row, click the three-dot menu and select **Detach Floating IP**.</p>
 
 <Frame>
-  ![Networking tab with Detach Floating IP](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-vm-networking-tab-v2.png)
+  ![Networking tab with Detach Floating IP on the private subnet](/images/docs/cloud/networking/ip-address/create-and-configure-a-floating-ip-address/fip-vm-networking-tab-v2.png)
 </Frame>
 
 ## Delete a floating IP
 
-<p>On the floating IP, click ... and select **Delete**.</p>
+<p>Deleting a floating IP releases the address and stops billing.</p>
+
+<p>On the **Floating IPs** page, click the three-dot menu next to the address and select **Delete**.</p>
 
 </MethodSection>
 <MethodSection id="api" label="REST API">
 
-<p>Reserve a floating IP and assign it to the private interface of a virtual machine. The quickstart stops when the address is assigned. Unassign and delete are separate requests.</p>
+<p>Reserve a floating IP, assign it to an existing virtual machine, and release it when it is no longer needed.</p>
 
 <Info>
 An [API&nbsp;token](/account-settings/api-tokens) is required, along with a [project&nbsp;ID](/api-reference/cloud/projects/list-projects) and a [region&nbsp;ID](/api-reference/cloud/regions/list-regions).
 </Info>
 
-<p>Open a terminal and set these variables before running the examples:</p>
+<p>Open a terminal and set these variables before running the commands:</p>
 
 ```bash
 export GCORE_API_KEY="{YOUR_API_KEY}"
 export GCORE_CLOUD_PROJECT_ID="{YOUR_PROJECT_ID}"
 export GCORE_CLOUD_REGION_ID="{YOUR_REGION_ID}"
 export INSTANCE_ID="{YOUR_INSTANCE_ID}"  # UUID of the target VM
-export PORT_ID="{YOUR_PORT_ID}"          # UUID of the VM's private interface; see Step 2 below
-export FIP_ID="{YOUR_FLOATING_IP_ID}"    # from created_resources.floatingips in Step 1
 ```
+
+## Private port ID
+
+<p>To assign the floating IP, retrieve the VM details and find the `port_id` of its private network interface.</p>
+
+```bash
+curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/$INSTANCE_ID" \
+  -H "Authorization: APIKey $GCORE_API_KEY"
+```
+
+<p>In the response, `interfaces[].port_id` is the port. Select the interface whose `ip_assignments` contain the private IP address:</p>
+
+```json
+{
+  "interfaces": [
+    {
+      "port_id": "b1e2c3d4-5f6a-7890-abcd-ef1234567890",
+      "network_id": "a1b2c3d4-1111-2222-3333-444455556666",
+      "ip_assignments": [
+        {"ip_address": "192.168.100.5", "subnet_id": "a87cedcc-1111-2222-3333-444455556666"}
+      ]
+    }
+  ]
+}
+```
+
+<p>Save that `port_id` value:</p>
+
+```bash
+export PORT_ID="{YOUR_PORT_ID}"
+```
+
+<p>Before you assign the address, confirm that the private subnet has a gateway and is connected to a router with an external gateway. Configure routing in [subnet&nbsp;settings](/cloud/networking/create-and-manage-a-subnetwork#step-3-configure-dhcp-and-router).</p>
 
 ## Quickstart
 
-<p>The scripts reserve a floating IP and assign it to an existing virtual machine's private interface. They stop after that assignment. The subnet needs **Gateway IP** set to **Specific**, and a router to an external network. Without that router, **New floating IP** is rejected, as described in [subnet&nbsp;routability](#verify-subnet-routability).</p>
+<p>These scripts reserve a floating IP and assign it to an existing VM's private network interface. After reservation, save the floating IP ID as `FIP_ID` if you will unassign or delete the address later.</p>
 
 <Tabs>
   <Tab title="Python SDK">
@@ -167,7 +230,7 @@ export FIP_ID="{YOUR_FLOATING_IP_ID}"    # from created_resources.floatingips in
     fip = client.cloud.floating_ips.create_and_poll()
     print(f"Reserved: {fip.floating_ip_address}  ID: {fip.id}  status: {fip.status}")
 
-    # Step 2. Assign to a Virtual Machine
+    # Step 2. Assign to a virtual machine
     fip = client.cloud.floating_ips.assign(
         fip.id,
         port_id=PORT_ID,
@@ -202,7 +265,7 @@ export FIP_ID="{YOUR_FLOATING_IP_ID}"    # from created_resources.floatingips in
         }
         fmt.Printf("Reserved: %s  ID: %s  status: %s\n", fip.FloatingIPAddress, fip.ID, fip.Status)
 
-        // Step 2. Assign to a Virtual Machine
+        // Step 2. Assign to a virtual machine
         fip, err = client.Cloud.FloatingIPs.Assign(ctx, fip.ID, cloud.FloatingIPAssignParams{
             PortID: portID,
         })
@@ -217,13 +280,13 @@ export FIP_ID="{YOUR_FLOATING_IP_ID}"    # from created_resources.floatingips in
 
 ## Step-by-step
 
+<p>These curl requests reserve and assign the floating IP one call at a time. The Python and Go SDK calls for the same actions are in Quickstart.</p>
+
 <Accordion title="Show all steps">
 
 ### Step 1. Reserve a floating IP
 
-Allocating a floating IP reserves a public address from the region pool without attaching it to any resource.
-
-<p>The SDK call is the quickstart above. The request below is the same reservation and shows the task response.</p>
+<p>Allocating a floating IP reserves a public address from the region pool without attaching it to any resource.</p>
 
 <Tabs>
   <Tab title="curl">
@@ -254,47 +317,20 @@ Allocating a floating IP reserves a public address from the region pool without 
     }
     ```
 
-    Save `created_resources.floatingips[0]` as `FIP_ID`. A newly reserved floating IP has `status: DOWN` — it becomes `ACTIVE` after assignment to a Virtual Machine.
+    Save `created_resources.floatingips[0]` as `FIP_ID`. A newly reserved floating IP has `status: DOWN` — it becomes `ACTIVE` after assignment to a virtual machine.
   </Tab>
 </Tabs>
 
-### Step 2. Find the port ID
+### Step 2. Assign to a virtual machine
 
-Assignment uses the `port_id` of the virtual machine's private interface. Read that value from the instance:
-
-```bash
-curl "https://api.gcore.com/cloud/v1/projects/$GCORE_CLOUD_PROJECT_ID/instances/$INSTANCE_ID" \
-  -H "Authorization: APIKey $GCORE_API_KEY"
-```
-
-In the response, `interfaces[].port_id` is the port:
-
-```json
-{
-  "interfaces": [
-    {
-      "port_id": "b1e2c3d4-5f6a-7890-abcd-ef1234567890",
-      "network_id": "a1b2c3d4-1111-2222-3333-444455556666",
-      "ip_assignments": [
-        {"ip_address": "192.168.100.5", "subnet_id": "a87cedcc-1111-2222-3333-444455556666"}
-      ]
-    }
-  ]
-}
-```
-
-Save the `port_id` value as `PORT_ID`. The subnet needs a gateway so the private address stays reachable, and a router to an external network. Without that router, **New floating IP** is rejected.
-
-### Step 3. Assign to a Virtual Machine
-
-Linking the floating IP to the port makes the address reachable from the Internet; incoming packets are forwarded to the VM's private interface while outbound traffic continues to use the private IP.
+<p>Linking the floating IP to the port makes the address reachable from the internet. Incoming traffic is forwarded to the VM's private interface, and outbound traffic continues to use the private IP.</p>
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `port_id` | Yes | UUID of the VM's private network interface (from Step 2) |
+| `port_id` | Yes | UUID of the VM's private network interface |
 | `fixed_ip_address` | No | Specific private IP if the port has multiple addresses |
 
-<p>The SDK call is the quickstart above. Set <code>FIP_ID</code> from Step 1 before this request.</p>
+<p>Set <code>FIP_ID</code> from Step 1 and <code>PORT_ID</code> from the private interface before this request.</p>
 
 <Tabs>
   <Tab title="curl">
@@ -317,9 +353,11 @@ Linking the floating IP to the port makes the address reachable from the Interne
   </Tab>
 </Tabs>
 
-### Step 4. Unassign from a Virtual Machine
+</Accordion>
 
-Detaching releases the floating IP from the port; the address remains reserved and available for reassignment to another resource.
+## Unassign from a virtual machine
+
+<p>Detaching releases the floating IP from the port; the address remains reserved and available for reassignment to another resource.</p>
 
 <Tabs>
   <Tab title="Python SDK">
@@ -376,8 +414,6 @@ Detaching releases the floating IP from the port; the address remains reserved a
     Poll the task until `FINISHED`. The floating IP `status` returns to `DOWN` and `port_id` becomes `null`.
   </Tab>
 </Tabs>
-
-</Accordion>
 
 ## Clean up
 
@@ -440,10 +476,10 @@ Detaching releases the floating IP from the port; the address remains reserved a
 </MethodSection>
 <MethodSection id="terraform" label="Terraform">
 
-<p>Reserve a public IP from the region pool and bind it to a VM's private interface. The [`gcore_cloud_floating_ip`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_floating_ip) resource manages both reservation and assignment in a single configuration.</p>
+<p>The [`gcore_cloud_floating_ip`](https://registry.terraform.io/providers/G-Core/gcore/2.0.0-rc.4/docs/resources/cloud_floating_ip) resource reserves a public IP address and can assign it to a VM's private interface.</p>
 
 <Info>
-The subnet needs a gateway so the private address stays reachable, and a router to an external network. Without that router, **New floating IP** is rejected. Configure routing in [subnet&nbsp;settings](/cloud/networking/create-and-manage-a-subnetwork#step-3-configure-dhcp-and-router).
+The private subnet must have a gateway and a router with an external gateway. Configure routing in [subnet&nbsp;settings](/cloud/networking/create-and-manage-a-subnetwork#step-3-configure-dhcp-and-router).
 </Info>
 
 
@@ -468,9 +504,17 @@ output "floating_ip_address" {
 floating_ip_address = "109.61.46.198"
 ```
 
-## Assign to a Virtual Machine
+## Assign to a virtual machine
 
-<p>Setting `port_id` to a VM's private interface UUID binds the floating IP to that instance. Incoming packets are forwarded to the VM; outbound traffic continues to use the private IP.</p>
+<p>Retrieve the VM network interfaces and their assigned IP addresses with this command. From the response, select the `port_id` associated with the private IP address. Replace the placeholders with your project ID, instance ID, and API token.</p>
+
+```bash
+curl "https://api.gcore.com/cloud/v1/projects/{PROJECT_ID}/instances/{INSTANCE_ID}" \
+  -H "Authorization: APIKey {API_KEY}" \
+  | jq '.interfaces[] | {port_id, addresses: [.ip_assignments[].ip_address]}'
+```
+
+<p>Set `port_id` to that private interface UUID and apply the configuration. Incoming traffic is forwarded to the VM, and outbound traffic continues to use the private IP.</p>
 
 ```hcl
 resource "gcore_cloud_floating_ip" "example" {
@@ -480,17 +524,9 @@ resource "gcore_cloud_floating_ip" "example" {
 }
 ```
 
-<p>Read <code>interfaces[].port_id</code> from the instance. Replace the placeholders with the project, the instance, and an API token.</p>
-
-```bash
-curl "https://api.gcore.com/cloud/v1/projects/{PROJECT_ID}/instances/{INSTANCE_ID}" \
-  -H "Authorization: APIKey {API_KEY}" \
-  | jq -r '.interfaces[].port_id'
-```
-
 <p>After applying, `status` changes from `DOWN` to `ACTIVE`.</p>
 
-## Unassign from a Virtual Machine
+## Unassign from a virtual machine
 
 <p>Remove `port_id` from the resource block and run `terraform apply`. The address returns to `DOWN` and remains reserved for reassignment.</p>
 

@@ -190,6 +190,7 @@ For each endpoint the article documents, check:
 **If changes are needed:**
 
 - Edit the articles so they match the snippets that already ran in this session. Every new or changed line comes from that run.
+- Load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every rewritten paragraph.
 - Show the diff to the user and stop. Commit, push, and open a PR only when the user asks, as described in `.agents/references/ticket-and-branch.md`
 
 ---

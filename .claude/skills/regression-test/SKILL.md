@@ -154,6 +154,7 @@ deep work within each phase. This is forbidden.
 3. `.agents/references/product-routing.md` — Phase 0 (portal and Jira routing)
 4. `.agents/references/style-guide.md` — Phase 6 only
 5. `.agents/references/procedures.md` — Phase 6 only (numbered steps check)
+5a. `.claude/skills/technical-writing/SKILL.md` — Phase 5, before rewriting any section, and Phase 6, Mandatory final review
 6. `.agents/references/content-types.md` — Phase 5 only (before rewriting any section)
 7. `.agents/references/mdx-rules.md` — Phase 5 (if MDX structure is changed) and Phase 7
 8. `.agents/references/sdk-best-practices.md` — Phase 5 (if fixing SDK code examples)
@@ -1011,7 +1012,7 @@ Apply all structural fixes before proceeding to Phase 6. Do not treat structural
 
 ## Phase 6 — Style guide check
 
-Load `.agents/references/style-guide.md` and `.agents/references/procedures.md` now.
+Load `.agents/references/style-guide.md`, `.agents/references/procedures.md`, and `.claude/skills/technical-writing/SKILL.md` now. After the style linter and the manual checklist, run the technical-writing Mandatory final review on every paragraph.
 
 ### Step 1 — Run the automated style linter
 

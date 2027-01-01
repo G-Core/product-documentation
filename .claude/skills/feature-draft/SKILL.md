@@ -26,6 +26,7 @@ for a technical writer to review.
 6. `.agents/references/mcp-tools/edge-network-context.md` — only when an agent-added CDN or edge claim is still open after Jira and Confluence
 7. `.agents/references/content-types.md` — to determine article type and structure
 8. `.agents/references/style-guide.md` — writing rules for the draft
+8a. `.claude/skills/technical-writing/SKILL.md` — before writing or submitting any article prose
 9. `.agents/references/procedures.md` — step format and ordering rules
 10. `.agents/references/mdx-rules.md` — MDX and frontmatter rules
 11. `.agents/references/sdk-best-practices.md` — SDK usage patterns (use `*_and_poll()`, no manual polling)
@@ -253,7 +254,7 @@ If the answer is "it seemed logical" — mark it.
 
 ## Phase 7 — Style check
 
-Quick validation before creating the PR:
+Load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph. Then run this quick validation before creating the PR:
 
 **MDX:**
 - [ ] Import has `.jsx` extension if MethodSwitch is used

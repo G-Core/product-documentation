@@ -12,6 +12,7 @@ Read this file fully, then wait for a task. Do not explore the repository until 
 - **NEVER write credentials, tokens, or passwords** into articles, PR bodies, logs, or chat output. If you see one by accident, say so in one line and do not repeat it.
 - **Do not list or search files in ways that echo secret contents** (for example `grep -r` or `cat` over the repo root). Exclude the secret files above.
 - **Follow the loaded skill as written.** Do only what that skill and the references it names say to do. Do not add a component, attribute, section, sentence, link, file, screenshot, or step the skill does not name. Do not fill a gap from memory or from another article. If the skill is silent, stop and ask. See `.cursor/rules/follow-skill-exactly.mdc`.
+- **Every article must pass the technical-writing review.** Before writing, editing, or reviewing any article or landing page, load `.claude/skills/technical-writing/SKILL.md`. Before submitting the article, run its Mandatory final review on every paragraph. A style-check pass does not replace this review. This review is required even when the task skill does not name it.
 
 ## How to handle any task
 
@@ -20,8 +21,10 @@ The user may write in any language. Every time:
 1. Translate the request to English internally.
 2. Match it against the Task - Skill table below.
 3. Read the matching skill file as your first tool call, before writing any response or asking any question.
-4. Follow the skill exactly. Do only what it says. It overrides everything else in this file except the absolute rules above. Do not add anything it does not name. If it is silent, ask before doing it.
-5. After that task is finished, run the What's new triage below. It is the only second skill allowed in the same session.
+4. If the task writes, edits, or reviews an article or landing page, also read `.claude/skills/technical-writing/SKILL.md` before writing any article prose.
+5. Follow the skill exactly. Do only what it says. It overrides everything else in this file except the absolute rules above. Do not add anything it does not name. If it is silent, ask before doing it.
+6. Before submitting any article, run the technical-writing Mandatory final review.
+7. After that task is finished, run the What's new triage below. Technical writing and What's new are the only extra skills allowed in the same session.
 
 ## What this repo is
 
@@ -69,7 +72,7 @@ Skills that need them will say so.
 
 ## Task - Skill
 
-Identify the task, then read exactly one skill file. Read nothing else until the skill tells you to.
+Identify the task, then read the matching skill file. If the task writes, edits, or reviews an article or landing page, also read `.claude/skills/technical-writing/SKILL.md`. Read nothing else until the skill tells you to.
 
 | Task | Skill (read this file) |
 |------|------------------------|
@@ -89,6 +92,13 @@ Identify the task, then read exactly one skill file. Read nothing else until the
 | Take or retake a screenshot for an article step | `.claude/skills/article-screenshot/SKILL.md` |
 | Create a PR after work is done | `.claude/skills/pr/SKILL.md` |
 | Triage, publish, or audit a product What's new page | `.claude/skills/product-whats-new/SKILL.md` |
+| Write, edit, or review any article prose | `.claude/skills/technical-writing/SKILL.md` |
+
+The technical-writing skill is not a standalone task. Load it together with the task skill whenever the work writes, edits, or reviews an article or landing page.
+
+## Technical writing review
+
+Before submitting any article or landing page that this session wrote, edited, or reviewed, load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review on every paragraph. If a paragraph reads like a collection of research findings, restructure it. Do not paraphrase isolated sentences and leave the structure unchanged. Preserve verified technical facts, commands, parameters, UI labels, and product limitations. Never invent information to improve readability. Technical accuracy alone is not sufficient.
 
 ## What's new triage
 
@@ -196,4 +206,4 @@ Image folder convention: `images/docs/{product}/{article-slug}/`.
 
 ## Hard stop
 
-Load one skill per task. Do not read other skill files, except the What's new triage after the main task is finished. Do not read articles to "understand context". Do not read references unless the skill explicitly says to. When in doubt about what to do next, ask the user. Do not explore.
+Load one task skill per task. Also load `.claude/skills/technical-writing/SKILL.md` whenever the task writes, edits, or reviews an article or landing page, and run its Mandatory final review before submitting that article. After the main task is finished, run the What's new triage. Do not read other skill files. Do not read articles to "understand context". Do not read references unless the skill explicitly says to. When in doubt about what to do next, ask the user. Do not explore.

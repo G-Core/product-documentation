@@ -136,6 +136,7 @@ Read a reference only in the phase that names it:
 - `.agents/references/sdk-best-practices.md` — Phase 5, if fixing SDK code examples
 - `.agents/references/docs-styleguide-anti-reference.md` — Phase 5b
 - `.agents/references/style-guide.md` and `procedures.md` — Phase 6
+- `.claude/skills/technical-writing/SKILL.md` — Phase 5, before rewriting any section, and Phase 6, Mandatory final review
 - `.agents/references/ticket-and-branch.md` — Phase 4
 
 Do not read other articles for context unless they are directly linked from the article being tested.

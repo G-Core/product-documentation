@@ -176,7 +176,7 @@ Do not reuse an existing branch for a different issue.
 ## Phase 5 — Execute documentation work
 
 Load **exactly one** downstream skill from Phase 3. Follow that skill for all
-writing, testing, and style rules.
+writing, testing, and style rules. Also load `.claude/skills/technical-writing/SKILL.md` and run its Mandatory final review before submitting any article.
 
 Additional rules for issue-driven work:
 
